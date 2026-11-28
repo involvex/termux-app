@@ -158,11 +158,12 @@ tasks.withType(JavaCompile).configureEach {
     dependsOn(downloadBunBootstraps)
 }
 
-// Keep offline Help assets in sync with docs/ (subset only).
+// Keep offline Help assets in sync with docs/ (all reader-facing pages).
 task copyHelpAssets(type: Copy) {
     from("$rootDir/docs") {
-        include "install.md", "workflow.md", "ai.md", "troubleshooting.md",
-            "configure.md", "openjdk.md", "cursor-agent.md", "run-command.md"
+        include "index.md", "about.md", "install.md", "workflow.md", "ai.md",
+            "troubleshooting.md", "configure.md", "openjdk.md", "cursor-agent.md",
+            "run-command.md", "litert.md", "nethunter.md", "docker.md"
     }
     into("$projectDir/src/main/assets/help")
 }

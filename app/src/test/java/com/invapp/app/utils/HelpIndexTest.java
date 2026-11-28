@@ -9,6 +9,7 @@ import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -23,6 +24,22 @@ public class HelpIndexTest {
         assertEquals("run-command", HelpIndex.resolvePageId("invapp://help/run-command"));
         assertEquals(HelpIndex.PAGE_TROUBLESHOOTING,
             HelpIndex.resolvePageId("troubleshooting"));
+        // Pages added for full docs/ ↔ assets/help/ parity (Phase 28).
+        assertEquals("index", HelpIndex.resolvePageId("index.md"));
+        assertEquals("about", HelpIndex.resolvePageId("about"));
+        assertEquals("litert", HelpIndex.resolvePageId("litert.md"));
+        assertEquals("nethunter", HelpIndex.resolvePageId("nethunter"));
+        assertEquals("docker", HelpIndex.resolvePageId("docker.md"));
+        assertEquals("install", HelpIndex.resolvePageId("install.md#plugins-api--widget"));
+    }
+
+    @Test
+    public void pages_andTitles_coverAllShippedDocs() {
+        assertEquals(13, HelpIndex.PAGES.length);
+        for (String id : HelpIndex.PAGES) {
+            assertEquals(id, HelpIndex.resolvePageId(id));
+            assertNotEquals("missing title for " + id, id, HelpIndex.titleFor(id));
+        }
     }
 
     @Test
@@ -32,8 +49,7 @@ public class HelpIndexTest {
         assertNull(HelpIndex.resolvePageId("../etc/passwd"));
         assertNull(HelpIndex.resolvePageId("help/../install"));
         assertNull(HelpIndex.resolvePageId("install/../../secret"));
-        assertNull(HelpIndex.resolvePageId("nethunter"));
-        assertNull(HelpIndex.resolvePageId("docker"));
+        assertNull(HelpIndex.resolvePageId("not-a-help-page"));
         assertNull(HelpIndex.resolvePageId("foo/bar"));
         assertNull(HelpIndex.resolvePageId("install" + (char) 0));
     }

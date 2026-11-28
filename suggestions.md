@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-11-26 (v0.211.3 / Phase 27) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-11-28 (v0.211.4 / Phase 27) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -40,21 +40,25 @@
 
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
-| — | — | No open high-priority items | — | — |
+| — | — | No open high-priority items — see `ROADMAP.md` `Next (planned)` for the phased backlog | — | — |
 
 ### Medium Priority Suggestions
 
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
-| — | — | No open medium-priority items (FEAT-019 shipped in Phase 27) | — | — |
+| FEAT-020 | Emulator | xterm conformance (ECH attrs / DECOM rect / reverse-wrap) — **planned Phase 29** | Medium | High |
+| FEAT-022 | Accessibility/i18n | TalkBack pass, font-scale, string audit — **planned Phase 30** | Medium | Medium |
 
 ### Low Priority Suggestions
 
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
-| FEAT-020 | Emulator | xterm conformance pass (reverse-wrap, ECH attrs, DECOM rect) | Medium | High |
-| FEAT-022 | Accessibility/i18n | TalkBack labels, font-scale, RTL, string audit | Medium | Medium |
-| FEAT-025 | Tunnels (opt-in) | Explicit opt-in LAN-only helpers (Tailscale/Cloudflared guard-railed) | Low | High |
+| FEAT-004b | LAN share | Live Wi-Fi IP watcher for Copy LAN / QR — **planned Phase 31** | Low | Medium |
+| FEAT-010b | AI lifecycle | Opt-in Stop-AI-on-background — **planned Phase 31** | Low | Medium |
+| FEAT-006b / FEAT-019b | Toolchain | Bun version/checksum single source + quarterly platform cadence — **planned Phase 32** | Low | Medium |
+| FEAT-013c | Container parity | Finish Java-literal → `assets/invapp/bin/` helper migration — **planned Phase 33** | Low | Medium |
+| DOC-03 | Docs | Document `td-pg` / `kilo` / `cline` tooling — **planned Phase 34** | Low | Low |
+| FEAT-025 | Tunnels (opt-in) | **Parked / non-goal** — Tailscale/Cloudflared guard-railed share; only on explicit demand | Low | High |
 
 ---
 
@@ -65,6 +69,9 @@
 - **Deferred:** bump to 35, full storage-model rewrite, biometric lock.
 
 ### FEAT-002 — Preview history + favorites + auto-scan (Confidence: 90%)
+- **Shipped:** `PreviewPortPrefs` persists `recent_ports` / `starred_ports` (max 8)
+  and orders chips starred → listening → recent; stale "Current" text below is
+  retained as the original suggestion record only.
 - **Files:** `app/.../activities/LocalhostPreviewActivity.java:137-184`, `app/.../utils/LocalhostPortScanner.java`, `app/.../utils/PreferredPortWatcher.java`, `res/layout/activity_localhost_preview.xml`.
 - **Current:** Manual port field + Scan button + one-shot chips; `onResume` rescans once. No memory of last ports.
 - **Suggestion:**
@@ -85,6 +92,9 @@
   ```
 
 ### FEAT-004 — QR-code LAN share (Confidence: 85%)
+- **Shipped:** ZXing QR dialog + `QrCodeHelperTest`, wildcard-bind gate, first-use
+  confirm and "same Wi-Fi only" caption are in `LocalhostPreviewActivity`.
+  Only the live Wi-Fi IP watcher remains — see FEAT-004b / Phase 31.
 - **Files:** `app/.../utils/LanShareHelper.java`, `LocalhostPreviewActivity.java:194-236`, `com.invapp.shared.interact.ShareUtils`.
 - **Current:** Copy LAN clipboard only when `isWildcardListen(port)`; `mLanHint` shows IP.
 - **Suggestion:** Add QR dialog (ZXing core, no new permission) rendering `http://<wifi-ip>:<port>/` + IP + port + wildcard status. Live-watch Wi-Fi IP (NetworkCallback) and invalidate QR on change. Keep loopback-only WebView — QR is for *other devices*. Never auto-expose; keep firewall/VPN warning from `docs/ai.md:42`.
@@ -121,6 +131,9 @@
 - **Shipped:** `AiPrefs` / `opencode-server` default `127.0.0.1`; Copy LAN / QR LAN first-use confirm + don’t-ask-again. **Deferred:** biometric/app lock, auto-Stop-AI on background.
 
 ### FEAT-011 — Copy-last-error + transcript export (Confidence: 90%)
+- **Shipped:** `TermuxActivity` exposes both "Copy last error" and
+  "Export last error" (`~/repos/.td/last-error.md`, `:1302`);
+  `AiSessionHelper.extractLastErrorSnippet()` is covered by tests.
 - **Files:** `AiSessionHelper.java:370-422` (`extractLastErrorSnippet`, `ERROR_LINE` regex), `PreferredPortWatcher`.
 - **Current:** Regex + snackbar exists but buried.
 - **Suggestion:** Promote to drawer overflow "Copy last error" + "Export transcript" (`~/repos/.td/last-error.md` with cwd, cmd, port, health). Add provider-error patterns (`AI_APICallError`, `Failed to fetch models.dev`, `EADDRINUSE`, `getifaddrs`) to regex. One-tap paste target = OpenCode Preview.
@@ -204,26 +217,34 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phase 26 shipped FEAT-018 (first-launch checklist) in PR #30 / v0.211.0+.
-> Phase 25–24 shipped FEAT-001 / FEAT-015 / FEAT-016.
-> Phase 23 done: `ivx-setup` / `ivx-fix` / doctor PATH / `ivx-backup` + OpenCode TUI
-> `--server`/`--standalone` + `libacl` proot-libs staging (PR #26).
+> Phases 1–27 are **shipped** through `v0.211.4`. The forward-looking plan now
+> lives in `ROADMAP.md` under `## Next (planned)` — this file is the detail
+> register for FEAT ids, not the release schedule.
 
 ### Shipped in `0.211.x`
 
-- Theme picker + font stepper (FEAT-015); visual extra-keys editor (FEAT-016)
-- `targetSdk 34` + edge-to-edge / FGS types / `POST_NOTIFICATIONS` (FEAT-001)
-- First-launch setup checklist (FEAT-018)
-- Phase 23 ivx CLI + OpenCode TUI + libacl (already on master before bump)
+- Phase 24: theme picker + font stepper (FEAT-015); visual extra-keys editor (FEAT-016)
+- Phase 25: `targetSdk 34` + edge-to-edge / FGS types / `POST_NOTIFICATIONS` (FEAT-001)
+- Phase 26: first-launch setup checklist (FEAT-018)
+- Phase 27: `commons-io:2.5` pin + Gradle Dependabot grouped minor/patch (FEAT-019);
+  channel notification defaults on O+ and widget `onRestored` prefs migration (FEAT-021)
 - Patches: PendingIntent `FLAG_IMMUTABLE`, IME insets, Termux:API toast NPE, plugin APK docs
 
-### Phase 27 (this batch)
+### Phase 28 (current)
 
-- FEAT-019: `commons-io:2.5` pin + Gradle Dependabot grouped minor/patch
-- FEAT-021: channel notification defaults on O+; widget `onRestored` prefs migrate
+- Refresh this register; add the five missing offline Help pages; document the
+  `termux-terminal-widget` minSdk-24 exception; add the `ivx-termux-setup`
+  human-confirmation gate.
 
-1. Device smoke for notification channels (crash / plugin vibrate; FGS silent) and widget backup restore.
-2. Optional later: targetSdk 35; FEAT-020 emulator conformance (one fix per PR); FEAT-022 a11y/i18n.
+1. Phase 29: FEAT-020 emulator conformance — one fix per PR (ECH attrs, DECOM rect,
+   DECSET 45 reverse-wrap), each with xterm-vector tests.
+2. Phase 30: FEAT-022 a11y/i18n base — finish TalkBack labels, 48dp targets,
+   font-scale, string audit (no `de`/`zh` bundles until contributors exist).
+3. Phase 31: FEAT-004b live Wi-Fi IP watcher + FEAT-010b opt-in Stop-AI-on-background.
+4. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.
+5. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
+6. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
+7. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels.
 
 ## Appendix — Where to Implement
 

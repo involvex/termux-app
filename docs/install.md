@@ -134,6 +134,13 @@ This does **not** replace classic Termux:Widget / `~/.shortcuts`.
 Intent package names and paths differ from stock Termux — see
 [RUN_COMMAND API](run-command.md) (includes a copy-paste block for AI agents).
 
+**Minimum Android version:** this module declares `minSdk 24`, while the main
+app and the other plugins target `minSdk 21` (Android 5/6). On Android 5–6 the
+classic Termux:Widget or the drawer's workflow bar is the supported path;
+the command-output widget will not install there. This difference is
+intentional (the gardockt-derived remote views need API 24) and is documented
+here rather than silently aligned.
+
 Build locally: `./gradlew :termux-terminal-widget:assembleDebug`
 
 ## Build from source

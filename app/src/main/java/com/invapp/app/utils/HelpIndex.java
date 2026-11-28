@@ -30,6 +30,8 @@ public final class HelpIndex {
 
     /** Canonical page ids shipped in the APK (order = index order). */
     public static final String[] PAGES = {
+        "index",
+        "about",
         "install",
         "workflow",
         "ai",
@@ -38,12 +40,17 @@ public final class HelpIndex {
         "openjdk",
         "cursor-agent",
         "run-command",
+        "litert",
+        "nethunter",
+        "docker",
     };
 
     private static final Map<String, String> TITLES;
 
     static {
         Map<String, String> m = new LinkedHashMap<>();
+        m.put("index", "Overview");
+        m.put("about", "About / license");
         m.put("install", "Install");
         m.put("workflow", "Phone + PC workflow");
         m.put("ai", "AI (OpenCode)");
@@ -52,6 +59,9 @@ public final class HelpIndex {
         m.put("openjdk", "OpenJDK 17");
         m.put("cursor-agent", "Cursor Agent");
         m.put("run-command", "RUN_COMMAND API");
+        m.put("litert", "On-device LLM (LiteRT)");
+        m.put("nethunter", "Kali NetHunter");
+        m.put("docker", "Docker / Podman");
         TITLES = Collections.unmodifiableMap(m);
     }
 
