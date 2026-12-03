@@ -122,10 +122,18 @@ warn() { printf 'ivx-hermes-setup: WARN: %s\n' "$*" >&2; }
 err()  { printf 'ivx-hermes-setup: %s\n' "$*" >&2; }
 
 # ---------------------------------------------------------------------------
-# heal: shebangs + interpreter symlink (no body rewrite of nested stock paths)
+# heal: shebangs + interpreter symlink + launcher PYTHON=$root (no redirector)
 # ---------------------------------------------------------------------------
+# Kernel shebang ignores LD_PRELOAD. #!/system/bin/sh also drops the redirector
+# for [ -x "$PYTHON" ], so stock absolute PYTHON paths fail with "Bundled
+# interpreter missing". Use this fork's $PREFIX/bin/sh and force PYTHON to a
+# $root-relative nested path that exists on disk without path rewriting.
 _hermes_stock_sh="/data/data/${_stock_pkg}/files/usr/bin/sh"
 _hermes_stock_python_marker="/data/data/${_stock_pkg}/files/usr/bin/python"
+_hermes_termux_sh="${PREFIX}/bin/sh"
+# This app's package id (from PREFIX) — used only to undo a prior redirector
+# rewrite that expanded nested stock dirs inside launcher scripts.
+_our_pkg="$(printf '%s' "$PREFIX" | sed -n 's|^/data/data/\([^/]*\)/files/usr$|\1|p')"
 
 _hermes_find_python() {
     local cand
@@ -160,27 +168,15 @@ _hermes_ensure_interpreter_link() {
     return 0
 }
 
-_hermes_rewrite_shebang_file() {
-    # $1 = path. Only first line. No body rewrite.
-    local f="$1" first rest new_first
+_hermes_write_shebang() {
+    # $1=file $2=new shebang line (including #!)
+    local f="$1" new_first="$2" first rest
     [ -f "$f" ] || return 0
     [ -L "$f" ] && return 0
-    # Skip obvious binaries / large files
     if ! head -c 2 "$f" 2>/dev/null | grep -q '^#!'; then
         return 0
     fi
     first="$(head -n 1 "$f" 2>/dev/null || true)"
-    case "$first" in
-        "#!$_hermes_stock_sh"|"#! ${_hermes_stock_sh}"|"#!/data/data/${_stock_pkg}/files/usr/bin/sh")
-            new_first='#!/system/bin/sh'
-            ;;
-        *"$_hermes_stock_python_marker"*|*"${HERMES_ROOT}/tools/python/"*)
-            new_first="#!${HERMES_INTERP_LINK}"
-            ;;
-        *)
-            return 0
-            ;;
-    esac
     [ "$first" = "$new_first" ] && return 0
     rest="$(tail -n +2 "$f" 2>/dev/null || true)"
     {
@@ -191,6 +187,55 @@ _hermes_rewrite_shebang_file() {
     mv -f "$f.ivxnew" "$f"
 }
 
+_hermes_heal_cli_launcher() {
+    # $1 = path under lib/hermes-agent/bin/{hermes,hermes-agent,hermes-acp}
+    local f="$1" py pyname
+    [ -f "$f" ] || return 0
+    [ -L "$f" ] && return 0
+
+    _hermes_write_shebang "$f" "#!${_hermes_termux_sh}"
+
+    # Undo nested-path corruption from older redirector rewrites of this file.
+    if [ -n "${_our_pkg:-}" ] && [ "$_our_pkg" != "$_stock_pkg" ]; then
+        if grep -q "data/data/${_our_pkg}/files" "$f" 2>/dev/null; then
+            sed -i "s|data/data/${_our_pkg}/files|data/data/${_stock_pkg}/files|g" "$f"
+        fi
+    fi
+
+    py="$(_hermes_find_python 2>/dev/null || true)"
+    if [ -n "$py" ]; then
+        pyname="$(basename "$py")"
+    else
+        pyname="python3.14"
+    fi
+    # Force PYTHON to $root-relative nested stock path (works without LD_PRELOAD).
+    if grep -q '^PYTHON=' "$f" 2>/dev/null; then
+        sed -i "s|^PYTHON=.*|PYTHON=\"\$root\"/tools/python/data/data/${_stock_pkg}/files/usr/bin/${pyname}|" "$f"
+    fi
+}
+
+_hermes_rewrite_shebang_file() {
+    # $1 = path. Shebang only (payload helpers); CLI launchers use _hermes_heal_cli_launcher.
+    local f="$1" first
+    [ -f "$f" ] || return 0
+    [ -L "$f" ] && return 0
+    if ! head -c 2 "$f" 2>/dev/null | grep -q '^#!'; then
+        return 0
+    fi
+    first="$(head -n 1 "$f" 2>/dev/null || true)"
+    case "$first" in
+        "#!$_hermes_stock_sh"|"#! ${_hermes_stock_sh}"|"#!/data/data/${_stock_pkg}/files/usr/bin/sh"|"#!/system/bin/sh")
+            _hermes_write_shebang "$f" "#!${_hermes_termux_sh}"
+            ;;
+        *"$_hermes_stock_python_marker"*|*"${HERMES_ROOT}/tools/python/"*|*"data/data/${_stock_pkg}/files/usr/bin/python"*)
+            _hermes_write_shebang "$f" "#!${HERMES_INTERP_LINK}"
+            ;;
+        *)
+            return 0
+            ;;
+    esac
+}
+
 _hermes_heal_payload() {
     local f name
     [ -d "$HERMES_ROOT" ] || return 0
@@ -199,25 +244,10 @@ _hermes_heal_payload() {
 
     for name in hermes hermes-agent hermes-acp; do
         f="$HERMES_ROOT/bin/$name"
-        [ -f "$f" ] || continue
-        # Always force system sh shebang on the three CLI launchers.
-        if head -c 2 "$f" 2>/dev/null | grep -q '^#!'; then
-            first="$(head -n 1 "$f" 2>/dev/null || true)"
-            if [ "$first" != '#!/system/bin/sh' ]; then
-                rest="$(tail -n +2 "$f" 2>/dev/null || true)"
-                {
-                    printf '%s\n' '#!/system/bin/sh'
-                    printf '%s\n' "$rest"
-                } > "$f.ivxnew" || true
-                if [ -f "$f.ivxnew" ]; then
-                    chmod --reference="$f" "$f.ivxnew" 2>/dev/null || chmod 755 "$f.ivxnew" 2>/dev/null || true
-                    mv -f "$f.ivxnew" "$f"
-                fi
-            fi
-        fi
+        _hermes_heal_cli_launcher "$f"
     done
 
-    # Other payload scripts: stock sh → /system/bin/sh; stock/bundled python → interpreter link.
+    # Other payload scripts: stock/system sh → $PREFIX/bin/sh; stock python → interpreter link.
     # Bound depth to avoid walking huge trees forever on every apt invoke.
     if command -v find >/dev/null 2>&1; then
         while IFS= read -r f; do
@@ -232,14 +262,18 @@ _hermes_heal_payload() {
 $(find "$HERMES_ROOT" -type f \( -name '*.py' -o -name '*.sh' -o -path '*/bin/*' -o -path '*/scripts/*' \) 2>/dev/null | head -n 4000)
 EOF
     fi
+    if [ -t 1 ]; then
+        info "healed shebangs / PYTHON=\$root under $HERMES_ROOT"
+    fi
 }
 
 _hermes_install_apt_hook() {
     mkdir -p "$(dirname "$APT_HOOK")"
-    # Bake absolute paths: apt Post-Invoke may not inherit PREFIX.
+    # apt.conf treats \ as escape — never nest \" inside the command string.
+    # Bake an absolute path; Post-Invoke may not inherit PREFIX.
     cat > "$APT_HOOK" <<EOF
 // Managed by ivx-hermes-setup — re-heal Hermes shebangs after unpack
-DPkg::Post-Invoke { "if [ -x \"${PREFIX}/bin/ivx-hermes-setup\" ]; then \"${PREFIX}/bin/ivx-hermes-setup\" --heal-only || true; fi"; };
+DPkg::Post-Invoke { "${PREFIX}/bin/ivx-hermes-setup --heal-only || true"; };
 EOF
 }
 
@@ -386,12 +420,21 @@ _hermes_install_or_configure() {
                 dpkg --configure hermes-agent 2>/dev/null || true
             fi
             if ! pkg install -y hermes-agent; then
-                # Common: postinst refused foreign launcher — clear and configure.
+                # Common: postinst refused foreign launcher, or a bad apt Post-Invoke
+                # (heal hook) failed after a successful configure.
                 _hermes_clear_broken_launchers
-                dpkg --configure hermes-agent || {
-                    err "pkg install / dpkg --configure failed"
-                    exit 1
-                }
+                st="$(_hermes_pkg_status)"
+                case "$st" in
+                    installed)
+                        warn "pkg reported an error but hermes-agent is configured — continuing heal"
+                        ;;
+                    *)
+                        dpkg --configure hermes-agent || {
+                            err "pkg install / dpkg --configure failed (status=$st)"
+                            exit 1
+                        }
+                        ;;
+                esac
             fi
             ;;
     esac
