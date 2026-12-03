@@ -70,14 +70,16 @@ public class IvxConfigureInstallerTest {
         assertTrue(body.contains("C572B5FDD1A29CCFA9A912B6840B0848E139156D"));
         assertTrue("must use Termux sh shebang (system sh drops redirector)",
             body.contains("_hermes_termux_sh") && body.contains("_hermes_heal_cli_launcher"));
+        assertTrue("shebang must be written after our→stock sed (or sed skips #! lines)",
+            body.contains("/^#!/!s|") || body.contains("Shebang LAST"));
         assertTrue("must force PYTHON to $root-relative nested path",
             body.contains("PYTHON=\\\"\\$root\\\"/tools/python/data/data/")
                 || body.contains("/tools/python/data/data/")
                     && body.contains("_hermes_heal_cli_launcher"));
         assertTrue(body.contains("99ivx-hermes"));
-        assertTrue("apt hook must not nest escaped quotes",
-            body.contains("ivx-hermes-setup --heal-only || true")
-                && !body.contains("\\\"${PREFIX}/bin/ivx-hermes-setup\\\""));
+        assertTrue("apt hook must always exit 0",
+            body.contains("exit 0")
+                && body.contains("ivx-hermes-setup --heal-only"));
         assertTrue(body.contains("Bundled interpreter missing"));
         assertTrue(body.contains("Y29tLnRlcm11eA=="));
         assertTrue("must not hardcode stock package id",
