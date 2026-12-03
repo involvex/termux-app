@@ -69,7 +69,7 @@ See `ROADMAP.md`.
 | Widget scripts | `~/.shortcuts` templates (defaults: `clipboard-speak`, `clipboard-to-file`, `git-pull-repos`, `screen-ocr`, `tasks/td-ai`; optional catalog: camera/wifi/battery/torch/share/settings/vibrate/volume/location/telephony/`stop-ai`/`td-upgrade`/`stop-agent-worker`/`tasks/agent-worker`); Settings / right drawer; matching Widget APK + API/`pkg install termux-api`. `screen-ocr` → `td-screen-ocr`. **2-finger swipe down** (or Ctrl+Alt+T) opens Tools end drawer. Widget tap always shows **Running: name** toast |
 | Workflow | Drawer quick bar (customizable + reorderable via **⋯**): defaults td-sync / bun i / bun run dev / Repos / Clone… / New… / AI; overflow has Run… / Stop AI / Customize / Reorder / Customize keys (also **Settings → Customize keybinds**; writes text-label `extra-keys` + `extra-keys-style=none`). Extra-keys: page 1 ESC/HOME/CTRL as text; swipe L/R for workflow page; end drawer = Tools. Long-press / Ctrl+Alt+M → actions bottom sheet. AI tap when ready opens Preview and may offer **Copy LAN** if `:4000` is wildcard-bound |
 | Completions | App installs `$PREFIX/etc/profile.d/invapp-completions.sh` + `bash_completion.d` for bun/pkg/npm/gh/git. Prefer `pkg install bash-completion` for richer git. **New session** after update. Never edit `~/.bashrc` |
-| Setup / banner | `ivx-configure` / **`ivx-setup`** (components: bun/opencode/kilo/agent/linux) / **`ivx-fix`** (dpkg/dns/opencode/kilo/paths) / `ivx-doctor` (incl. PATH/`~/.bashrc` dead entries) / **`ivx-backup`** / **`ivx-restore`** / `ivx-cleanup` / `ivx-disk-analyze` / `ivx-fix-dpkg-scripts` (+ `invapp-` alias) + login banner. Pure bash; never edits `~/.bashrc`. Art = pre-rendered pyfiglet **pixelfont** for "InvolveX" in `$PREFIX/lib/invapp/banner.sh`; hooks = `$PREFIX/etc/profile.d/invapp-banner.sh` + `invapp-network.sh`; config in `${XDG_CONFIG_HOME:-~/.config}/invapp/`; completions `$PREFIX/etc/bash_completion.d/ivx-<tool>.bash` + `invapp-ivx.bash`. Banner guarded by `BASH_VERSION` + interactive `$-` + `[ -t 1 ]` + `TERM!=dumb` + empty `SSH_ORIGINAL_COMMAND`. Reseeded every app start by `IvxConfigureInstaller`. Docs: `docs/configure.md` |
+| Setup / banner | `ivx-configure` / **`ivx-setup`** (components: bun/opencode/kilo/agent/**hermes**/linux) / **`ivx-fix`** (dpkg/dns/opencode/kilo/hermes/paths) / `ivx-doctor` (incl. PATH/`~/.bashrc` dead entries) / **`ivx-backup`** / **`ivx-restore`** / `ivx-cleanup` / `ivx-disk-analyze` / `ivx-fix-dpkg-scripts` (+ `invapp-` alias) + login banner. Pure bash; never edits `~/.bashrc`. Art = pre-rendered pyfiglet **pixelfont** for "InvolveX" in `$PREFIX/lib/invapp/banner.sh`; hooks = `$PREFIX/etc/profile.d/invapp-banner.sh` + `invapp-network.sh`; config in `${XDG_CONFIG_HOME:-~/.config}/invapp/`; completions `$PREFIX/etc/bash_completion.d/ivx-<tool>.bash` + `invapp-ivx.bash`. Banner guarded by `BASH_VERSION` + interactive `$-` + `[ -t 1 ]` + `TERM!=dumb` + empty `SSH_ORIGINAL_COMMAND`. Reseeded every app start by `IvxConfigureInstaller`. Docs: `docs/configure.md` |
 | Container | `app/src/main/assets/invapp/` = container twin of the seeded env (bun, `td-*`, configs, `~/.shortcuts`, opencode/cursor installers). Built by the `involvex/termux-docker` fork: `INVAPP_SRC=../termux-app/app/src/main/assets/invapp ./generate.sh --invapp` → `ghcr.io/involvex/termux-docker:<arch>`. Dropped vs APK: path redirector, bun seccomp shim, OpenCode DNS shim, fork-safe `proot` wrapper (`seed.sh` skips it). Kept: `--os=android` (prefix is bionic!) + Termux glibc wrappers. Details: `docker/README.md` |
 
 **Do NOT "fix" these with more wrappers:**
@@ -89,6 +89,15 @@ See `ROADMAP.md`.
   (noexec). Keep runnable projects in `~/repos`.
 - OpenSSL/node looking at `com.termux` — shell env + redirector cover it;
   don't hardcode new paths.
+- Hermes Agent `Bundled interpreter missing` / `Refusing to replace foreign
+  launcher` — official Termux deb nests tools under a stock-package path
+  inside `$PREFIX/lib/hermes-agent/`. Plain `pkg install hermes-agent` then
+  `hermes` triggers the path redirector's in-script rewrite, breaks the
+  nested interpreter path, and replaces the postinst symlink with a regular
+  file. Use **`ivx-setup hermes-agent`** (or `ivx-hermes-setup`); reopen the
+  app first so the redirector skip + helper are seeded. aarch64 canary only
+  (~186 MB). Do not install a competing wrapper at `$PREFIX/bin/hermes`.
+  Heal after upgrades: `ivx-fix hermes`.
 - `opencode-setup` / glibc `Permission denied` / `version LIBC not found` /
   postinstall / SIGSYS on setup — OpenCode V2 is a linux-glibc binary. Setup
   **downloads the official V2 tarball from `opencode.ai/files/bin`**

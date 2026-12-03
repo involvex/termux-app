@@ -204,9 +204,18 @@ static int path_is_dpkg_maintainer_script(const char* path) {
  * dpkg maintainer scripts may lack a shebang (e.g. openjdk-17 preinst) or ship
  * #!/data/data/com.termux/... interpreters. Kernel shebang resolution ignores
  * LD_PRELOAD, so patch scripts in-place immediately before execve.
+ *
+ * Hermes Agent's Termux deb nests a full stock-prefix tool tree under
+ * $PREFIX/lib/hermes-agent/tools/.../data/data/com.termux/... . Rewriting those
+ * scripts would expand the nested package id, break the bundled interpreter
+ * check, and replace the postinst symlink at $PREFIX/bin/hermes with a regular
+ * file (foreign-launcher on reconfigure). ivx-hermes-setup heals shebangs.
  */
 static void rewrite_termux_paths_in_script(const char* path) {
     if (!path) return;
+    if (strstr(path, "/lib/hermes-agent/") != NULL) {
+        return;
+    }
 
     static int (*orig_open)(const char*, int, ...);
     static ssize_t (*orig_read)(int, void*, size_t);

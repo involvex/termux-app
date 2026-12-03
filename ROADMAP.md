@@ -277,8 +277,10 @@ https://github.com/involvex/termux-app
 ### 23. CLI unification + extract / OpenCode TUI harden (done)
 
 - **`ivx-setup`** — component TUI / flags (`bun` / `opencode` / `kilo` /
-  `agent` / `linux` / packages); wraps existing installers; `td-*` stay
-- **`ivx-fix`** — `dpkg` / `dns` / `opencode` / `kilo` / `paths`
+  `agent` / `hermes` / `linux` / packages); wraps existing installers; `td-*` stay
+- **`ivx-fix`** — `dpkg` / `dns` / `opencode` / `kilo` / `hermes` / `paths`
+- **`ivx-hermes-setup`** — official aarch64 canary apt + shebang heal on this
+  PREFIX (redirector skips `lib/hermes-agent/` rewrites)
 - **`ivx-doctor`** — PATH / `~/.bashrc` dead-entry + `~/.kilo/bin` ELF shadow
   WARN (read-only; never edits bashrc)
 - **`ivx-backup` / `ivx-restore`** — portable zip of `~/.termux`, shortcuts,

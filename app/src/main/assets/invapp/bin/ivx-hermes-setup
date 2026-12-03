@@ -1,0 +1,454 @@
+#!@BASH@
+# ivx-hermes-setup — install / heal Hermes Agent on this fork's PREFIX.
+#
+# Official Termux debs target the stock package prefix. Nested tool trees keep
+# that id under $PREFIX/lib/hermes-agent/tools/... . The path redirector must
+# not rewrite those scripts (see redirector.c); this helper heals shebangs and
+# apt postinst symlink state so hermes runs after pkg install.
+#
+# Never embeds the stock package id as contiguous ASCII — decode from base64.
+#
+# Usage:
+#   ivx-hermes-setup [--yes] [--heal-only] [--channel canary|stable]
+# Env:
+#   HERMES_CHANNEL   default canary (stable not published yet)
+#   HERMES_ASSUME_YES / IVX_YES / --yes  skip size confirm
+
+set -eu
+
+if [ -z "${PREFIX:-}" ]; then
+    PREFIX=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd -P) || PREFIX=''
+fi
+: "${PREFIX:?PREFIX is not set — run inside Termux}"
+
+LIB_DIR="${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}"
+if [ -r "$LIB_DIR/env.sh" ]; then
+    # shellcheck source=/dev/null
+    . "$LIB_DIR/env.sh" 2>/dev/null || true
+fi
+
+# Keep redirector for apt/dpkg; heal itself never rewrites hermes payload bodies.
+if [ -f "$PREFIX/lib/libinvapp-redirector.so" ]; then
+    case ":${LD_PRELOAD:-}:" in
+        *":$PREFIX/lib/libinvapp-redirector.so:"*) : ;;
+        *) export LD_PRELOAD="$PREFIX/lib/libinvapp-redirector.so${LD_PRELOAD:+:$LD_PRELOAD}" ;;
+    esac
+fi
+
+# Stock package id (base64) — redirector must not rewrite the token in-source.
+_stock_pkg="$(printf '%s' 'Y29tLnRlcm11eA==' | base64 -d 2>/dev/null || true)"
+[ -n "$_stock_pkg" ] || {
+    echo "ivx-hermes-setup: base64 decode failed (need coreutils)" >&2
+    exit 1
+}
+
+HERMES_ROOT="$PREFIX/lib/hermes-agent"
+HERMES_INTERP_LINK="$HERMES_ROOT/interpreter"
+KEYRING_DIR="$PREFIX/etc/apt/keyrings"
+KEYRING_ASC="$KEYRING_DIR/hermes-agent.asc"
+SOURCES_LIST="$PREFIX/etc/apt/sources.list.d/hermes-agent.list"
+APT_HOOK="$PREFIX/etc/apt/apt.conf.d/99ivx-hermes"
+# Expected Nous Research Hermes release key (spaces ignored when comparing).
+HERMES_FPR_EXPECTED="C572B5FDD1A29CCFA9A912B6840B0848E139156D"
+
+OPT_YES=0
+OPT_HEAL_ONLY=0
+CHANNEL="${HERMES_CHANNEL:-canary}"
+
+usage() {
+    cat <<'EOF'
+ivx-hermes-setup — Hermes Agent for InVxTermux (aarch64 canary)
+
+  ivx-hermes-setup              install apt repo + hermes-agent + heal shebangs
+  ivx-hermes-setup --heal-only  rewrite shebangs / interpreter link only
+  ivx-hermes-setup --yes        skip download-size confirm
+  ivx-hermes-setup --channel canary|stable
+
+Env: HERMES_CHANNEL (default canary). Official guide leaves
+"Bundled interpreter missing" / foreign-launcher errors on this PREFIX —
+always use this helper (or: ivx-setup hermes-agent).
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -h|--help|help) usage; exit 0 ;;
+        -y|--yes) OPT_YES=1; shift ;;
+        --heal-only) OPT_HEAL_ONLY=1; shift ;;
+        --channel)
+            CHANNEL="${2:-}"
+            [ -n "$CHANNEL" ] || { echo "ivx-hermes-setup: --channel needs a value" >&2; exit 2; }
+            shift 2
+            ;;
+        --channel=*)
+            CHANNEL="${1#--channel=}"
+            shift
+            ;;
+        *)
+            echo "ivx-hermes-setup: unknown arg: $1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+done
+
+case "${HERMES_ASSUME_YES:-${IVX_YES:-0}}" in
+    1|true|yes|YES) OPT_YES=1 ;;
+esac
+
+case "$CHANNEL" in
+    canary|stable) : ;;
+    *)
+        echo "ivx-hermes-setup: channel must be canary or stable (got: $CHANNEL)" >&2
+        exit 2
+        ;;
+esac
+
+ARCH="$(uname -m 2>/dev/null || true)"
+case "$ARCH" in
+    aarch64|arm64) : ;;
+    *)
+        if [ "$OPT_HEAL_ONLY" = 1 ]; then
+            # Post-invoke must stay quiet / successful on other ABIs.
+            exit 0
+        fi
+        echo "ivx-hermes-setup: Hermes Termux packages are aarch64-only (this device: ${ARCH:-unknown})" >&2
+        exit 1
+        ;;
+esac
+
+info() { printf 'ivx-hermes-setup: %s\n' "$*"; }
+warn() { printf 'ivx-hermes-setup: WARN: %s\n' "$*" >&2; }
+err()  { printf 'ivx-hermes-setup: %s\n' "$*" >&2; }
+
+# ---------------------------------------------------------------------------
+# heal: shebangs + interpreter symlink (no body rewrite of nested stock paths)
+# ---------------------------------------------------------------------------
+_hermes_stock_sh="/data/data/${_stock_pkg}/files/usr/bin/sh"
+_hermes_stock_python_marker="/data/data/${_stock_pkg}/files/usr/bin/python"
+
+_hermes_find_python() {
+    local cand
+    for cand in \
+        "$HERMES_ROOT/tools/python/data/data/${_stock_pkg}/files/usr/bin/python3.14" \
+        "$HERMES_ROOT/tools/python/data/data/${_stock_pkg}/files/usr/bin/python3" \
+        "$HERMES_ROOT/tools/python/data/data/${_stock_pkg}/files/usr/bin/python"
+    do
+        if [ -x "$cand" ]; then
+            printf '%s\n' "$cand"
+            return 0
+        fi
+    done
+    return 1
+}
+
+_hermes_ensure_interpreter_link() {
+    local py rel
+    py="$(_hermes_find_python)" || {
+        warn "bundled python missing under $HERMES_ROOT/tools/python"
+        return 1
+    }
+    # Relative target so the kernel follows without LD_PRELOAD; nested stock id
+    # must stay as written on disk.
+    rel="tools/python/data/data/${_stock_pkg}/files/usr/bin/$(basename "$py")"
+    mkdir -p "$HERMES_ROOT"
+    ln -sfn "$rel" "$HERMES_INTERP_LINK"
+    if [ ! -x "$HERMES_INTERP_LINK" ]; then
+        warn "interpreter link not executable: $HERMES_INTERP_LINK -> $rel"
+        return 1
+    fi
+    return 0
+}
+
+_hermes_rewrite_shebang_file() {
+    # $1 = path. Only first line. No body rewrite.
+    local f="$1" first rest new_first
+    [ -f "$f" ] || return 0
+    [ -L "$f" ] && return 0
+    # Skip obvious binaries / large files
+    if ! head -c 2 "$f" 2>/dev/null | grep -q '^#!'; then
+        return 0
+    fi
+    first="$(head -n 1 "$f" 2>/dev/null || true)"
+    case "$first" in
+        "#!$_hermes_stock_sh"|"#! ${_hermes_stock_sh}"|"#!/data/data/${_stock_pkg}/files/usr/bin/sh")
+            new_first='#!/system/bin/sh'
+            ;;
+        *"$_hermes_stock_python_marker"*|*"${HERMES_ROOT}/tools/python/"*)
+            new_first="#!${HERMES_INTERP_LINK}"
+            ;;
+        *)
+            return 0
+            ;;
+    esac
+    [ "$first" = "$new_first" ] && return 0
+    rest="$(tail -n +2 "$f" 2>/dev/null || true)"
+    {
+        printf '%s\n' "$new_first"
+        printf '%s\n' "$rest"
+    } > "$f.ivxnew" || return 0
+    chmod --reference="$f" "$f.ivxnew" 2>/dev/null || chmod 755 "$f.ivxnew" 2>/dev/null || true
+    mv -f "$f.ivxnew" "$f"
+}
+
+_hermes_heal_payload() {
+    local f name
+    [ -d "$HERMES_ROOT" ] || return 0
+
+    _hermes_ensure_interpreter_link || true
+
+    for name in hermes hermes-agent hermes-acp; do
+        f="$HERMES_ROOT/bin/$name"
+        [ -f "$f" ] || continue
+        # Always force system sh shebang on the three CLI launchers.
+        if head -c 2 "$f" 2>/dev/null | grep -q '^#!'; then
+            first="$(head -n 1 "$f" 2>/dev/null || true)"
+            if [ "$first" != '#!/system/bin/sh' ]; then
+                rest="$(tail -n +2 "$f" 2>/dev/null || true)"
+                {
+                    printf '%s\n' '#!/system/bin/sh'
+                    printf '%s\n' "$rest"
+                } > "$f.ivxnew" || true
+                if [ -f "$f.ivxnew" ]; then
+                    chmod --reference="$f" "$f.ivxnew" 2>/dev/null || chmod 755 "$f.ivxnew" 2>/dev/null || true
+                    mv -f "$f.ivxnew" "$f"
+                fi
+            fi
+        fi
+    done
+
+    # Other payload scripts: stock sh → /system/bin/sh; stock/bundled python → interpreter link.
+    # Bound depth to avoid walking huge trees forever on every apt invoke.
+    if command -v find >/dev/null 2>&1; then
+        while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            case "$f" in
+                "$HERMES_ROOT/bin/hermes"|"$HERMES_ROOT/bin/hermes-agent"|"$HERMES_ROOT/bin/hermes-acp")
+                    continue
+                    ;;
+            esac
+            _hermes_rewrite_shebang_file "$f"
+        done <<EOF
+$(find "$HERMES_ROOT" -type f \( -name '*.py' -o -name '*.sh' -o -path '*/bin/*' -o -path '*/scripts/*' \) 2>/dev/null | head -n 4000)
+EOF
+    fi
+}
+
+_hermes_install_apt_hook() {
+    mkdir -p "$(dirname "$APT_HOOK")"
+    # Bake absolute paths: apt Post-Invoke may not inherit PREFIX.
+    cat > "$APT_HOOK" <<EOF
+// Managed by ivx-hermes-setup — re-heal Hermes shebangs after unpack
+DPkg::Post-Invoke { "if [ -x \"${PREFIX}/bin/ivx-hermes-setup\" ]; then \"${PREFIX}/bin/ivx-hermes-setup\" --heal-only || true; fi"; };
+EOF
+}
+
+# ---------------------------------------------------------------------------
+# broken $PREFIX/bin launchers (redirector turned symlink into regular file)
+# ---------------------------------------------------------------------------
+_hermes_launcher_ok() {
+    local link="$1" name="$2" target
+    target="../lib/hermes-agent/bin/$name"
+    [ -L "$link" ] || return 1
+    [ "$(readlink "$link" 2>/dev/null || true)" = "$target" ]
+}
+
+_hermes_remove_broken_launcher() {
+    local link="$1" name="$2"
+    if _hermes_launcher_ok "$link" "$name"; then
+        return 0
+    fi
+    if [ ! -e "$link" ] && [ ! -L "$link" ]; then
+        return 0
+    fi
+    # Only remove files that look like Hermes launchers (never wipe unrelated cmds).
+    if [ -f "$link" ] && ! [ -L "$link" ]; then
+        if grep -q 'Bundled interpreter missing' "$link" 2>/dev/null \
+            || grep -q 'HERMES_RUNTIME_DIR' "$link" 2>/dev/null; then
+            info "removing broken launcher: $link"
+            rm -f "$link"
+            return 0
+        fi
+    fi
+    if [ -L "$link" ]; then
+        info "removing unexpected hermes symlink: $link -> $(readlink "$link" 2>/dev/null || true)"
+        rm -f "$link"
+        return 0
+    fi
+    warn "leaving foreign file in place: $link (not a Hermes launcher)"
+    return 1
+}
+
+_hermes_clear_broken_launchers() {
+    local name link
+    for name in hermes hermes-agent hermes-acp; do
+        link="$PREFIX/bin/$name"
+        _hermes_remove_broken_launcher "$link" "$name" || true
+    done
+}
+
+# ---------------------------------------------------------------------------
+# apt repo
+# ---------------------------------------------------------------------------
+_hermes_suite() {
+    case "$CHANNEL" in
+        canary) printf 'hermes-canary\n' ;;
+        stable) printf 'hermes-stable\n' ;;
+    esac
+}
+
+_hermes_install_repo() {
+    local url suite fpr_got fpr_norm
+    suite="$(_hermes_suite)"
+    url="https://hermes-assets.nousresearch.com/releases/termux/${CHANNEL}/key.asc"
+    mkdir -p "$KEYRING_DIR" "$PREFIX/etc/apt/sources.list.d"
+
+    info "fetching signing key ($CHANNEL)…"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --retry 3 --retry-delay 2 -o "$KEYRING_ASC" "$url"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "$KEYRING_ASC" "$url"
+    else
+        err "need curl or wget"
+        exit 127
+    fi
+
+    if ! command -v gpg >/dev/null 2>&1; then
+        err "gpg missing — pkg install gnupg"
+        exit 1
+    fi
+    fpr_got="$(gpg --show-keys --with-colons "$KEYRING_ASC" 2>/dev/null \
+        | awk -F: '/^fpr:/ { print $10; exit }')"
+    fpr_norm="$(printf '%s' "$fpr_got" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+    if [ "$fpr_norm" != "$HERMES_FPR_EXPECTED" ]; then
+        err "unexpected Hermes key fingerprint: ${fpr_got:-<empty>}"
+        err "expected: C572 B5FD D1A2 9CCF A9A9 12B6 840B 0848 E139 156D"
+        rm -f "$KEYRING_ASC"
+        exit 1
+    fi
+    info "key fingerprint ok"
+
+    printf '%s\n' \
+        "deb [signed-by=${KEYRING_ASC}] https://hermes-assets.nousresearch.com/releases/termux/${CHANNEL} ${suite} main" \
+        > "$SOURCES_LIST"
+    info "wrote $SOURCES_LIST"
+}
+
+_hermes_pkg_status() {
+    # prints: not-installed | unpacked | half-configured | installed | other
+    local st
+    st="$(dpkg-query -W -f='${Status}' hermes-agent 2>/dev/null || true)"
+    case "$st" in
+        '') printf 'not-installed\n' ;;
+        *'install ok installed'*) printf 'installed\n' ;;
+        *'install ok half-configured'*) printf 'half-configured\n' ;;
+        *'install ok unpacked'*) printf 'unpacked\n' ;;
+        *) printf 'other\n' ;;
+    esac
+}
+
+_hermes_confirm_size() {
+    if [ "$OPT_YES" = 1 ]; then
+        return 0
+    fi
+    if [ ! -t 0 ]; then
+        err "non-interactive: pass --yes (download ~186 MB, ~889 MB on disk)"
+        exit 1
+    fi
+    printf 'ivx-hermes-setup: hermes-agent is ~186 MB download / ~889 MB installed. Continue? [y/N] '
+    # shellcheck disable=SC2162
+    read _ans || _ans=
+    case "$_ans" in
+        y|Y|yes|YES) return 0 ;;
+        *) err "aborted"; exit 1 ;;
+    esac
+}
+
+_hermes_install_or_configure() {
+    local st
+    st="$(_hermes_pkg_status)"
+    case "$st" in
+        installed)
+            info "hermes-agent already installed — healing only"
+            ;;
+        half-configured|unpacked)
+            info "hermes-agent is $st — clearing broken launchers and dpkg --configure"
+            _hermes_clear_broken_launchers
+            dpkg --configure hermes-agent
+            ;;
+        *)
+            _hermes_confirm_size
+            info "pkg update + install hermes-agent ($CHANNEL)…"
+            _hermes_clear_broken_launchers
+            pkg update -y || true
+            # Prefer configure-after-unpack if a cached deb already failed postinst.
+            if [ "$st" = "other" ]; then
+                dpkg --configure hermes-agent 2>/dev/null || true
+            fi
+            if ! pkg install -y hermes-agent; then
+                # Common: postinst refused foreign launcher — clear and configure.
+                _hermes_clear_broken_launchers
+                dpkg --configure hermes-agent || {
+                    err "pkg install / dpkg --configure failed"
+                    exit 1
+                }
+            fi
+            ;;
+    esac
+}
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
+if [ "$OPT_HEAL_ONLY" = 1 ]; then
+    if [ ! -d "$HERMES_ROOT" ]; then
+        exit 0
+    fi
+    _hermes_heal_payload || true
+    exit 0
+fi
+
+info "channel=$CHANNEL arch=$ARCH prefix=$PREFIX"
+_hermes_install_repo
+_hermes_install_apt_hook
+_hermes_install_or_configure
+_hermes_heal_payload
+
+# Ensure CLI symlinks exist (postinst should have made them).
+_hermes_clear_broken_launchers
+for name in hermes hermes-agent hermes-acp; do
+    link="$PREFIX/bin/$name"
+    target="../lib/hermes-agent/bin/$name"
+    if [ -e "$HERMES_ROOT/bin/$name" ] && ! _hermes_launcher_ok "$link" "$name"; then
+        if [ -e "$link" ] || [ -L "$link" ]; then
+            continue
+        fi
+        ln -s "$target" "$link"
+        info "linked $link -> $target"
+    fi
+done
+
+if [ -x "$PREFIX/bin/hermes" ]; then
+    info "smoke: hermes --help"
+    if "$PREFIX/bin/hermes" --help >/dev/null 2>&1; then
+        info "ok — hermes is ready (hermes setup / hermes --tui)"
+    else
+        # Still print help stderr for the user; exit 0 if interpreter message gone.
+        out="$("$PREFIX/bin/hermes" --help 2>&1 || true)"
+        case "$out" in
+            *'Bundled interpreter missing'*)
+                err "still missing bundled interpreter — reopen the app (new redirector) and re-run"
+                printf '%s\n' "$out" >&2
+                exit 1
+                ;;
+            *)
+                info "hermes launched (see output below if configure still needed)"
+                printf '%s\n' "$out" | head -n 20
+                ;;
+        esac
+    fi
+else
+    warn "hermes binary not on PATH yet — check: ls $HERMES_ROOT/bin"
+fi
+
+info "done"

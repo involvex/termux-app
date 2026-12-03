@@ -9,8 +9,8 @@ the network on purpose.
 
 ```bash
 ivx-configure            # interactive menu (appearance / packages / network / …)
-ivx-setup                # components: bun / opencode / kilo / agent / linux
-ivx-fix                   # heal: dpkg / dns / opencode-net / kilo / paths
+ivx-setup                # components: bun / opencode / kilo / agent / hermes / linux
+ivx-fix                   # heal: dpkg / dns / opencode-net / kilo / hermes / paths
 ivx-doctor               # health report (+ PATH / ~/.bashrc dead entries)
 ivx-backup [--secrets]   # zip ~/.termux + shortcuts + repos manifest
 ivx-restore --latest     # restore that zip
@@ -181,6 +181,24 @@ Free public proxy scrapers are **not** supported. Paste a proxy you control
 (Clash, VPS, corporate). Open a **new session** after changing proxy /
 `GOPROXY`, or `eval "$(ivx-configure network apply)"`.
 
+## Hermes Agent
+
+Official Hermes Termux packages target the stock prefix and leave
+`Bundled interpreter missing` (then `Refusing to replace foreign launcher` on
+reinstall) on this fork. Use the component helper instead:
+
+```bash
+ivx-setup hermes-agent    # or: ivx-hermes-setup --yes
+# reopen the app once first so ivx-hermes-setup + redirector are seeded
+hermes --help
+hermes setup
+```
+
+aarch64 / arm64 only; default channel is `canary` (~186 MB download).
+`ivx-fix hermes` re-heals shebangs after a plain `pkg upgrade hermes-agent`.
+Do not put a custom wrapper at `$PREFIX/bin/hermes` — the package postinst
+refuses foreign launchers.
+
 ## Doctor
 
 `ivx-configure doctor` (or `ivx-doctor`) is a read-only report — it never
@@ -193,7 +211,7 @@ installs or changes anything:
 - `node`, `git`, `curl`
 - `bash-completion` runtime, completion loader, managed file count
 - banner hook, banner library, config syntax
-- `termux-api`, `opencode`, `agent`, `java`
+- `termux-api`, `opencode`, `agent`, `hermes-agent`, `java`
 - `$PREFIX/etc/resolv.conf` usable nameservers (fails on loopback-only / empty)
 - network export hook + whether proxy / `GOPROXY` keys are set
 
