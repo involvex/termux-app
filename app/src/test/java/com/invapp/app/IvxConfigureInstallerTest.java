@@ -76,6 +76,12 @@ public class IvxConfigureInstallerTest {
             body.contains("PYTHON=\\\"\\$root\\\"/tools/python/data/data/")
                 || body.contains("/tools/python/data/data/")
                     && body.contains("_hermes_heal_cli_launcher"));
+        assertTrue("must heal LD_LIBRARY_PATH (nested node ICU + PREFIX/lib)",
+            body.contains("export LD_LIBRARY_PATH=")
+                && body.contains("runtime-libs/lib")
+                && body.contains("${PREFIX}/lib"));
+        assertTrue("must ensure host libicu for dashboard fallback",
+            body.contains("libicui18n.so.79") && body.contains("libicu"));
         assertTrue(body.contains("99ivx-hermes"));
         assertTrue("apt hook must always exit 0",
             body.contains("exit 0")

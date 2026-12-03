@@ -218,7 +218,15 @@ _hermes_heal_cli_launcher() {
         sed -i "s|^PYTHON=.*|PYTHON=\"\$root\"/tools/python/data/data/${_stock_pkg}/files/usr/bin/${pyname}|" "$f"
     fi
 
-    # 3) Shebang LAST so later sed cannot turn PREFIX back into the stock id.
+    # 3) Keep nested node/ffmpeg/runtime-libs first (ICU for hermes dashboard /
+    #    pnpm), then append $PREFIX/lib so host tools (ps → libproc2) still link.
+    #    Nested stock package id must stay on disk; redirector preserves
+    #    /lib/hermes-agent/ components in LD_LIBRARY_PATH.
+    if grep -q '^export LD_LIBRARY_PATH=' "$f" 2>/dev/null; then
+        sed -i "s|^export LD_LIBRARY_PATH=.*|export LD_LIBRARY_PATH=\"\$root\"/tools/node/data/data/${_stock_pkg}/files/usr/lib:\"\$root\"/tools/ffmpeg/data/data/${_stock_pkg}/files/usr/lib:\"\$root\"/runtime-libs/lib:\${PREFIX}/lib|" "$f"
+    fi
+
+    # 4) Shebang LAST so later sed cannot turn PREFIX back into the stock id.
     _hermes_write_shebang "$f" "#!${_hermes_termux_sh}"
     got="$(head -n 1 "$f" 2>/dev/null || true)"
     if [ "$got" != "#!${_hermes_termux_sh}" ]; then
@@ -276,7 +284,7 @@ $(find "$HERMES_ROOT" -type f \( -name '*.py' -o -name '*.sh' -o -path '*/bin/*'
 EOF
     fi
     if [ -t 1 ]; then
-        info "healed shebangs / PYTHON=\$root under $HERMES_ROOT"
+        info "healed shebangs / PYTHON=\$root / LD_LIBRARY_PATH under $HERMES_ROOT"
     fi
 }
 
@@ -453,6 +461,16 @@ _hermes_install_or_configure() {
     esac
 }
 
+_hermes_ensure_host_icu() {
+    # Fallback when nested node libs are incomplete / redirector older than
+    # hermes-path preserve: host libicui18n.so.79 for dashboard UI builds.
+    if [ -e "$PREFIX/lib/libicui18n.so.79" ] || [ -e "$PREFIX/lib/libicui18n.so" ]; then
+        return 0
+    fi
+    info "installing libicu (Hermes nested node / dashboard)…"
+    pkg install -y libicu || warn "libicu install failed — hermes dashboard may need it"
+}
+
 # ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
@@ -468,6 +486,7 @@ info "channel=$CHANNEL arch=$ARCH prefix=$PREFIX"
 _hermes_install_repo
 _hermes_install_apt_hook
 _hermes_install_or_configure
+_hermes_ensure_host_icu
 _hermes_heal_payload
 
 # Ensure CLI symlinks exist (postinst should have made them).
@@ -487,7 +506,7 @@ done
 if [ -x "$PREFIX/bin/hermes" ]; then
     info "smoke: hermes --help"
     if "$PREFIX/bin/hermes" --help >/dev/null 2>&1; then
-        info "ok — hermes is ready (hermes setup / hermes --tui)"
+        info "ok — hermes is ready (hermes setup / hermes --tui / hermes dashboard)"
     else
         # Still print help stderr for the user; exit 0 if interpreter message gone.
         out="$("$PREFIX/bin/hermes" --help 2>&1 || true)"

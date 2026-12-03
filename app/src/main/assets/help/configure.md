@@ -195,9 +195,16 @@ hermes setup
 ```
 
 aarch64 / arm64 only; default channel is `canary` (~186 MB download).
-`ivx-fix hermes` re-heals shebangs after a plain `pkg upgrade hermes-agent`.
-Do not put a custom wrapper at `$PREFIX/bin/hermes` — the package postinst
-refuses foreign launchers.
+`ivx-fix hermes` re-heals shebangs / `LD_LIBRARY_PATH` after a plain
+`pkg upgrade hermes-agent`. Do not put a custom wrapper at `$PREFIX/bin/hermes`
+— the package postinst refuses foreign launchers.
+
+Dashboard (`hermes dashboard`) builds the web UI with the nested Node + pnpm.
+If you see `libicui18n.so.79 not found` or `libproc2.so not found`, reopen the
+app (new redirector) and run `ivx-hermes-setup --heal-only` (or
+`ivx-fix hermes`). The heal keeps nested tool libs on `LD_LIBRARY_PATH` and
+appends `$PREFIX/lib`; an APK older than the hermes-path env preserve cannot
+fix the ICU miss by heal alone.
 
 ## Doctor
 

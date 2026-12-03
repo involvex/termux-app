@@ -103,7 +103,12 @@ See `ROADMAP.md`.
   `/system/bin/sh`, which drops the redirector) and forces `PYTHON=$root/…`
   nested paths; the our→stock path sed must skip `#!` lines or run before
   the shebang write (otherwise it turns `$PREFIX/bin/sh` back into the stock
-  interpreter). Do not install a competing wrapper at `$PREFIX/bin/hermes`.
+  interpreter). Launcher `LD_LIBRARY_PATH` keeps nested node/ffmpeg/runtime-libs
+  first and appends `$PREFIX/lib` (host `ps`/`libproc2`, ICU fallback). The
+  redirector must not rewrite `com.termux` inside `/lib/hermes-agent/` path
+  components of env vars — otherwise `hermes dashboard` loses nested
+  `libicui18n.so.79` at pnpm preinstall. Setup also `pkg install libicu` when
+  missing. Do not install a competing wrapper at `$PREFIX/bin/hermes`.
   Heal after upgrades: `ivx-fix hermes`.
 - `opencode-setup` / glibc `Permission denied` / `version LIBC not found` /
   postinstall / SIGSYS on setup — OpenCode V2 is a linux-glibc binary. Setup
