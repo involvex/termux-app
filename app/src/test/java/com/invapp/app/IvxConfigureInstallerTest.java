@@ -68,8 +68,16 @@ public class IvxConfigureInstallerTest {
         assertTrue(body.contains("--heal-only"));
         assertTrue(body.contains("hermes-assets.nousresearch.com"));
         assertTrue(body.contains("C572B5FDD1A29CCFA9A912B6840B0848E139156D"));
-        assertTrue(body.contains("#!/system/bin/sh"));
+        assertTrue("must use Termux sh shebang (system sh drops redirector)",
+            body.contains("_hermes_termux_sh") && body.contains("_hermes_heal_cli_launcher"));
+        assertTrue("must force PYTHON to $root-relative nested path",
+            body.contains("PYTHON=\\\"\\$root\\\"/tools/python/data/data/")
+                || body.contains("/tools/python/data/data/")
+                    && body.contains("_hermes_heal_cli_launcher"));
         assertTrue(body.contains("99ivx-hermes"));
+        assertTrue("apt hook must not nest escaped quotes",
+            body.contains("ivx-hermes-setup --heal-only || true")
+                && !body.contains("\\\"${PREFIX}/bin/ivx-hermes-setup\\\""));
         assertTrue(body.contains("Bundled interpreter missing"));
         assertTrue(body.contains("Y29tLnRlcm11eA=="));
         assertTrue("must not hardcode stock package id",

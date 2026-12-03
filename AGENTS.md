@@ -94,9 +94,11 @@ See `ROADMAP.md`.
   inside `$PREFIX/lib/hermes-agent/`. Plain `pkg install hermes-agent` then
   `hermes` triggers the path redirector's in-script rewrite, breaks the
   nested interpreter path, and replaces the postinst symlink with a regular
-  file. Use **`ivx-setup hermes-agent`** (or `ivx-hermes-setup`); reopen the
+  file.   Use **`ivx-setup hermes-agent`** (or `ivx-hermes-setup`); reopen the
   app first so the redirector skip + helper are seeded. aarch64 canary only
-  (~186 MB). Do not install a competing wrapper at `$PREFIX/bin/hermes`.
+  (~186 MB). Heal rewrites CLI shebangs to `$PREFIX/bin/sh` (not
+  `/system/bin/sh`, which drops the redirector) and forces `PYTHON=$root/…`
+  nested paths. Do not install a competing wrapper at `$PREFIX/bin/hermes`.
   Heal after upgrades: `ivx-fix hermes`.
 - `opencode-setup` / glibc `Permission denied` / `version LIBC not found` /
   postinstall / SIGSYS on setup — OpenCode V2 is a linux-glibc binary. Setup
