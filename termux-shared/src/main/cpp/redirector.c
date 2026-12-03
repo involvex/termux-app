@@ -201,19 +201,46 @@ static int path_is_dpkg_maintainer_script(const char* path) {
 }
 
 /*
+ * Hermes Agent nests a stock-prefix tool tree under
+ * $PREFIX/lib/hermes-agent/tools/.../data/data/com.termux/... . Rewriting those
+ * scripts expands the nested package id and breaks the bundled interpreter.
+ * Exec of $PREFIX/bin/hermes (postinst symlink) must also be skipped: the path
+ * argument is bin/hermes, not lib/hermes-agent/..., and rename() would replace
+ * the symlink with a corrupted regular file (foreign-launcher on reconfigure).
+ */
+static int path_is_hermes_agent_script(const char* path) {
+    if (!path) return 0;
+    if (strstr(path, "/lib/hermes-agent/") != NULL
+            || strstr(path, "/lib/hermes-agent") != NULL) {
+        return 1;
+    }
+    const char* slash = strrchr(path, '/');
+    const char* name = slash ? slash + 1 : path;
+    if ((strcmp(name, "hermes") == 0 || strcmp(name, "hermes-agent") == 0
+            || strcmp(name, "hermes-acp") == 0)
+            && slash != NULL && slash >= path + 4
+            && memcmp(slash - 4, "/bin", 4) == 0) {
+        return 1;
+    }
+    /* Follow one symlink level (postinst: ../lib/hermes-agent/bin/hermes). */
+    static ssize_t (*orig_readlink)(const char*, char*, size_t);
+    if (!orig_readlink) orig_readlink = dlsym(RTLD_NEXT, "readlink");
+    if (!orig_readlink) return 0;
+    char target[PATH_MAX];
+    ssize_t n = orig_readlink(path, target, sizeof(target) - 1);
+    if (n <= 0) return 0;
+    target[n] = '\0';
+    return strstr(target, "hermes-agent") != NULL;
+}
+
+/*
  * dpkg maintainer scripts may lack a shebang (e.g. openjdk-17 preinst) or ship
  * #!/data/data/com.termux/... interpreters. Kernel shebang resolution ignores
  * LD_PRELOAD, so patch scripts in-place immediately before execve.
- *
- * Hermes Agent's Termux deb nests a full stock-prefix tool tree under
- * $PREFIX/lib/hermes-agent/tools/.../data/data/com.termux/... . Rewriting those
- * scripts would expand the nested package id, break the bundled interpreter
- * check, and replace the postinst symlink at $PREFIX/bin/hermes with a regular
- * file (foreign-launcher on reconfigure). ivx-hermes-setup heals shebangs.
  */
 static void rewrite_termux_paths_in_script(const char* path) {
     if (!path) return;
-    if (strstr(path, "/lib/hermes-agent/") != NULL) {
+    if (path_is_hermes_agent_script(path)) {
         return;
     }
 

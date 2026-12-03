@@ -480,7 +480,9 @@ if [ -x "$PREFIX/bin/hermes" ]; then
         out="$("$PREFIX/bin/hermes" --help 2>&1 || true)"
         case "$out" in
             *'Bundled interpreter missing'*)
-                err "still missing bundled interpreter — reopen the app (new redirector) and re-run"
+                err "still missing bundled interpreter"
+                err "need an APK whose redirector skips \$PREFIX/bin/hermes (not only lib/hermes-agent/)"
+                err "reopen the app after install, then: ivx-hermes-setup --yes"
                 printf '%s\n' "$out" >&2
                 exit 1
                 ;;

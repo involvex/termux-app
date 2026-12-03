@@ -96,7 +96,10 @@ See `ROADMAP.md`.
   nested interpreter path, and replaces the postinst symlink with a regular
   file.   Use **`ivx-setup hermes-agent`** (or `ivx-hermes-setup`); reopen the
   app first so the redirector skip + helper are seeded. aarch64 canary only
-  (~186 MB). Heal rewrites CLI shebangs to `$PREFIX/bin/sh` (not
+  (~186 MB). The redirector must skip **both** `lib/hermes-agent/` and
+  `$PREFIX/bin/hermes{,-agent,-acp}` (symlink path) — otherwise rename
+  replaces the postinst symlink and expands nested stock paths on every
+  exec. Heal rewrites CLI shebangs to `$PREFIX/bin/sh` (not
   `/system/bin/sh`, which drops the redirector) and forces `PYTHON=$root/…`
   nested paths. Do not install a competing wrapper at `$PREFIX/bin/hermes`.
   Heal after upgrades: `ivx-fix hermes`.
