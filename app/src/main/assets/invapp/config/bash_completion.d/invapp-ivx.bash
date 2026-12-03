@@ -106,7 +106,7 @@ _ivx_setup() {
     local cur
     cur="${COMP_WORDS[COMP_CWORD]}"
     if [ "$COMP_CWORD" -eq 1 ]; then
-        COMPREPLY=( $(compgen -W "bun opencode kilo agent linux packages help" -- "$cur") )
+        COMPREPLY=( $(compgen -W "bun opencode kilo agent hermes hermes-agent linux packages help" -- "$cur") )
         return
     fi
     COMPREPLY=()
@@ -117,7 +117,7 @@ _ivx_fix() {
     local cur
     cur="${COMP_WORDS[COMP_CWORD]}"
     if [ "$COMP_CWORD" -eq 1 ]; then
-        COMPREPLY=( $(compgen -W "dpkg dns opencode kilo paths help" -- "$cur") )
+        COMPREPLY=( $(compgen -W "dpkg dns opencode kilo hermes hermes-agent paths help" -- "$cur") )
         return
     fi
     COMPREPLY=()

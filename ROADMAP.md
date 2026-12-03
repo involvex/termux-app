@@ -277,8 +277,10 @@ https://github.com/involvex/termux-app
 ### 23. CLI unification + extract / OpenCode TUI harden (done)
 
 - **`ivx-setup`** — component TUI / flags (`bun` / `opencode` / `kilo` /
-  `agent` / `linux` / packages); wraps existing installers; `td-*` stay
-- **`ivx-fix`** — `dpkg` / `dns` / `opencode` / `kilo` / `paths`
+  `agent` / `hermes` / `linux` / packages); wraps existing installers; `td-*` stay
+- **`ivx-fix`** — `dpkg` / `dns` / `opencode` / `kilo` / `hermes` / `paths`
+- **`ivx-hermes-setup`** — official aarch64 canary apt + shebang heal on this
+  PREFIX (redirector skips `lib/hermes-agent/` rewrites)
 - **`ivx-doctor`** — PATH / `~/.bashrc` dead-entry + `~/.kilo/bin` ELF shadow
   WARN (read-only; never edits bashrc)
 - **`ivx-backup` / `ivx-restore`** — portable zip of `~/.termux`, shortcuts,
@@ -315,6 +317,80 @@ https://github.com/involvex/termux-app
   Dependabot grouped minor/patch (ignore AGP major + `commons-io` >2.5)
 - **FEAT-021** — Notification channel sound/vibrate/lights on API 26+ (keep
   `setDefaults` below O); Terminal Widget `onRestored` migrates prefs by id
+
+## Next (planned)
+
+### 28. Backlog honesty + offline Help parity (done)
+
+- **DOC-01** — Refresh `suggestions.md` to `v0.211.4`: reconcile stale "Details"
+  entries (FEAT-002/004/011 shipped), move open work into the phased backlog,
+  park FEAT-025 as a non-goal
+- **DOC-01b** — `ivx-termux-setup` skill now requires explicit human confirmation
+  for `allow-external-apps=true` + the RUN_COMMAND grant; "documented as TODO"
+  is no longer a passing state
+- **DOC-02** — Offline Help covers all 13 reader-facing `docs/` pages (adds
+  `index`, `about`, `litert`, `nethunter`, `docker`) via `copyHelpAssets`,
+  `HelpIndex` and `HelpIndexTest`; relative `*.md#anchor` links resolve through
+  `invapp://help/<id>`
+- **DOC-02b** — `docs/install.md` documents the intentional `minSdk 24` for
+  `:termux-terminal-widget` (main app / other plugins stay at 21)
+- No version bump in this phase
+
+### 29. Emulator conformance, one fix per PR (planned)
+
+- **FEAT-020a** — ECH (`CSI X`) clears character attributes
+  (`TerminalEmulator.java:2287` FIXME) + `ControlSequenceIntroducerTest`
+- **FEAT-020b** — DECOM origin applies to rectangular area operations
+  (`:967` FIXME) + `RectangularAreasTest`
+- **FEAT-020c** — DECSET 45 reverse wraparound (`:1826` TODO) + `DecSetTest`
+- Deferred: cursor thread sync (`:3426`); **FEAT-020d** unassigned-character
+  width (`TerminalRow.java:218`) only if the first three land cleanly
+
+### 30. Accessibility + i18n base (planned)
+
+- **FEAT-022a** — Finish the TalkBack pass where it is still missing (repo picker
+  chips, Run sheet, widget args dialog, settings cards); 48dp targets; haptic on
+  extra-keys long-press. Preview toolbar labels already shipped in Phase 18 —
+  do not redo them
+- **FEAT-022b** — Honor system font scale (200%) in Help, Preview error page and
+  dialogs; keep the 12sp floor from Phase 24
+- **FEAT-022c** — String audit + `translatable=false` markers; no `de`/`zh`
+  bundles until contributors exist
+
+### 31. LAN freshness + AI lifecycle safety (planned)
+
+- **FEAT-004b** — Live Wi-Fi IP watcher: `NetworkCallback` in Preview refreshes
+  Copy LAN / QR URLs and invalidates the QR on network change
+  (`ACCESS_NETWORK_STATE` already declared); keep the wildcard-bind gate and
+  first-use confirm
+- **FEAT-010b** — Opt-in **Stop AI on background** (default off): only for a
+  session this app started, and not while `td-agent-worker` runs. Biometric lock
+  stays deferred
+
+### 32. Toolchain single source of truth + cadence (planned)
+
+- **FEAT-006b** — `bun-versions.json` for version + SHA-256 consumed by
+  `downloadBunBootstraps` and exposed via `BuildConfig`; remove the duplicate
+  literal in `TermuxBunInstaller`; `BunVersionHelperTest` parity check
+- **FEAT-019b** — Documented quarterly AGP / compileSdk / NDK refresh checklist
+  requiring an all-ABI bootstrap rebuild; no silent bumps
+
+### 33. Seed-tree parity + offline scaffold (planned)
+
+- **FEAT-013c** — Move Java-literal helpers (`td-jdk-setup`,
+  `invapp-openjdk-recover`, `invapp-openjdk-repack-install`, `jdk-doctor`,
+  `invapp-vite-pwa.mjs`, `termux-api-start` / `termux-api-stop`, legacy
+  `create-expo` cleanup) into `assets/invapp/bin/`; keep device-only helpers as
+  explicit container stubs
+- Cache `create-vite` tarballs under `$PREFIX/var/td-cache` for offline retry;
+  `shell_lint.yml` + installer tests gate the batch
+
+### 34. Documentation parity for shipped tooling (planned)
+
+- **DOC-03** — Document `td-pg.sh` (PostgreSQL manager), `td-kilo-setup` / `kilo`
+  and `td-cline-setup` / `cline` in `docs/` + README "Features"; mirror as an
+  offline Help page if added to `copyHelpAssets`
+- MkDocs `--strict` and `HelpIndexTest` gate any new pages
 
 ## Non-goals (for now)
 

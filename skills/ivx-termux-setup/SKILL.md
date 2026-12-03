@@ -72,6 +72,12 @@ Then reopen InVxTermux so properties reload.
 Caller app / automation must hold
 `com.involvex.termux_app.permission.RUN_COMMAND` (user grants in App info).
 
+**Confirmation gate (never inferred):** ask the human to confirm both the
+`allow-external-apps=true` line and the permission grant, then wait for an
+explicit answer. If the answer is unavailable, stop and report the gate as
+blocked — do not write "TODO", do not self-approve, and do not run `adb install`
+or start activities to work around it (see §5).
+
 ### 4. Paths for projects on device
 
 - Runnable code → `~/repos` (`{HOME}/repos`)
@@ -88,7 +94,9 @@ Generate the command; let them run it (or wait for approval).
 
 - Project AGENTS (or skill) contains the InVx constant table
 - No `com.termux` package/path leftovers in that section
-- Human confirmed `allow-external-apps=true` + permission (or documented as TODO)
+- Human explicitly confirmed `allow-external-apps=true` **and** the
+  `com.involvex.termux_app.permission.RUN_COMMAND` grant; otherwise the setup is
+  **blocked**, not done
 - Execution work hands off to **`ivx-termux-api`**
 
 ## Links

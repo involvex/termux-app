@@ -1723,6 +1723,15 @@ doc_tooling() {
     else
         dim "cursor agent: not installed (cursor-agent-setup)"
     fi
+    if [ -d "$PREFIX/lib/hermes-agent" ] || command -v hermes >/dev/null 2>&1; then
+        if [ -x "$PREFIX/lib/hermes-agent/interpreter" ] || [ -x "$PREFIX/bin/hermes" ]; then
+            pass "hermes-agent installed"
+        else
+            docwarn "hermes-agent present but launcher/interpreter broken (ivx-setup hermes-agent)"
+        fi
+    else
+        dim "hermes-agent: not installed (ivx-setup hermes-agent; aarch64 canary)"
+    fi
     if command -v java >/dev/null 2>&1; then
         pass "java: $(java -version 2>&1 | head -1)"
     elif [ -n "${JAVA_HOME:-}" ]; then
@@ -1941,10 +1950,11 @@ cmd_setup() {
                 printf '   3) OpenCode          opencode-setup\n'
                 printf '   4) Kilo CLI          td-kilo-setup\n'
                 printf '   5) Cursor Agent      cursor-agent-setup\n'
-                printf '   6) Linux guest       td-resource-linux\n'
-                printf '   7) Completions       generate for installed tools\n'
-                printf '   8) Network DNS fix\n'
-                printf '   9) Doctor\n'
+                printf '   6) Hermes Agent      ivx-hermes-setup (aarch64 canary)\n'
+                printf '   7) Linux guest       td-resource-linux\n'
+                printf '   8) Completions       generate for installed tools\n'
+                printf '   9) Network DNS fix\n'
+                printf '   d) Doctor\n'
                 printf '   0) Full configure menu\n'
                 printf '   q) Quit\n'
                 ask '> '
@@ -1954,10 +1964,11 @@ cmd_setup() {
                     3) cmd_setup opencode; pause ;;
                     4) cmd_setup kilo; pause ;;
                     5) cmd_setup agent; pause ;;
-                    6) cmd_setup linux; pause ;;
-                    7) cmd_completions all; pause ;;
-                    8) cmd_network dns fix; pause ;;
-                    9) cmd_doctor; pause ;;
+                    6) cmd_setup hermes; pause ;;
+                    7) cmd_setup linux; pause ;;
+                    8) cmd_completions all; pause ;;
+                    9) cmd_network dns fix; pause ;;
+                    d|D|doctor) cmd_doctor; pause ;;
                     0) menu_main; return 0 ;;
                     q|Q|quit|back) return 0 ;;
                     '') : ;;
@@ -2000,6 +2011,16 @@ cmd_setup() {
                 return 1
             fi
             ;;
+        hermes|hermes-agent)
+            if [ -x "$PREFIX/bin/ivx-hermes-setup" ]; then
+                _ivx_hermes_args=()
+                [ "$OPT_YES" = 1 ] && _ivx_hermes_args+=(--yes)
+                "$PREFIX/bin/ivx-hermes-setup" ${_ivx_hermes_args[@]+"${_ivx_hermes_args[@]}"} "$@"
+            else
+                err "ivx-hermes-setup missing — reopen the app"
+                return 1
+            fi
+            ;;
         linux|proot)
             if [ -x "$PREFIX/bin/td-resource-linux" ]; then
                 "$PREFIX/bin/td-resource-linux" "$@"
@@ -2020,12 +2041,13 @@ ivx-setup / ivx-configure setup — install / refresh components
   ivx-setup opencode        run opencode-setup
   ivx-setup kilo            run td-kilo-setup --reinstall
   ivx-setup agent           run cursor-agent-setup
+  ivx-setup hermes-agent    run ivx-hermes-setup (aarch64 canary apt + heal)
   ivx-setup linux           run td-resource-linux
   ivx-setup packages …      same as ivx-configure packages
 EOF
             ;;
         *)
-            err "usage: ivx-setup [bun|opencode|kilo|agent|linux|packages|help]"
+            err "usage: ivx-setup [bun|opencode|kilo|agent|hermes|linux|packages|help]"
             return 2
             ;;
     esac
@@ -2045,7 +2067,8 @@ cmd_fix() {
             printf '   2) DNS / Go         network dns fix (+ go wrap)\n'
             printf '   3) OpenCode net     opencode-fix-net\n'
             printf '   4) Kilo wrapper     td-kilo-setup (rewrite wrappers)\n'
-            printf '   5) Paths doctor     ivx-doctor (PATH / bashrc scan)\n'
+            printf '   5) Hermes Agent     ivx-hermes-setup --heal-only\n'
+            printf '   6) Paths doctor     ivx-doctor (PATH / bashrc scan)\n'
             printf '   q) Quit\n'
             ask '> '
             case "${IVX_REPLY:-}" in
@@ -2053,7 +2076,8 @@ cmd_fix() {
                 2) cmd_fix dns ;;
                 3) cmd_fix opencode ;;
                 4) cmd_fix kilo ;;
-                5) cmd_doctor; ;;
+                5) cmd_fix hermes ;;
+                6) cmd_doctor; ;;
                 q|Q) return 0 ;;
                 *) warn "unknown choice" ;;
             esac
@@ -2081,6 +2105,14 @@ cmd_fix() {
         kilo)
             cmd_setup kilo "$@"
             ;;
+        hermes|hermes-agent)
+            if [ -x "$PREFIX/bin/ivx-hermes-setup" ]; then
+                "$PREFIX/bin/ivx-hermes-setup" --heal-only "$@"
+            else
+                err "ivx-hermes-setup missing — reopen the app"
+                return 1
+            fi
+            ;;
         paths|path|bashrc)
             cmd_doctor
             info "Doctor never edits ~/.bashrc — remove dead PATH lines yourself if WARN above"
@@ -2094,11 +2126,12 @@ ivx-fix — heal common InVxTermux breakage
   ivx-fix dns             resolv.conf + optional go wrap
   ivx-fix opencode        opencode-fix-net (DNS/CA/shim)
   ivx-fix kilo            rewrite kilo wrappers / neutralize ~/.kilo/bin ELF
+  ivx-fix hermes          ivx-hermes-setup --heal-only (shebangs / interpreter)
   ivx-fix paths           doctor PATH / bashrc scan (read-only)
 EOF
             ;;
         *)
-            err "usage: ivx-fix [dpkg|dns|opencode|kilo|paths|help]"
+            err "usage: ivx-fix [dpkg|dns|opencode|kilo|hermes|paths|help]"
             return 2
             ;;
     esac
@@ -2189,8 +2222,8 @@ COMMANDS
   network test                   opt-in DNS/curl/go smoke test
   doctor [--strict] [--network]  read-only health report (incl. PATH/bashrc)
   ai [status|opencode|agent]     OpenCode / Cursor Agent hints
-  setup [bun|opencode|kilo|…]    component install (same as ivx-setup)
-  fix [dpkg|dns|opencode|…]      heal common breakage (same as ivx-fix)
+  setup [bun|opencode|kilo|hermes|…]  component install (same as ivx-setup)
+  fix [dpkg|dns|opencode|hermes|…]    heal common breakage (same as ivx-fix)
   reset                          remove user config + custom art
   help                           this text
 
@@ -2403,7 +2436,7 @@ menu_main() {
         printf '   4) Network           DNS / proxy / GOPROXY\n'
         printf '   5) Doctor            read-only health (+ PATH/bashrc)\n'
         printf '   6) AI tools          opencode / cursor agent\n'
-        printf '   7) Components        bun / opencode / kilo / linux (ivx-setup)\n'
+        printf '   7) Components        bun / opencode / kilo / hermes / linux (ivx-setup)\n'
         printf '   8) Fix               dpkg / dns / opencode-net (ivx-fix)\n'
         printf '   9) Preview banner\n'
         printf '   s) Status\n'

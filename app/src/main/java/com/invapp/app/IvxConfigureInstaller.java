@@ -20,7 +20,9 @@ import java.nio.charset.StandardCharsets;
  *       network / doctor / setup / fix menu (pure bash, no fzf/gum)</li>
  *   <li>{@code $PREFIX/bin/ivx-setup} — component installer
  *       ({@code ivx-configure setup})</li>
- *   <li>{@code $PREFIX/bin/ivx-fix} — heal dpkg/dns/opencode/kilo/paths
+ *   <li>{@code $PREFIX/bin/ivx-hermes-setup} — Hermes Agent apt + shebang heal
+ *       for this fork's PREFIX ({@code ivx-setup hermes-agent})</li>
+ *   <li>{@code $PREFIX/bin/ivx-fix} — heal dpkg/dns/opencode/kilo/hermes/paths
  *       ({@code ivx-configure fix})</li>
  *   <li>{@code $PREFIX/bin/ivx-doctor} — thin wrapper for
  *       {@code ivx-configure doctor}, matching {@code bun-doctor} /
@@ -52,10 +54,11 @@ public final class IvxConfigureInstaller {
     private static final String LOG_TAG = "IvxConfigureInstaller";
 
     /** Bumped when the seeded shell assets change in a user-visible way. */
-    public static final String VERSION = "1.3.0";
+    public static final String VERSION = "1.4.0";
 
     public static final String ASSET_CONFIGURE = "invapp/bin/ivx-configure";
     public static final String ASSET_SETUP = "invapp/bin/ivx-setup";
+    public static final String ASSET_HERMES_SETUP = "invapp/bin/ivx-hermes-setup";
     public static final String ASSET_FIX = "invapp/bin/ivx-fix";
     public static final String ASSET_DOCTOR = "invapp/bin/ivx-doctor";
     public static final String ASSET_BACKUP = "invapp/bin/ivx-backup";
@@ -71,6 +74,7 @@ public final class IvxConfigureInstaller {
 
     public static final String BIN_CONFIGURE = "ivx-configure";
     public static final String BIN_SETUP = "ivx-setup";
+    public static final String BIN_HERMES_SETUP = "ivx-hermes-setup";
     public static final String BIN_FIX = "ivx-fix";
     public static final String BIN_DOCTOR = "ivx-doctor";
     public static final String BIN_BACKUP = "ivx-backup";
@@ -101,6 +105,11 @@ public final class IvxConfigureInstaller {
     @NonNull
     public static File setupFile() {
         return new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, BIN_SETUP);
+    }
+
+    @NonNull
+    public static File hermesSetupFile() {
+        return new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, BIN_HERMES_SETUP);
     }
 
     @NonNull
@@ -188,6 +197,8 @@ public final class IvxConfigureInstaller {
             TermuxBunInstaller.assetWithBashShebang(context, ASSET_CONFIGURE, bash));
         ok &= TermuxBunInstaller.writeExec(setupFile(),
             TermuxBunInstaller.assetWithBashShebang(context, ASSET_SETUP, bash));
+        ok &= TermuxBunInstaller.writeExec(hermesSetupFile(),
+            TermuxBunInstaller.assetWithBashShebang(context, ASSET_HERMES_SETUP, bash));
         ok &= TermuxBunInstaller.writeExec(fixFile(),
             TermuxBunInstaller.assetWithBashShebang(context, ASSET_FIX, bash));
         ok &= TermuxBunInstaller.writeExec(doctorFile(),

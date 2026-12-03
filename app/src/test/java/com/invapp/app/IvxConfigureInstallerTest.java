@@ -33,6 +33,8 @@ public class IvxConfigureInstallerTest {
         assertTrue(rel(IvxConfigureInstaller.stampFile()).startsWith(prefix));
 
         assertTrue(IvxConfigureInstaller.configureFile().getName().equals("ivx-configure"));
+        assertTrue(IvxConfigureInstaller.setupFile().getName().equals("ivx-setup"));
+        assertTrue(IvxConfigureInstaller.hermesSetupFile().getName().equals("ivx-hermes-setup"));
         assertTrue(IvxConfigureInstaller.doctorFile().getName().equals("ivx-doctor"));
         assertTrue(IvxConfigureInstaller.cleanupFile().getName().equals("ivx-cleanup"));
         assertTrue(IvxConfigureInstaller.diskAnalyzeFile().getName().equals("ivx-disk-analyze"));
@@ -50,12 +52,34 @@ public class IvxConfigureInstallerTest {
     @Test
     public void execAssets_useThePortableShebangMarker() {
         assertTrue(read("invapp/bin/ivx-configure").startsWith("#!@BASH@"));
+        assertTrue(read("invapp/bin/ivx-setup").startsWith("#!@BASH@"));
+        assertTrue(read("invapp/bin/ivx-hermes-setup").startsWith("#!@BASH@"));
         assertTrue(read("invapp/bin/ivx-doctor").startsWith("#!@BASH@"));
         assertTrue(read("invapp/bin/ivx-cleanup").startsWith("#!@BASH@"));
         assertTrue(read("invapp/bin/ivx-disk-analyze").startsWith("#!@BASH@"));
         assertTrue(read("invapp/bin/ivx-fix-dpkg-scripts").startsWith("#!@BASH@"));
         assertTrue(read("invapp/bin/invapp-fix-dpkg-scripts").startsWith("#!@BASH@"));
         assertTrue(read("invapp/bin/invapp-fix-dpkg-scripts").contains("ivx-fix-dpkg-scripts"));
+    }
+
+    @Test
+    public void hermesSetup_installsCanaryAndHealsShebangs() {
+        String body = read("invapp/bin/ivx-hermes-setup");
+        assertTrue(body.contains("--heal-only"));
+        assertTrue(body.contains("hermes-assets.nousresearch.com"));
+        assertTrue(body.contains("C572B5FDD1A29CCFA9A912B6840B0848E139156D"));
+        assertTrue(body.contains("#!/system/bin/sh"));
+        assertTrue(body.contains("99ivx-hermes"));
+        assertTrue(body.contains("Bundled interpreter missing"));
+        assertTrue(body.contains("Y29tLnRlcm11eA=="));
+        assertTrue("must not hardcode stock package id",
+            !body.contains("com.termux"));
+        String configure = read("invapp/bin/ivx-configure");
+        assertTrue(configure.contains("cmd_setup hermes")
+            || configure.contains("hermes|hermes-agent"));
+        assertTrue(configure.contains("ivx-hermes-setup"));
+        String completion = read("invapp/config/bash_completion.d/invapp-ivx.bash");
+        assertTrue(completion.contains("hermes-agent"));
     }
 
     @Test
@@ -168,6 +192,8 @@ public class IvxConfigureInstallerTest {
     public void assets_neverHardcodeTheStockPackageId() {
         String[] assets = {
             "invapp/bin/ivx-configure",
+            "invapp/bin/ivx-setup",
+            "invapp/bin/ivx-hermes-setup",
             "invapp/bin/ivx-doctor",
             "invapp/bin/ivx-cleanup",
             "invapp/bin/ivx-disk-analyze",
@@ -182,6 +208,10 @@ public class IvxConfigureInstallerTest {
             assertTrue(asset + " must not hardcode /data/data/com.termux",
                 !body.contains("/data/data/com.termux"));
         }
+        // Hermes setup builds the stock id from base64 at runtime (redirector
+        // would rewrite a plain ASCII token even inside the script body).
+        assertTrue("ivx-hermes-setup must not embed com.termux",
+            !read("invapp/bin/ivx-hermes-setup").contains("com.termux"));
     }
 
     /** Path with forward slashes, so Windows JVM runs compare against Termux paths. */
