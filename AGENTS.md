@@ -99,9 +99,11 @@ See `ROADMAP.md`.
   (~186 MB). The redirector must skip **both** `lib/hermes-agent/` and
   `$PREFIX/bin/hermes{,-agent,-acp}` (symlink path) — otherwise rename
   replaces the postinst symlink and expands nested stock paths on every
-  exec. Heal rewrites CLI shebangs to `$PREFIX/bin/sh` (not
+  exec.   Heal rewrites CLI shebangs to `$PREFIX/bin/sh` (not
   `/system/bin/sh`, which drops the redirector) and forces `PYTHON=$root/…`
-  nested paths. Do not install a competing wrapper at `$PREFIX/bin/hermes`.
+  nested paths; the our→stock path sed must skip `#!` lines or run before
+  the shebang write (otherwise it turns `$PREFIX/bin/sh` back into the stock
+  interpreter). Do not install a competing wrapper at `$PREFIX/bin/hermes`.
   Heal after upgrades: `ivx-fix hermes`.
 - `opencode-setup` / glibc `Permission denied` / `version LIBC not found` /
   postinstall / SIGSYS on setup — OpenCode V2 is a linux-glibc binary. Setup
