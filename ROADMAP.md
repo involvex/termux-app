@@ -279,8 +279,9 @@ https://github.com/involvex/termux-app
 - **`ivx-setup`** — component TUI / flags (`bun` / `opencode` / `kilo` /
   `agent` / `hermes` / `linux` / packages); wraps existing installers; `td-*` stay
 - **`ivx-fix`** — `dpkg` / `dns` / `opencode` / `kilo` / `hermes` / `paths`
-- **`ivx-hermes-setup`** — official aarch64 canary apt + shebang heal on this
-  PREFIX (redirector skips `lib/hermes-agent/` rewrites)
+- **`ivx-hermes-setup`** — official aarch64 canary apt + shebang /
+  `LD_LIBRARY_PATH` heal on this PREFIX (redirector skips `lib/hermes-agent/`
+  script + env nested-path rewrites; host `libicu` for dashboard)
 - **`ivx-doctor`** — PATH / `~/.bashrc` dead-entry + `~/.kilo/bin` ELF shadow
   WARN (read-only; never edits bashrc)
 - **`ivx-backup` / `ivx-restore`** — portable zip of `~/.termux`, shortcuts,

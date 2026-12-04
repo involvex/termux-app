@@ -201,19 +201,46 @@ static int path_is_dpkg_maintainer_script(const char* path) {
 }
 
 /*
+ * Hermes Agent nests a stock-prefix tool tree under
+ * $PREFIX/lib/hermes-agent/tools/.../data/data/com.termux/... . Rewriting those
+ * scripts expands the nested package id and breaks the bundled interpreter.
+ * Exec of $PREFIX/bin/hermes (postinst symlink) must also be skipped: the path
+ * argument is bin/hermes, not lib/hermes-agent/..., and rename() would replace
+ * the symlink with a corrupted regular file (foreign-launcher on reconfigure).
+ */
+static int path_is_hermes_agent_script(const char* path) {
+    if (!path) return 0;
+    if (strstr(path, "/lib/hermes-agent/") != NULL
+            || strstr(path, "/lib/hermes-agent") != NULL) {
+        return 1;
+    }
+    const char* slash = strrchr(path, '/');
+    const char* name = slash ? slash + 1 : path;
+    if ((strcmp(name, "hermes") == 0 || strcmp(name, "hermes-agent") == 0
+            || strcmp(name, "hermes-acp") == 0)
+            && slash != NULL && slash >= path + 4
+            && memcmp(slash - 4, "/bin", 4) == 0) {
+        return 1;
+    }
+    /* Follow one symlink level (postinst: ../lib/hermes-agent/bin/hermes). */
+    static ssize_t (*orig_readlink)(const char*, char*, size_t);
+    if (!orig_readlink) orig_readlink = dlsym(RTLD_NEXT, "readlink");
+    if (!orig_readlink) return 0;
+    char target[PATH_MAX];
+    ssize_t n = orig_readlink(path, target, sizeof(target) - 1);
+    if (n <= 0) return 0;
+    target[n] = '\0';
+    return strstr(target, "hermes-agent") != NULL;
+}
+
+/*
  * dpkg maintainer scripts may lack a shebang (e.g. openjdk-17 preinst) or ship
  * #!/data/data/com.termux/... interpreters. Kernel shebang resolution ignores
  * LD_PRELOAD, so patch scripts in-place immediately before execve.
- *
- * Hermes Agent's Termux deb nests a full stock-prefix tool tree under
- * $PREFIX/lib/hermes-agent/tools/.../data/data/com.termux/... . Rewriting those
- * scripts would expand the nested package id, break the bundled interpreter
- * check, and replace the postinst symlink at $PREFIX/bin/hermes with a regular
- * file (foreign-launcher on reconfigure). ivx-hermes-setup heals shebangs.
  */
 static void rewrite_termux_paths_in_script(const char* path) {
     if (!path) return;
-    if (strstr(path, "/lib/hermes-agent/") != NULL) {
+    if (path_is_hermes_agent_script(path)) {
         return;
     }
 
@@ -444,6 +471,92 @@ static char* replace_all_alloc(const char* src, const char* from, const char* to
     return out;
 }
 
+/*
+ * Hermes Agent nests stock-prefix tool trees under
+ * .../lib/hermes-agent/tools/.../data/data/com.termux/... . Those directories
+ * exist only with the stock package id on disk. Rewriting com.termux inside
+ * LD_LIBRARY_PATH / PATH / HERMES_* breaks nested node (libicui18n.so.*) and
+ * ffmpeg lookup — hermes dashboard then fails at pnpm preinstall.
+ *
+ * Preserve any colon-separated component that contains /lib/hermes-agent;
+ * rewrite every other component (and non-path env values without that marker).
+ */
+static int mem_contains_hermes_agent(const char* s, size_t len) {
+    static const char needle[] = "/lib/hermes-agent";
+    const size_t nlen = sizeof(needle) - 1;
+    if (!s || len < nlen) return 0;
+    for (size_t i = 0; i + nlen <= len; i++) {
+        if (memcmp(s + i, needle, nlen) == 0) return 1;
+    }
+    return 0;
+}
+
+static char* replace_pkg_preserving_hermes_paths(const char* src) {
+    if (!src) return NULL;
+    if (strstr(src, OLD_PKG) == NULL) {
+        size_t n = strlen(src) + 1;
+        char* copy = (char*)malloc(n);
+        if (copy) memcpy(copy, src, n);
+        return copy;
+    }
+    if (strstr(src, "/lib/hermes-agent") == NULL) {
+        return replace_all_alloc(src, OLD_PKG, NEW_PKG);
+    }
+
+    size_t from_len = strlen(OLD_PKG);
+    size_t to_len = strlen(NEW_PKG);
+    size_t src_len = strlen(src);
+    /* Upper bound: every OLD_PKG occurrence expands to NEW_PKG. */
+    size_t count = 0;
+    for (const char* p = src; (p = strstr(p, OLD_PKG)) != NULL; p += from_len) {
+        count++;
+    }
+    size_t cap = src_len + count * (to_len > from_len ? to_len - from_len : 0) + 1;
+    char* out = (char*)malloc(cap);
+    if (!out) return NULL;
+
+    char* dst = out;
+    const char* cursor = src;
+    while (*cursor) {
+        const char* colon = strchr(cursor, ':');
+        size_t comp_len = colon ? (size_t)(colon - cursor) : strlen(cursor);
+        if (mem_contains_hermes_agent(cursor, comp_len)) {
+            memcpy(dst, cursor, comp_len);
+            dst += comp_len;
+        } else {
+            /* Replace within this component only. */
+            const char* c = cursor;
+            const char* end = cursor + comp_len;
+            while (c < end) {
+                const char* hit = NULL;
+                for (const char* q = c; q + from_len <= end; q++) {
+                    if (memcmp(q, OLD_PKG, from_len) == 0) {
+                        hit = q;
+                        break;
+                    }
+                }
+                if (!hit) {
+                    size_t keep = (size_t)(end - c);
+                    memcpy(dst, c, keep);
+                    dst += keep;
+                    break;
+                }
+                size_t keep = (size_t)(hit - c);
+                memcpy(dst, c, keep);
+                dst += keep;
+                memcpy(dst, NEW_PKG, to_len);
+                dst += to_len;
+                c = hit + from_len;
+            }
+        }
+        if (!colon) break;
+        *dst++ = ':';
+        cursor = colon + 1;
+    }
+    *dst = '\0';
+    return out;
+}
+
 static int env_key_is(const char* entry, const char* key) {
     size_t key_len = strlen(key);
     return strncmp(entry, key, key_len) == 0 && entry[key_len] == '=';
@@ -501,7 +614,7 @@ static char** rewrite_envp_for_exec(const char* filename, char* const envp[]) {
         const char* entry = envp[i];
         if (is_termux_bin && env_key_is(entry, "LD_LIBRARY_PATH")) {
             const char* val = entry + strlen("LD_LIBRARY_PATH=");
-            char* rewritten = replace_all_alloc(val, OLD_PKG, NEW_PKG);
+            char* rewritten = replace_pkg_preserving_hermes_paths(val);
             if (!rewritten) {
                 out[oi++] = (char*)entry;
                 continue;
@@ -568,6 +681,29 @@ static char** rewrite_envp_for_exec(const char* filename, char* const envp[]) {
             continue;
         }
         if (strstr(entry, OLD_PKG)) {
+            /* Preserve Hermes nested stock paths in PATH / HERMES_NODE / etc. */
+            const char* eq = strchr(entry, '=');
+            if (eq && mem_contains_hermes_agent(eq + 1, strlen(eq + 1))) {
+                char* key = (char*)malloc((size_t)(eq - entry) + 1);
+                char* val_rewritten = NULL;
+                char* merged = NULL;
+                if (key) {
+                    memcpy(key, entry, (size_t)(eq - entry));
+                    key[eq - entry] = '\0';
+                    val_rewritten = replace_pkg_preserving_hermes_paths(eq + 1);
+                    if (val_rewritten) {
+                        size_t n = strlen(key) + 1 + strlen(val_rewritten) + 1;
+                        merged = (char*)malloc(n);
+                        if (merged) {
+                            snprintf(merged, n, "%s=%s", key, val_rewritten);
+                        }
+                    }
+                }
+                free(key);
+                free(val_rewritten);
+                out[oi++] = merged ? merged : (char*)entry;
+                continue;
+            }
             char* rewritten = replace_all_alloc(entry, OLD_PKG, NEW_PKG);
             out[oi++] = rewritten ? rewritten : (char*)entry;
             continue;
