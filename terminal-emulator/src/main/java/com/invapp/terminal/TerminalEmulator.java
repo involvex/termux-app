@@ -964,11 +964,17 @@ public final class TerminalEmulator {
                             case 't': // "${CSI}${TOP}${LEFT}${BOTTOM}${RIGHT}${ATTRIBUTES}$t"
                                 // Reverse attributes in rectangular area (DECRARA - http://www.vt100.net/docs/vt510-rm/DECRARA).
                                 boolean reverse = b == 't';
-                                // FIXME: "coordinates of the rectangular area are affected by the setting of origin mode (DECOM)".
-                                int top = Math.min(getArg(0, 1, true) - 1, effectiveBottomMargin) + effectiveTopMargin;
-                                int left = Math.min(getArg(1, 1, true) - 1, effectiveRightMargin) + effectiveLeftMargin;
-                                int bottom = Math.min(getArg(2, mRows, true) + 1, effectiveBottomMargin - 1) + effectiveTopMargin;
-                                int right = Math.min(getArg(3, mColumns, true) + 1, effectiveRightMargin - 1) + effectiveLeftMargin;
+                                // VT510: coordinates are affected by origin mode (DECOM). With DECOM set they are
+                                // relative to the top/left margins; defaults/clamping use the origin-relative page size.
+                                // Ends are exclusive for setOrClearEffect (same convention as DECCRA height/width).
+                                int originPageRows = effectiveBottomMargin - effectiveTopMargin;
+                                int originPageCols = effectiveRightMargin - effectiveLeftMargin;
+                                int top = Math.min(getArg(0, 1, true) - 1 + effectiveTopMargin, effectiveBottomMargin);
+                                int left = Math.min(getArg(1, 1, true) - 1 + effectiveLeftMargin, effectiveRightMargin);
+                                int bottom = Math.min(getArg(2, originPageRows, true) + effectiveTopMargin, effectiveBottomMargin);
+                                int right = Math.min(getArg(3, originPageCols, true) + effectiveLeftMargin, effectiveRightMargin);
+                                if (bottom < top) bottom = top;
+                                if (right < left) right = left;
                                 if (mArgIndex >= 4) {
                                     if (mArgIndex >= mArgs.length) mArgIndex = mArgs.length - 1;
                                     for (int i = 4; i <= mArgIndex; i++) {

@@ -350,9 +350,9 @@ https://github.com/involvex/termux-app
 ### 29. Emulator conformance, one fix per PR (in progress)
 
 - **FEAT-020a** — ECH (`CSI X`) clears character attributes
-  (`TerminalEmulator.java`) + `ControlSequenceIntroducerTest` (this PR)
+  (`TerminalEmulator.java`) + `ControlSequenceIntroducerTest` (done)
 - **FEAT-020b** — DECOM origin applies to rectangular area operations
-  (`:967` FIXME) + `RectangularAreasTest`
+  (DECCARA/DECRARA) + `RectangularAreasTest` (this PR)
 - **FEAT-020c** — DECSET 45 reverse wraparound (`:1826` TODO) + `DecSetTest`
 - Deferred: cursor thread sync (`:3426`); **FEAT-020d** unassigned-character
   width (`TerminalRow.java:218`) only if the first three land cleanly
