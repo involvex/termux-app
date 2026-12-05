@@ -31,6 +31,29 @@ public class ControlSequenceIntroducerTest extends TerminalTestCase {
 		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\033[20X").assertLinesAre("abcdefg      ", "             ");
 	}
 
+	/**
+	 * CSI Ps X (ECH) clears character attributes on erased cells (VT510), while neighbors keep theirs.
+	 * Current SGR colors are applied with effect=0; current SGR effect on the cursor is unchanged.
+	 */
+	public void testCsiXClearsCharacterAttributes() {
+		final int bold = TextStyle.CHARACTER_ATTRIBUTE_BOLD;
+		// Bold ABC, reset SGR, move to B, erase one: A and C stay bold; erased cell is plain.
+		withTerminalSized(5, 1).enterString("\033[1mABC\033[m\033[1;2H\033[X").assertLinesAre("A C  ");
+		assertEquals(bold, TextStyle.decodeEffect(getStyleAt(0, 0)));
+		assertEquals(0, TextStyle.decodeEffect(getStyleAt(0, 1)));
+		assertEquals(bold, TextStyle.decodeEffect(getStyleAt(0, 2)));
+
+		// Erase while bold is still active: cells become spaces with current colors but no effect bits.
+		withTerminalSized(5, 1).enterString("\033[1;41mABC\033[1;1H\033[2X").assertLinesAre("  C  ");
+		assertEquals(0, TextStyle.decodeEffect(getStyleAt(0, 0)));
+		assertEquals(0, TextStyle.decodeEffect(getStyleAt(0, 1)));
+		assertEquals(bold, TextStyle.decodeEffect(getStyleAt(0, 2)));
+		// SGR 41 → indexed color 1 (code - 40), not literal 41.
+		assertEquals(1, TextStyle.decodeBackColor(getStyleAt(0, 0)));
+		assertEquals(1, TextStyle.decodeBackColor(getStyleAt(0, 1)));
+		assertEquals(bold, mTerminal.mEffect);
+	}
+
 	/** CSI Pm m  Set SGR parameter(s) from semicolon-separated list Pm. */
 	public void testCsiSGRParameters() {
 		// Set more parameters (19) than supported (16).  Additional parameters should be silently consumed.
