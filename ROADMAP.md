@@ -359,18 +359,14 @@ https://github.com/involvex/termux-app
   unassigned-character width (`TerminalRow.java:218`) — needs a dedicated
   Unicode/`WcWidth` pass
 
-### 30. Accessibility + i18n base (in progress)
+### 30. Accessibility + i18n base (done — FEAT-022a/b/c)
 
-- **FEAT-022a** — TalkBack pass (**done** — PR #45): repo picker status labels
-  (ahead/behind words), Run/actions sheet 48dp + section headings, widget Run…
-  args labels + 48dp fields, settings About/Donate summaries, drawer 48dp
-  targets + long-press descriptions, extra-keys `contentDescription` +
-  long-press haptic. Preview toolbar labels already shipped in Phase 18
-- **FEAT-022b** — Honor system font scale 200% (this PR): Preview error
-  `textZoom`, terminal min/default font via SP (12sp floor), Help search 16sp,
-  text-input dialogs 16sp/48dp, Preview console weight so large type fits
-- **FEAT-022c** — String audit + `translatable=false` markers; no `de`/`zh`
-  bundles until contributors exist
+- **FEAT-022a** — TalkBack pass (**done** — PR #45)
+- **FEAT-022b** — System font scale 200% (**done** — PR #46): Preview error
+  `textZoom`, terminal SP 12sp floor, Help/dialogs/console layout
+- **FEAT-022c** — String audit (**this PR**): `translatable="false"` on CLI
+  tokens / symbols / brand / theme ids; extract session-unavailable label;
+  gate test forbids premature `values-de`/`values-zh`
 
 ### 31. LAN freshness + AI lifecycle safety (planned)
 

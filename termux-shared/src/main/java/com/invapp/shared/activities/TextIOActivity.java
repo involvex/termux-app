@@ -122,7 +122,7 @@ public class TextIOActivity extends AppCompatActivity {
             if (mTextIOInfo.getTitle() != null)
                 actionBar.setTitle(mTextIOInfo.getTitle());
             else
-                actionBar.setTitle("Text Input");
+                actionBar.setTitle(R.string.title_text_io_default);
 
             if (mTextIOInfo.shouldShowBackButtonInActionBar()) {
                 actionBar.setDisplayHomeAsUpEnabled(true);
