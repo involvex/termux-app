@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.invapp.R;
 import com.invapp.app.TermuxActivity;
 import com.invapp.shared.errors.Error;
 import com.invapp.shared.file.FileUtils;
@@ -140,7 +141,7 @@ public final class ThemePaletteHelper {
     public static String applyTheme(@NonNull Context context, @NonNull String themeId,
                                     boolean force) {
         if (!isKnown(themeId)) {
-            return "Unknown theme";
+            return context.getString(R.string.error_theme_unknown);
         }
         File colorsFile = TermuxConstants.TERMUX_COLOR_PROPERTIES_FILE;
         if (!force && colorsFile.isFile() && colorsFile.length() > 0) {
@@ -154,7 +155,7 @@ public final class ThemePaletteHelper {
                         StandardCharsets.UTF_8, contents, false);
                     if (readError == null && !hasThemeMark(contents.toString())
                         && contents.length() > 0) {
-                        return "Custom colors.properties (no InvApp mark); use Reset or force";
+                        return context.getString(R.string.error_theme_custom_unmarked);
                     }
                 } catch (Exception ignored) {
                     // fall through to write
@@ -162,10 +163,10 @@ public final class ThemePaletteHelper {
             }
         }
         if (!copyAssetToColors(context, assetForTheme(themeId), colorsFile)) {
-            return "Failed writing colors.properties";
+            return context.getString(R.string.error_theme_write_colors);
         }
         if (!upsertNightMode(nightModeForTheme(themeId))) {
-            return "Failed writing night-mode";
+            return context.getString(R.string.error_theme_write_night_mode);
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()

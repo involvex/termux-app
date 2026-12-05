@@ -135,4 +135,8 @@
     <string name="log_level_unknown">*Unknown*</string>
     <string name="log_level_value">Logcat log level set to \"%1$s\"</string>
 
+    <!-- FEAT-022c extracts -->
+    <string name="title_text_io_default">Text Input</string>
+    <string name="error_open_properties_file">Could not open properties file \"%1$s\": %2$s</string>
+
 </resources>

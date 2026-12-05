@@ -52,6 +52,13 @@
     <string name="action_new_session">New session</string>
     <string name="action_new_session_failsafe">Failsafe</string>
     <string name="msg_session_unavailable">Session unavailable</string>
+    <string name="msg_session_exited">%1$s - exited</string>
+    <string name="error_extra_keys_property_load">Could not load and set the \"%1$s\" property from the properties file: %2$s</string>
+    <string name="error_extra_keys_default_create">Could not create default extra keys</string>
+    <string name="error_theme_custom_unmarked">Custom colors.properties (no InvApp mark); use Reset or force</string>
+    <string name="error_theme_write_colors">Failed writing colors.properties</string>
+    <string name="error_theme_write_night_mode">Failed writing night-mode</string>
+    <string name="error_theme_unknown">Unknown theme</string>
     <string name="title_max_terminals_reached">Max terminals reached</string>
     <string name="msg_max_terminals_reached">Close down existing ones before creating new.</string>
 
@@ -129,7 +136,7 @@
     <string name="msg_preview_lan_confirm_dont_ask">Don\'t ask again</string>
     <string name="title_preferred_ports">Preferred Preview ports</string>
     <string name="summary_preferred_ports">Comma-separated ports floated in Scan and port-detect snackbars</string>
-    <string name="hint_preferred_ports">4000,3000,5173,8080</string>
+    <string name="hint_preferred_ports" translatable="false">4000,3000,5173,8080</string>
     <string name="msg_preferred_ports_saved">Preferred ports saved</string>
     <string name="title_notify_preferred_ports">Notify on preferred ports</string>
     <string name="summary_notify_preferred_ports">When a watched port appears while the app is in the background</string>
@@ -142,21 +149,21 @@
     <string name="notification_channel_preview_ports">Preferred Preview ports</string>
     <string name="notification_channel_preview_ports_desc">Alerts when a preferred localhost port starts listening</string>
     <string name="notification_preview_port_title">Port :%1$d ready</string>
-    <string name="notification_preview_port_text">Open Preview for http://127.0.0.1:%1$d/</string>
-    <string name="title_bun">Bun</string>
+    <string name="notification_preview_port_text" translatable="false">Open Preview for http://127.0.0.1:%1$d/</string>
+    <string name="title_bun" translatable="false">Bun</string>
     <string name="summary_bun">Bundled version, stamp check, update via APK</string>
     <string name="title_bun_status">Status</string>
     <string name="summary_bun_status_loading">Checking Bun…</string>
     <string name="summary_bun_status">APK expects: %1$s\nStamp: %2$s\nRunning: %3$s\nlibexec: %4$s\n%5$s</string>
-    <string name="status_bun_unknown">unknown</string>
-    <string name="status_bun_missing">missing</string>
+    <string name="status_bun_unknown" translatable="false">unknown</string>
+    <string name="status_bun_missing" translatable="false">missing</string>
     <string name="status_bun_ok">OK — matches APK bundle</string>
     <string name="status_bun_mismatch">Mismatch — install a newer APK (never bun upgrade)</string>
     <string name="title_bun_refresh">Refresh</string>
     <string name="summary_bun_refresh">Re-read stamp and libexec</string>
-    <string name="title_bun_doctor">Run bun-doctor</string>
+    <string name="title_bun_doctor" translatable="false">Run bun-doctor</string>
     <string name="summary_bun_doctor">Inject bun-doctor into the terminal</string>
-    <string name="title_bun_upgrade_check">Run bun-upgrade --check</string>
+    <string name="title_bun_upgrade_check" translatable="false">Run bun-upgrade --check</string>
     <string name="summary_bun_upgrade_check">Compare stamp vs running; never self-upgrades</string>
     <string name="title_bun_update_apk">Update via APK</string>
     <string name="summary_bun_update_apk">Open GitHub Releases for a newer InVxTermux build</string>
@@ -176,14 +183,14 @@
     <string name="title_ai_doctor_status">Status</string>
     <string name="summary_ai_doctor_status_loading">Checking OpenCode…</string>
     <string name="summary_ai_doctor_status">%1$s\nBinary: %2$s\nShim: %3$s · TLS cert: %4$s\nStub: %5$s\nProbe: %6$s</string>
-    <string name="status_ai_doctor_ready">READY on :4000</string>
+    <string name="status_ai_doctor_ready" translatable="false">READY on :4000</string>
     <string name="status_ai_doctor_installed">INSTALLED (not listening)</string>
     <string name="status_ai_doctor_missing">MISSING — run Repair or td-ai</string>
     <string name="status_ai_doctor_binary_none" translatable="false">(none)</string>
-    <string name="status_ai_doctor_yes">yes</string>
-    <string name="status_ai_doctor_no">no</string>
+    <string name="status_ai_doctor_yes" translatable="false">yes</string>
+    <string name="status_ai_doctor_no" translatable="false">no</string>
     <string name="status_ai_doctor_stub_yes">yes — Repair recommended</string>
-    <string name="status_ai_doctor_stub_no">no</string>
+    <string name="status_ai_doctor_stub_no" translatable="false">no</string>
     <string name="title_ai_doctor_run_checks">Run checks</string>
     <string name="summary_ai_doctor_run_checks">Refresh binary, shim, cert, and /api/info health</string>
     <string name="title_ai_doctor_repair">Repair (opencode-setup)</string>
@@ -199,7 +206,7 @@
     <string name="title_ai_doctor_version" translatable="false">OPENCODE_VERSION pin</string>
     <string name="summary_ai_doctor_version">Empty = live V2 lookup on Repair</string>
     <string name="summary_ai_doctor_version_pinned">Pinned: %1$s</string>
-    <string name="hint_ai_doctor_version">e.g. 2.0.6</string>
+    <string name="hint_ai_doctor_version" translatable="false">e.g. 2.0.6</string>
     <string name="action_ai_doctor_clear_version">Clear</string>
     <string name="title_ai_doctor_hint">Notes</string>
     <string name="summary_ai_doctor_hint">Repair/Start inject into the terminal session. New session after setup. Docs: AI helper.</string>
@@ -327,9 +334,9 @@
 
     <string name="title_integrated_tools">Integrated tools</string>
     <string name="summary_integrated_tools">Termux:API and Widget plugin integration flags + install status</string>
-    <string name="title_tool_api">Termux:API</string>
+    <string name="title_tool_api" translatable="false">Termux:API</string>
     <string name="summary_tool_api">Android system calls for scripts (clipboard, TTS, camera…)</string>
-    <string name="title_tool_widget">Termux:Widget</string>
+    <string name="title_tool_widget" translatable="false">Termux:Widget</string>
     <string name="summary_tool_widget">One-tap ~/.shortcuts scripts on the home-screen widget</string>
     <string name="status_tool_api_ready">Ready — APK + pkg termux-api present</string>
     <string name="status_tool_widget_ready">Ready — Widget APK present</string>
@@ -401,7 +408,7 @@
     <string name="title_workflow_more">More</string>
     <string name="title_workflow_customize_bar">Quick actions</string>
     <string name="msg_workflow_ai_long_press_stop">Long-press AI to stop</string>
-    <string name="action_workflow_ai">AI</string>
+    <string name="action_workflow_ai" translatable="false">AI</string>
     <string name="action_workflow_ai_stop">Stop AI</string>
     <string name="action_workflow_setup">Setup</string>
     <string name="action_workflow_ai_paste_error">Paste into OpenCode</string>
@@ -412,7 +419,7 @@
     <string name="title_workflow_clone">Clone into ~/repos</string>
     <string name="title_workflow_pick_template">Vite template</string>
     <string name="hint_workflow_project_name">Project name</string>
-    <string name="hint_workflow_git_url">https://github.com/org/repo.git</string>
+    <string name="hint_workflow_git_url" translatable="false">https://github.com/org/repo.git</string>
     <string name="label_workflow_clone_bun_i">Run bun install after clone</string>
     <string name="msg_workflow_no_session">No running terminal session</string>
     <string name="msg_workflow_no_repos">No projects in ~/repos</string>
