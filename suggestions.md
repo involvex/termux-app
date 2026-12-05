@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-11-28 (v0.211.4 / Phase 27) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-05 (v0.211.6 / Phase 29) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -46,7 +46,7 @@
 
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
-| FEAT-020 | Emulator | xterm conformance (ECH attrs / DECOM rect / reverse-wrap) — **planned Phase 29** | Medium | High |
+| FEAT-020 | Emulator | xterm conformance (ECH / DECOM / DECSET 45) — **done Phase 29**; 020d parked | Medium | High |
 | FEAT-022 | Accessibility/i18n | TalkBack pass, font-scale, string audit — **planned Phase 30** | Medium | Medium |
 
 ### Low Priority Suggestions
@@ -179,11 +179,10 @@
 - **Shipped:** Restored `commons-io:2.5` pin (2.14 had drifted past the minSdk-21 `Path` cap); Gradle Dependabot with grouped minor/patch, AGP major ignored, `commons-io` >2.5 ignored. `dependency-submission.yml` already present.
 - **Deferred (quarterly):** AGP / compileSdk / NDK bumps that need an all-ABI bootstrap rebuild.
 
-### FEAT-020 — Emulator conformance (Confidence: 70%)
-- **Files:** `terminal-emulator/.../TerminalEmulator.java:814,849,967,1826,2287,3426`, `TerminalRow.java:218`, `src/test/...`.
-- **Current:** Known `FIXME/XXX/TODO`: reverse wraparound (mode 45) unimplemented, ECH attr clear, DECOM rect, cursor thread sync.
-- **Suggestion:** Parameterized tests vs https://invisible-island.net/xterm/ctlseqs/ctlseqs.html vectors; fix one per PR (start with ECH + DECOM, lowest risk); add fuzz for CSI parser. Keep `unitTests.returnDefaultValues` + hermetic fast tests.
-- **Effort high, risk low** if incremental.
+### FEAT-020 — Emulator conformance (Confidence: 70%) — **done Phase 29 (020a/b/c)**
+- **Shipped:** ECH clears attrs; DECCARA/DECRARA honor DECOM; DECSET 45 reverse wrap (default off, needs DECAWM).
+- **Parked:** FEAT-020d unassigned-character width (`TerminalRow.java:218`); cursor thread sync (`:3426`).
+- **Files:** `terminal-emulator/.../TerminalEmulator.java`, `TerminalRow.java`, `src/test/...`.
 
 ### FEAT-021 — Deprecated API sweep (Confidence: 90%) — **done Phase 27 (narrowed)**
 - **Shipped:** `NotificationUtils` maps sound/vibrate/lights onto the channel on API 26+ and keeps `setDefaults` only below O; crash/plugin channels pass `NOTIFICATION_MODE_VIBRATE`. Terminal Widget `onRestored` migrates SharedPreferences keys old→new id.
@@ -217,7 +216,7 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–27 are **shipped** through `v0.211.4`. The forward-looking plan now
+> Phases 1–29 are **shipped** through `v0.211.6`. The forward-looking plan now
 > lives in `ROADMAP.md` under `## Next (planned)` — this file is the detail
 > register for FEAT ids, not the release schedule.
 
@@ -230,21 +229,19 @@
   channel notification defaults on O+ and widget `onRestored` prefs migration (FEAT-021)
 - Patches: PendingIntent `FLAG_IMMUTABLE`, IME insets, Termux:API toast NPE, plugin APK docs
 
-### Phase 28 (current)
+### Phase 29 (shipped in `0.211.6`)
 
-- Refresh this register; add the five missing offline Help pages; document the
-  `termux-terminal-widget` minSdk-24 exception; add the `ivx-termux-setup`
-  human-confirmation gate.
+- FEAT-020a/b/c: ECH attr clear, DECOM rect coords, DECSET 45 reverse-wrap.
+- Parked: FEAT-020d unassigned width; cursor thread sync.
 
-1. Phase 29: FEAT-020 emulator conformance — one fix per PR (ECH attrs, DECOM rect,
-   DECSET 45 reverse-wrap), each with xterm-vector tests.
-2. Phase 30: FEAT-022 a11y/i18n base — finish TalkBack labels, 48dp targets,
+1. Phase 30: FEAT-022 a11y/i18n base — finish TalkBack labels, 48dp targets,
    font-scale, string audit (no `de`/`zh` bundles until contributors exist).
-3. Phase 31: FEAT-004b live Wi-Fi IP watcher + FEAT-010b opt-in Stop-AI-on-background.
-4. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.
-5. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
-6. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
-7. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels.
+2. Phase 31: FEAT-004b live Wi-Fi IP watcher + FEAT-010b opt-in Stop-AI-on-background.
+3. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.
+4. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
+5. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
+6. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
+   FEAT-020d.
 
 ## Appendix — Where to Implement
 

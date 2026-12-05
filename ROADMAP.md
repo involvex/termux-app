@@ -347,15 +347,17 @@ https://github.com/involvex/termux-app
   `LD_LIBRARY_PATH` + host `libicu` for `hermes dashboard`
 - `ivx-fix hermes` after upgrades; reopen the app so helpers reseed
 
-### 29. Emulator conformance, one fix per PR (in progress)
+### 29. Emulator conformance, one fix per PR (done — v0.211.6)
 
 - **FEAT-020a** — ECH (`CSI X`) clears character attributes
-  (`TerminalEmulator.java`) + `ControlSequenceIntroducerTest` (done)
+  (`TerminalEmulator.java`) + `ControlSequenceIntroducerTest`
 - **FEAT-020b** — DECOM origin applies to rectangular area operations
-  (DECCARA/DECRARA) + `RectangularAreasTest` (done)
-- **FEAT-020c** — DECSET 45 reverse wraparound + `DecSetTest` (this PR)
-- Deferred: cursor thread sync (`:3426`); **FEAT-020d** unassigned-character
-  width (`TerminalRow.java:218`) only if the first three land cleanly
+  (DECCARA/DECRARA) + `RectangularAreasTest`
+- **FEAT-020c** — DECSET 45 reverse wraparound (default off; needs DECAWM)
+  + `DecSetTest` / `CursorAndScreenTest`
+- Parked (not blocking): cursor thread sync (`:3426`); **FEAT-020d**
+  unassigned-character width (`TerminalRow.java:218`) — needs a dedicated
+  Unicode/`WcWidth` pass
 
 ### 30. Accessibility + i18n base (planned)
 
