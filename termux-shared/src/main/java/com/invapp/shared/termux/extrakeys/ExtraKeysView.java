@@ -458,6 +458,8 @@ public final class ExtraKeysView extends GridLayout {
                 button.setTextColor(mButtonTextColor);
                 button.setAllCaps(mButtonTextAllCaps);
                 button.setPadding(0, 0, 0, 0);
+                // TalkBack: announce key identity (not "button"); text alone can be opaque glyphs.
+                button.setContentDescription(buttonInfo.getDisplay());
 
                 button.setOnClickListener(view -> {
                     performExtraKeyButtonHapticFeedback(view, buttonInfo, button);
@@ -568,16 +570,24 @@ public final class ExtraKeysView extends GridLayout {
             if (mExtraKeysViewClient.performExtraKeyButtonHapticFeedback(view, buttonInfo, button))
                 return;
         }
+        performExtraKeyHaptic(button, HapticFeedbackConstants.KEYBOARD_TAP);
+    }
 
+    /** FEAT-022a: distinct long-press haptic when a key locks or starts auto-repeat. */
+    private void performExtraKeyLongPressHaptic(@NonNull MaterialButton button) {
+        performExtraKeyHaptic(button, HapticFeedbackConstants.LONG_PRESS);
+    }
+
+    private void performExtraKeyHaptic(@NonNull MaterialButton button, int feedbackConstant) {
         if (Settings.System.getInt(getContext().getContentResolver(),
             Settings.System.HAPTIC_FEEDBACK_ENABLED, 0) != 0) {
 
             if (Build.VERSION.SDK_INT >= 28) {
-                button.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                button.performHapticFeedback(feedbackConstant);
             } else {
                 // Perform haptic feedback only if no total silence mode enabled.
                 if (Settings.Global.getInt(getContext().getContentResolver(), "zen_mode", 0) != 2) {
-                    button.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    button.performHapticFeedback(feedbackConstant);
                 }
             }
         }
@@ -609,7 +619,11 @@ public final class ExtraKeysView extends GridLayout {
             // Currently, only one (last) repeat key can run at a time. Old ones are stopped.
             mScheduledExecutor = Executors.newSingleThreadScheduledExecutor();
             mScheduledExecutor.scheduleWithFixedDelay(() -> {
+                final boolean firstRepeat = mLongPressCount == 0;
                 mLongPressCount++;
+                if (firstRepeat) {
+                    button.post(() -> performExtraKeyLongPressHaptic(button));
+                }
                 onExtraKeyButtonClick(view, buttonInfo, button);
             }, mLongPressTimeout, mLongPressRepeatDelay, TimeUnit.MILLISECONDS);
         } else if (isSpecialButton(buttonInfo)) {
@@ -621,7 +635,7 @@ public final class ExtraKeysView extends GridLayout {
             if (state == null) return;
             if (mHandler == null)
                 mHandler = new Handler(Looper.getMainLooper());
-            mSpecialButtonsLongHoldRunnable = new SpecialButtonsLongHoldRunnable(state);
+            mSpecialButtonsLongHoldRunnable = new SpecialButtonsLongHoldRunnable(state, button);
             mHandler.postDelayed(mSpecialButtonsLongHoldRunnable, mLongPressTimeout);
         }
     }
@@ -640,9 +654,11 @@ public final class ExtraKeysView extends GridLayout {
 
     public class SpecialButtonsLongHoldRunnable implements Runnable {
         public final SpecialButtonState mState;
+        public final MaterialButton mButton;
 
-        public SpecialButtonsLongHoldRunnable(SpecialButtonState state) {
+        public SpecialButtonsLongHoldRunnable(SpecialButtonState state, MaterialButton button) {
             mState = state;
+            mButton = button;
         }
 
         public void run() {
@@ -650,6 +666,9 @@ public final class ExtraKeysView extends GridLayout {
             mState.setIsLocked(!mState.isActive);
             mState.setIsActive(!mState.isActive);
             mLongPressCount++;
+            if (mButton != null) {
+                performExtraKeyLongPressHaptic(mButton);
+            }
         }
     }
 
@@ -667,6 +686,7 @@ public final class ExtraKeysView extends GridLayout {
             button.setTextColor(mButtonTextColor);
         }
         button.setText(extraButton.getDisplay());
+        button.setContentDescription(extraButton.getDisplay());
         button.setAllCaps(mButtonTextAllCaps);
         button.setPadding(0, 0, 0, 0);
         button.setMinHeight(0);
@@ -729,6 +749,7 @@ public final class ExtraKeysView extends GridLayout {
         state.setIsCreated(true);
         MaterialButton button = new MaterialButton(getContext(), null, android.R.attr.buttonBarButtonStyle);
         button.setTextColor(state.isActive ? mButtonActiveTextColor : mButtonTextColor);
+        button.setSelected(state.isActive);
         if (needUpdate) {
             state.buttons.add(button);
         }

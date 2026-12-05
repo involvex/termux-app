@@ -47,7 +47,7 @@
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
 | FEAT-020 | Emulator | xterm conformance (ECH / DECOM / DECSET 45) — **done Phase 29**; 020d parked | Medium | High |
-| FEAT-022 | Accessibility/i18n | TalkBack pass, font-scale, string audit — **planned Phase 30** | Medium | Medium |
+| FEAT-022 | Accessibility/i18n | TalkBack pass (022a in progress), font-scale, string audit — Phase 30 | Medium | Medium |
 
 ### Low Priority Suggestions
 
@@ -189,9 +189,9 @@
 - **Already done earlier:** `OnBackPressedDispatcher` (Phase 25). FGS / Preview channels stay silent via the 4-arg `setupNotificationChannel` overload.
 
 ### FEAT-022 — Accessibility + i18n (Confidence: 74%)
-- **Files:** `res/values/strings.xml`, drawer layouts, `TerminalToolbarViewPager.java`, `KeyboardShortcut.java`.
-- **Current:** English-only, small touch targets on quick bar (recently taller — good), no TalkBack pass noted.
-- **Suggestion:** Content-descriptions for Preview chips/Scan/Copy LAN/AI/Stop AI; min 48dp targets; honor font-scale in dialogs; extract all hardcoded strings; add `de`/`zh` starter bundle if contributors exist; haptic on extra-keys long-press.
+- **Files:** `res/values/strings.xml`, drawer layouts, `ExtraKeysView.java`, `WidgetScriptsUi.java`, `WorkflowHelper.java`.
+- **022a (this PR):** TalkBack labels + 48dp targets on drawer/sheet/widget args/settings summaries; extra-keys contentDescription + long-press haptic; repo picker ahead/behind words.
+- **Still open:** FEAT-022b font-scale 200%; FEAT-022c string audit / `translatable=false` (no `de`/`zh` until contributors).
 - **Test:** TalkBack walkthrough + font-size 200%.
 
 ### FEAT-023 — One-tap diagnostics bundle (Confidence: 87%) — **done Phase 22**
@@ -234,8 +234,8 @@
 - FEAT-020a/b/c: ECH attr clear, DECOM rect coords, DECSET 45 reverse-wrap.
 - Parked: FEAT-020d unassigned width; cursor thread sync.
 
-1. Phase 30: FEAT-022 a11y/i18n base — finish TalkBack labels, 48dp targets,
-   font-scale, string audit (no `de`/`zh` bundles until contributors exist).
+1. Phase 30: FEAT-022a TalkBack/48dp/haptic (this PR); then 022b font-scale and
+   022c string audit (no `de`/`zh` bundles until contributors exist).
 2. Phase 31: FEAT-004b live Wi-Fi IP watcher + FEAT-010b opt-in Stop-AI-on-background.
 3. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.
 4. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.

@@ -223,6 +223,13 @@
     <string name="desc_workflow_ai_stop">Stop OpenCode on port 4000</string>
     <string name="desc_workflow_setup">Run ivx-configure setup</string>
     <string name="desc_workflow_more">More workflow actions</string>
+    <string name="desc_toggle_keyboard">Toggle soft keyboard. Long press toggles the extra keys bar</string>
+    <string name="desc_new_session">New session. Long press to name it or open failsafe</string>
+    <string name="desc_drag_handle">Drag to reorder</string>
+    <string name="label_widget_run_args">Arguments</string>
+    <string name="label_widget_run_env">Environment variables</string>
+    <string name="about_preference_summary">Version, licenses, and source links</string>
+    <string name="donate_preference_summary">Support Termux development</string>
     <string name="action_preview_star">Star</string>
     <string name="action_preview_unstar">Unstar</string>
     <string name="action_preview_forget">Forget</string>
