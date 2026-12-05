@@ -123,17 +123,19 @@ public class TermuxAppSharedPreferences extends AppSharedPreferences {
 
 
     public static int[] getDefaultFontSizes(Context context) {
-        float dipInPixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1, context.getResources().getDisplayMetrics());
+        // FEAT-022b: use SP (honors Configuration.fontScale) not DIP so the
+        // Phase 24 ~12sp floor grows with system font size (e.g. 200%).
+        int defaultFontSize = Math.round(TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP, 12, context.getResources().getDisplayMetrics()));
 
         int[] sizes = new int[3];
 
         // http://www.google.com/design/spec/style/typography.html#typography-line-height
-        int defaultFontSize = Math.round(12 * dipInPixels);
         // Make it divisible by 2 since that is the minimal adjustment step:
         if (defaultFontSize % 2 == 1) defaultFontSize--;
 
         sizes[0] = defaultFontSize; // default
-        // A11y floor ~12sp (was 4dp); keep even so ±2 stepping stays aligned.
+        // A11y floor ~12sp; keep even so ±2 stepping stays aligned.
         int minFontSize = defaultFontSize;
         if (minFontSize % 2 == 1) minFontSize--;
         sizes[1] = Math.max(2, minFontSize); // min

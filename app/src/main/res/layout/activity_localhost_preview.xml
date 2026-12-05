@@ -176,7 +176,9 @@
     <LinearLayout
         android:id="@+id/preview_console_panel"
         android:layout_width="match_parent"
-        android:layout_height="140dp"
+        android:layout_height="0dp"
+        android:layout_weight="0.4"
+        android:minHeight="140dp"
         android:orientation="vertical"
         android:visibility="gone"
         android:background="#1a1a1a">
