@@ -210,6 +210,11 @@ public final class TerminalEmulator {
     private static final int DECSET_BIT_LEFTRIGHT_MARGIN_MODE = 1 << 11;
     /** Not really DECSET bit... - http://www.vt100.net/docs/vt510-rm/DECSACE */
     private static final int DECSET_BIT_RECTANGULAR_CHANGEATTRIBUTE = 1 << 12;
+    /**
+     * DECSET 45 - reverse wrap-around (xterm). When set (and DECAWM is on), BS at the left margin
+     * undoes a soft wrap onto the previous line within the scrolling region.
+     */
+    private static final int DECSET_BIT_REVERSE_WRAPAROUND = 1 << 13;
 
 
     private String mTitle;
@@ -471,6 +476,8 @@ public final class TerminalEmulator {
                 return DECSET_BIT_ORIGIN_MODE;
             case 7:
                 return DECSET_BIT_AUTOWRAP;
+            case 45:
+                return DECSET_BIT_REVERSE_WRAPAROUND;
             case 25:
                 return DECSET_BIT_CURSOR_ENABLED;
             case 66:
@@ -800,11 +807,14 @@ public final class TerminalEmulator {
                 break;
             case 8: // Backspace (BS, ^H).
                 if (mLeftMargin == mCursorCol) {
-                    // Jump to previous line if it was auto-wrapped.
-                    int previousRow = mCursorRow - 1;
-                    if (previousRow >= 0 && mScreen.getLineWrap(previousRow)) {
-                        mScreen.clearLineWrap(previousRow);
-                        setCursorRowCol(previousRow, mRightMargin - 1);
+                    // Reverse wrap-around (DECSET 45): only with DECAWM, across a soft wrap, inside margins.
+                    if (isDecsetInternalBitSet(DECSET_BIT_REVERSE_WRAPAROUND)
+                            && isDecsetInternalBitSet(DECSET_BIT_AUTOWRAP)) {
+                        int previousRow = mCursorRow - 1;
+                        if (previousRow >= mTopMargin && mScreen.getLineWrap(previousRow)) {
+                            mScreen.clearLineWrap(previousRow);
+                            setCursorRowCol(previousRow, mRightMargin - 1);
+                        }
                     }
                 } else {
                     setCursorCol(mCursorCol - 1);
@@ -1829,7 +1839,7 @@ public final class TerminalEmulator {
                     mClient.onTerminalCursorStateChange(setting);
                 break;
             case 40: // Allow 80 => 132 Mode, ignore.
-            case 45: // TODO: Reverse wrap-around. Implement???
+            case 45: // Reverse wrap-around (bit handled via mapDecSetBitToInternalBit).
             case 66: // Application keypad (DECNKM).
                 break;
             case 69: // Left and right margin mode (DECLRMM).
