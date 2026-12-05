@@ -75,4 +75,32 @@ public class DecSetTest extends TerminalTestCase {
 		enterString("\033[?7hhij").assertLinesAre("abh", "ij ", "   ");
 	}
 
+	/**
+	 * DECSET 45 — reverse wrap-around (xterm). BS at the left margin undoes a soft wrap only when
+	 * 45 is set and DECAWM is on; disabled by default; reset clears it.
+	 */
+	public void testReverseWrapAroundMode() {
+		// Default off: soft-wrap then BS does not climb to previous line.
+		withTerminalSized(3, 3).enterString("abcd").assertCursorAt(1, 1).enterString("\b\b");
+		assertCursorAt(1, 0);
+
+		// Enable 45: BS at left margin after soft wrap returns to end of previous line.
+		withTerminalSized(3, 3).enterString("\033[?45habcd").assertCursorAt(1, 1).enterString("\b\b");
+		assertCursorAt(0, 2);
+
+		// DECAWM off disables reverse wrap even when 45 is set.
+		withTerminalSized(3, 3).enterString("\033[?45h\033[?7labc\b\b\b\b");
+		assertCursorAt(0, 0);
+
+		// DECRST 45 turns reverse wrap off again.
+		withTerminalSized(3, 3).enterString("\033[?45habcd\033[?45l\b\b");
+		assertCursorAt(1, 0);
+
+		// Terminal reset() clears DECSET 45 (default off).
+		withTerminalSized(3, 3).enterString("\033[?45h");
+		mTerminal.reset();
+		enterString("abcd\b\b");
+		assertCursorAt(1, 0);
+	}
+
 }
