@@ -366,8 +366,9 @@ https://github.com/involvex/termux-app
   args labels + 48dp fields, settings About/Donate summaries, drawer 48dp
   targets + long-press descriptions, extra-keys `contentDescription` +
   long-press haptic. Preview toolbar labels already shipped in Phase 18
-- **FEAT-022b** — Honor system font scale (200%) in Help, Preview error page and
-  dialogs; keep the 12sp floor from Phase 24
+- **FEAT-022b** — Honor system font scale 200% (this PR): Preview error
+  `textZoom`, terminal min/default font via SP (12sp floor), Help search 16sp,
+  text-input dialogs 16sp/48dp, Preview console weight so large type fits
 - **FEAT-022c** — String audit + `translatable=false` markers; no `de`/`zh`
   bundles until contributors exist
 

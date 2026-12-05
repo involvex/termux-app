@@ -48,6 +48,7 @@ import com.invapp.app.utils.AiSessionHelper;
 import com.invapp.app.utils.HelpIndex;
 import com.invapp.app.utils.LanShareHelper;
 import com.invapp.app.utils.LocalhostPortScanner;
+import com.invapp.shared.view.FontScaleUtils;
 import com.invapp.app.utils.PreferredPortWatcher;
 import com.invapp.app.utils.PreviewPortPrefs;
 import com.invapp.app.utils.QrCodeHelper;
@@ -560,7 +561,7 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
             TextView caption = new TextView(this);
             caption.setText(url + "\n" + getString(R.string.msg_preview_qr_caption));
             caption.setPadding(0, pad / 2, 0, 0);
-            caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            FontScaleUtils.applyBodyTextSize(caption);
             root.addView(caption);
             new AlertDialog.Builder(this)
                 .setTitle(R.string.title_preview_qr_lan)
@@ -737,6 +738,8 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
         if (mWebView == null) {
             return;
         }
+        // Live preview sites ship their own CSS — do not apply system fontScale zoom.
+        setPreviewTextZoom(100);
         if (targetChanged) {
             // Drop stale history so Back never resurrects another host/port's SPA shell
             // (the "ghost OpenCode UI" when :4000 is actually down).
@@ -939,16 +942,20 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
             aiHint = "<li>OpenCode: Settings → <b>AI Doctor</b>, or <code>td-ai</code> / "
                 + "<code>opencode-setup</code> → health on <code>:4000</code>.</li>";
         }
+        // FEAT-022b: honor system font scale via textZoom only (not on live sites).
+        setPreviewTextZoom(FontScaleUtils.textZoomPercent(this));
         String html = ""
             + "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
             + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             + "<title>Preview</title>"
             + "<style>body{font-family:sans-serif;background:#111;color:#ddd;"
-            + "padding:1.2rem;line-height:1.45}h1{font-size:1.1rem;color:#9f9}"
-            + "code{background:#222;padding:.1rem .3rem;border-radius:3px}"
-            + "a.action{display:inline-block;margin:.25rem .4rem .25rem 0;padding:.45rem .7rem;"
+            + "padding:1.2rem;line-height:1.45;font-size:16px}"
+            + "h1{font-size:1.15em;color:#9f9}"
+            + "code{background:#222;padding:.1em .3em;border-radius:3px;font-size:0.95em}"
+            + "a.action{display:inline-block;margin:.25em .4em .25em 0;padding:.5em .75em;"
             + "background:#1e3a2f;color:#9f9;text-decoration:none;border-radius:4px;"
-            + "border:1px solid #2d5a45}li{margin:.4rem 0}</style></head><body>"
+            + "border:1px solid #2d5a45;font-size:1em}"
+            + "li{margin:.4em 0}</style></head><body>"
             + "<h1>Nothing on :" + port + "</h1>"
             + "<p>Preview could not load "
             + "<code>" + escapeHtml(mCurrentScheme) + "://"
@@ -978,6 +985,13 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
         mWebView.loadDataWithBaseURL(null,
             html, "text/html", "utf-8", null);
         updateNavButtons();
+    }
+
+    private void setPreviewTextZoom(int percent) {
+        if (mWebView == null) {
+            return;
+        }
+        mWebView.getSettings().setTextZoom(percent);
     }
 
     /**

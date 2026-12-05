@@ -23,6 +23,10 @@ public final class TextInputDialogUtils {
                                  final DialogInterface.OnDismissListener onDismiss) {
         final EditText input = new EditText(activity);
         input.setSingleLine();
+        // FEAT-022b: scalable body text + 48dp touch target in dialogs.
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        float density = activity.getResources().getDisplayMetrics().density;
+        input.setMinHeight(Math.round(48 * density));
         if (initialText != null) {
             input.setText(initialText);
             Selection.setSelection(input.getText(), initialText.length());
