@@ -2,8 +2,10 @@ package com.invapp.app;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -99,19 +101,39 @@ public final class WidgetScriptsUi {
                                           @NonNull RunOnceHandler runOnce) {
         float density = context.getResources().getDisplayMetrics().density;
         int pad = (int) (16 * density);
+        int fieldGap = (int) (8 * density);
+
+        TextView argsLabel = new TextView(context);
+        argsLabel.setText(R.string.label_widget_run_args);
+        argsLabel.setPadding(0, 0, 0, fieldGap / 2);
 
         final EditText argsInput = new EditText(context);
         argsInput.setSingleLine(true);
         argsInput.setHint(R.string.hint_widget_run_args);
+        // Visible label above + hint; do not set contentDescription on EditText (TalkBack uses hint).
+        argsInput.setMinimumHeight((int) (48 * density));
+        int argsId = View.generateViewId();
+        argsInput.setId(argsId);
+        argsLabel.setLabelFor(argsId);
+
+        TextView envLabel = new TextView(context);
+        envLabel.setText(R.string.label_widget_run_env);
+        envLabel.setPadding(0, fieldGap, 0, fieldGap / 2);
 
         final EditText envInput = new EditText(context);
         envInput.setSingleLine(true);
         envInput.setHint(R.string.hint_widget_run_env);
+        envInput.setMinimumHeight((int) (48 * density));
+        int envId = View.generateViewId();
+        envInput.setId(envId);
+        envLabel.setLabelFor(envId);
 
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(pad, pad / 2, pad, pad / 2);
+        layout.addView(argsLabel);
         layout.addView(argsInput);
+        layout.addView(envLabel);
         layout.addView(envInput);
 
         new AlertDialog.Builder(context)

@@ -1758,6 +1758,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         title.setText(titleRes);
         title.setPadding(0, (int) (12 * getResources().getDisplayMetrics().density), 0, 4);
         title.setTextAppearance(this, android.R.style.TextAppearance_Medium);
+        // TalkBack treats section labels as headings in the actions sheet.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            title.setAccessibilityHeading(true);
+        }
         root.addView(title);
     }
 
@@ -1773,6 +1777,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 android.R.attr.buttonBarButtonStyle);
         btn.setText(label);
         btn.setAllCaps(false);
+        btn.setMinHeight((int) (48 * getResources().getDisplayMetrics().density));
         btn.setLayoutParams(new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         btn.setOnClickListener(v -> {

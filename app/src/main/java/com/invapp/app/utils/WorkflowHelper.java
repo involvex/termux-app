@@ -436,7 +436,8 @@ public final class WorkflowHelper {
     }
 
     /**
-     * Label for the Repos picker: {@code name · branch · dirty[+N] · ↑a↓b}.
+     * Label for the Repos picker: {@code name · branch · dirty +N · ahead a · behind b}.
+     * Words instead of ↑/↓ so TalkBack announces status chips clearly.
      */
     @NonNull
     public static String formatRepoLabel(@NonNull File projectDir,
@@ -450,16 +451,13 @@ public final class WorkflowHelper {
             sb.append(" · ").append(status.branch);
         }
         if (status.dirtyCount > 0) {
-            sb.append(" · dirty+").append(status.dirtyCount);
+            sb.append(" · dirty +").append(status.dirtyCount);
         }
-        if (status.ahead > 0 || status.behind > 0) {
-            sb.append(" ·");
-            if (status.ahead > 0) {
-                sb.append(" ↑").append(status.ahead);
-            }
-            if (status.behind > 0) {
-                sb.append(" ↓").append(status.behind);
-            }
+        if (status.ahead > 0) {
+            sb.append(" · ahead ").append(status.ahead);
+        }
+        if (status.behind > 0) {
+            sb.append(" · behind ").append(status.behind);
         }
         return sb.toString();
     }

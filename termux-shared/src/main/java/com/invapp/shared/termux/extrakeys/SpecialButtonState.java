@@ -40,6 +40,8 @@ public class SpecialButtonState {
         isActive = value;
         for (MaterialButton button : buttons) {
             button.setTextColor(value ? mExtraKeysView.getButtonActiveTextColor() : mExtraKeysView.getButtonTextColor());
+            // Selected state lets TalkBack announce toggle without baking it into contentDescription.
+            button.setSelected(value);
         }
     }
 

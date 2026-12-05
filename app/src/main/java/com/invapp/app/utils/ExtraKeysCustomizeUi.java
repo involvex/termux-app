@@ -315,6 +315,9 @@ public final class ExtraKeysCustomizeUi {
             holder.check.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 row.checked = isChecked;
             });
+            holder.handle.setContentDescription(
+                holder.itemView.getContext().getString(R.string.desc_drag_handle)
+                    + ": " + row.label);
             holder.handle.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN && dragHelper != null) {
                     dragHelper.startDrag(holder);

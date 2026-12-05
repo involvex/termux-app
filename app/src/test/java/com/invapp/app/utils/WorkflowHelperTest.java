@@ -127,9 +127,12 @@ public class WorkflowHelperTest {
         assertEquals(1, dirty.behind);
         assertTrue(dirty.isDirty());
 
-        assertEquals("app · main · dirty+2 · ↑1",
+        assertEquals("app · main · dirty +2 · ahead 1",
             WorkflowHelper.formatRepoLabel(new java.io.File("/x/repos/app"),
                 new WorkflowHelper.GitRepoStatus(true, "main", 2, 1, 0)));
+        assertEquals("app · main · behind 3",
+            WorkflowHelper.formatRepoLabel(new java.io.File("/x/repos/app"),
+                new WorkflowHelper.GitRepoStatus(true, "main", 0, 0, 3)));
 
         assertTrue(!WorkflowHelper.parseGitStatusPorcelain(null, false).isGitRepo);
         assertEquals("git pull --ff-only\n", WorkflowHelper.CMD_GIT_PULL);
