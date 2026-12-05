@@ -347,10 +347,10 @@ https://github.com/involvex/termux-app
   `LD_LIBRARY_PATH` + host `libicu` for `hermes dashboard`
 - `ivx-fix hermes` after upgrades; reopen the app so helpers reseed
 
-### 29. Emulator conformance, one fix per PR (planned)
+### 29. Emulator conformance, one fix per PR (in progress)
 
 - **FEAT-020a** — ECH (`CSI X`) clears character attributes
-  (`TerminalEmulator.java:2287` FIXME) + `ControlSequenceIntroducerTest`
+  (`TerminalEmulator.java`) + `ControlSequenceIntroducerTest` (this PR)
 - **FEAT-020b** — DECOM origin applies to rectangular area operations
   (`:967` FIXME) + `RectangularAreasTest`
 - **FEAT-020c** — DECSET 45 reverse wraparound (`:1826` TODO) + `DecSetTest`
