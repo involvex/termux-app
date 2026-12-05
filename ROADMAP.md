@@ -335,7 +335,17 @@ https://github.com/involvex/termux-app
   `invapp://help/<id>`
 - **DOC-02b** — `docs/install.md` documents the intentional `minSdk 24` for
   `:termux-terminal-widget` (main app / other plugins stay at 21)
-- No version bump in this phase
+- Docs-only at land time; shipped to users in **v0.211.5** with Hermes
+
+### 28b. Hermes Agent for this PREFIX (done — v0.211.5)
+
+- **`ivx-setup hermes-agent`** / `ivx-hermes-setup` — official aarch64 canary
+  apt + heal (no competing `$PREFIX/bin/hermes` wrapper)
+- Redirector skips `lib/hermes-agent/` script/env rewrites and
+  `$PREFIX/bin/hermes{,-agent,-acp}` symlink paths
+- Shebang heal uses `$PREFIX/bin/sh` (not `/system/bin/sh`); nested
+  `LD_LIBRARY_PATH` + host `libicu` for `hermes dashboard`
+- `ivx-fix hermes` after upgrades; reopen the app so helpers reseed
 
 ### 29. Emulator conformance, one fix per PR (planned)
 
