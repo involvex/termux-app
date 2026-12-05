@@ -50,8 +50,8 @@ android {
         applicationId "com.involvex.termux_app"
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 216
-        versionName "0.211.4"
+        versionCode 217
+        versionName "0.211.5"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
