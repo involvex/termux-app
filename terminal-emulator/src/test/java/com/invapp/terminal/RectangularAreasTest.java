@@ -91,6 +91,24 @@ public class RectangularAreasTest extends TerminalTestCase {
 		assertEffectAttributesSet(effectLine(b, b, 0), effectLine(b, b, 0), effectLine(0, 0, 0));
 	}
 
+	/**
+	 * DECCARA + DECOM: rectangle coords are relative to the scrolling margins (VT510 / DECCARA-G7).
+	 * DECSTBM 2;3 + DECSLRM 2;5 → origin (1,1) is physical row 2, column 2 (1-based).
+	 */
+	public void testChangeAttributesInRectangularAreaRespectsOriginMode() {
+		final int bold = TextStyle.CHARACTER_ATTRIBUTE_BOLD;
+		withTerminalSized(6, 4).enterString("abcdef\r\nghijkl\r\nmnopqr\r\nstuvwx");
+		enterString("\033[2;3r\033[?69h\033[2;5s\033[?6h\033[2*x\033[1;1;1;1;1$r");
+		assertLinesAre("abcdef", "ghijkl", "mnopqr", "stuvwx");
+		// Physical (row 2, col 2) bold; corner (1,1) stays plain.
+		assertEquals(0, TextStyle.decodeEffect(getStyleAt(0, 0)));
+		assertEquals(bold, TextStyle.decodeEffect(getStyleAt(1, 1)));
+		assertEquals(0, TextStyle.decodeEffect(getStyleAt(1, 0)));
+		assertEquals(0, TextStyle.decodeEffect(getStyleAt(0, 1)));
+		assertEquals(0, TextStyle.decodeEffect(getStyleAt(1, 2)));
+		assertEquals(0, TextStyle.decodeEffect(getStyleAt(2, 1)));
+	}
+
 	/** http://vt100.net/docs/vt510-rm/DECCARA */
 	public void testReverseAttributesInRectangularArea() {
 		final int b = TextStyle.CHARACTER_ATTRIBUTE_BOLD;
