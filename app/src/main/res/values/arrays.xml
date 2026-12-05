@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="invapp_theme_ids">
+    <!-- Machine ids for ListPreference — do not translate (FEAT-022c). -->
+    <string-array name="invapp_theme_ids" translatable="false">
         <item>hacker</item>
         <item>matcha</item>
         <item>paper</item>

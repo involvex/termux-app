@@ -12,8 +12,15 @@
     ]>
 
 <resources>
+    <!--
+      FEAT-022c string audit:
+      - Mark CLI tokens, symbols, brand-only names, and machine ids with
+        translatable="false" so future locale packs do not rewrite them.
+      - Do not add values-de / values-zh until translators exist.
+      - User-facing sentences stay translatable even when they mention tools.
+    -->
 
-    <string name="application_name">&TERMUX_APP_NAME;</string>
+    <string name="application_name" translatable="false">&TERMUX_APP_NAME;</string>
     <string name="shared_user_label">&TERMUX_APP_NAME; user</string>
 
 
@@ -44,6 +51,7 @@
     <!-- Terminal Sidebar and Shortcuts -->
     <string name="action_new_session">New session</string>
     <string name="action_new_session_failsafe">Failsafe</string>
+    <string name="msg_session_unavailable">Session unavailable</string>
     <string name="title_max_terminals_reached">Max terminals reached</string>
     <string name="msg_max_terminals_reached">Close down existing ones before creating new.</string>
 
@@ -171,7 +179,7 @@
     <string name="status_ai_doctor_ready">READY on :4000</string>
     <string name="status_ai_doctor_installed">INSTALLED (not listening)</string>
     <string name="status_ai_doctor_missing">MISSING — run Repair or td-ai</string>
-    <string name="status_ai_doctor_binary_none">(none)</string>
+    <string name="status_ai_doctor_binary_none" translatable="false">(none)</string>
     <string name="status_ai_doctor_yes">yes</string>
     <string name="status_ai_doctor_no">no</string>
     <string name="status_ai_doctor_stub_yes">yes — Repair recommended</string>
@@ -188,7 +196,7 @@
     <string name="summary_ai_doctor_stop">SIGTERM listeners on :4000</string>
     <string name="title_ai_doctor_host_loopback">Bind loopback only (127.0.0.1)</string>
     <string name="summary_ai_doctor_host_loopback">On = default. Off = 0.0.0.0 (LAN). Applied on next Start / Repair</string>
-    <string name="title_ai_doctor_version">OPENCODE_VERSION pin</string>
+    <string name="title_ai_doctor_version" translatable="false">OPENCODE_VERSION pin</string>
     <string name="summary_ai_doctor_version">Empty = live V2 lookup on Repair</string>
     <string name="summary_ai_doctor_version_pinned">Pinned: %1$s</string>
     <string name="hint_ai_doctor_version">e.g. 2.0.6</string>
@@ -243,7 +251,7 @@
     <string name="msg_workflow_no_error_snippet">No recent error in this session transcript</string>
     <string name="msg_workflow_error_exported">Exported to %1$s</string>
     <string name="msg_workflow_error_export_failed">Could not write last-error.md</string>
-    <string name="action_workflow_git_pull">td-sync</string>
+    <string name="action_workflow_git_pull" translatable="false">td-sync</string>
     <string name="action_workflow_repo_open">Open</string>
     <string name="action_workflow_repo_safe_pull">Safe pull (ff-only)</string>
     <string name="action_workflow_repo_branches">Branches…</string>
@@ -259,13 +267,13 @@
     <string name="action_workflow_reorder_bar">Reorder…</string>
     <string name="title_workflow_reorder_bar">Reorder quick actions</string>
     <string name="msg_workflow_reorder_hint">Tap an action to move it up</string>
-    <string name="action_workflow_bun_install">bun i</string>
-    <string name="action_workflow_bun_dev">bun run dev</string>
+    <string name="action_workflow_bun_install" translatable="false">bun i</string>
+    <string name="action_workflow_bun_dev" translatable="false">bun run dev</string>
     <string name="action_workflow_repos">Repos</string>
     <string name="action_workflow_run">Run…</string>
     <string name="action_workflow_new">New…</string>
     <string name="action_workflow_clone">Clone…</string>
-    <string name="action_workflow_more">⋯</string>
+    <string name="action_workflow_more" translatable="false">⋯</string>
     <string name="action_workflow_customize">Customize bar…</string>
     <string name="action_customize_extra_keys">Customize keys…</string>
     <string name="title_settings_customize_extra_keys">Customize keybinds</string>
@@ -341,7 +349,7 @@
     <string name="title_customize_extra_keys">Extra keys</string>
     <string name="msg_customize_extra_keys">Pick workflow keys (page 2). Page 1 is always ESC/HOME/CTRL/… as text. Swipe the key bar left/right for page 2. Apply writes termux.properties (style=none).</string>
     <string name="msg_extra_keys_drag_hint">Drag ☰ to reorder. Check keys to show on page 2. Page 1 stays ESC/HOME/CTRL as text.</string>
-    <string name="label_drag_handle">☰</string>
+    <string name="label_drag_handle" translatable="false">☰</string>
     <string name="action_extra_keys_presets">Presets</string>
     <string name="action_extra_keys_export">Export</string>
     <string name="action_extra_keys_import">Import</string>

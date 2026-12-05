@@ -47,7 +47,7 @@
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
 | FEAT-020 | Emulator | xterm conformance (ECH / DECOM / DECSET 45) — **done Phase 29**; 020d parked | Medium | High |
-| FEAT-022 | Accessibility/i18n | 022a done; **022b font-scale** (this PR); 022c string audit — Phase 30 | Medium | Medium |
+| FEAT-022 | Accessibility/i18n | Phase 30 done (022a/b/c) — no locale packs until translators | Medium | Medium |
 
 ### Low Priority Suggestions
 
@@ -191,9 +191,9 @@
 ### FEAT-022 — Accessibility + i18n (Confidence: 74%)
 - **Files:** `res/values/strings.xml`, drawer layouts, `ExtraKeysView.java`, `WidgetScriptsUi.java`, `WorkflowHelper.java`.
 - **022a (done, PR #45):** TalkBack labels + 48dp targets; extra-keys haptic.
-- **022b (this PR):** `FontScaleUtils`; Preview error `textZoom`; terminal font sizes use SP; Help/dialogs scale; 12sp floor kept.
-- **Still open:** FEAT-022c string audit / `translatable=false` (no `de`/`zh` until contributors).
-- **Test:** System font 200% on Help + Preview error + named-session dialog.
+- **022b (done, PR #46):** `FontScaleUtils`; Preview error `textZoom`; terminal SP floor.
+- **022c (this PR):** `translatable="false"` audit; no `de`/`zh` until contributors.
+- **Test:** StringsTranslatableAuditTest + spot-check CLI bar labels unchanged.
 
 ### FEAT-023 — One-tap diagnostics bundle (Confidence: 87%) — **done Phase 22**
 - **Shipped:** Settings → Debugging → Export diagnostics zip under `InVxTermux/diag-*.zip` (report + versions + AI stamps; consent; no secrets).
@@ -235,13 +235,11 @@
 - FEAT-020a/b/c: ECH attr clear, DECOM rect coords, DECSET 45 reverse-wrap.
 - Parked: FEAT-020d unassigned width; cursor thread sync.
 
-1. Phase 30: FEAT-022c string audit after 022b lands (no `de`/`zh` until
-   contributors exist).
-2. Phase 31: FEAT-004b live Wi-Fi IP watcher + FEAT-010b opt-in Stop-AI-on-background.
-3. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.
-4. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
-5. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
-6. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
+1. Phase 31: FEAT-004b live Wi-Fi IP watcher + FEAT-010b opt-in Stop-AI-on-background.
+2. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.
+3. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
+4. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
+5. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
    FEAT-020d.
 
 ## Appendix — Where to Implement
