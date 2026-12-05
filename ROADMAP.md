@@ -361,11 +361,11 @@ https://github.com/involvex/termux-app
 
 ### 30. Accessibility + i18n base (in progress)
 
-- **FEAT-022a** — TalkBack pass (this PR): repo picker status labels (ahead/behind
-  words), Run/actions sheet 48dp + section headings, widget Run… args labels +
-  48dp fields, settings About/Donate summaries, drawer 48dp targets + long-press
-  descriptions, extra-keys `contentDescription` + long-press haptic. Preview
-  toolbar labels already shipped in Phase 18 — not redone
+- **FEAT-022a** — TalkBack pass (**done** — PR #45): repo picker status labels
+  (ahead/behind words), Run/actions sheet 48dp + section headings, widget Run…
+  args labels + 48dp fields, settings About/Donate summaries, drawer 48dp
+  targets + long-press descriptions, extra-keys `contentDescription` +
+  long-press haptic. Preview toolbar labels already shipped in Phase 18
 - **FEAT-022b** — Honor system font scale (200%) in Help, Preview error page and
   dialogs; keep the 12sp floor from Phase 24
 - **FEAT-022c** — String audit + `translatable=false` markers; no `de`/`zh`

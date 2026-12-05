@@ -47,7 +47,7 @@
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
 | FEAT-020 | Emulator | xterm conformance (ECH / DECOM / DECSET 45) — **done Phase 29**; 020d parked | Medium | High |
-| FEAT-022 | Accessibility/i18n | TalkBack pass (022a in progress), font-scale, string audit — Phase 30 | Medium | Medium |
+| FEAT-022 | Accessibility/i18n | TalkBack pass (**022a done** PR #45); font-scale + string audit remain — Phase 30 | Medium | Medium |
 
 ### Low Priority Suggestions
 
@@ -190,7 +190,7 @@
 
 ### FEAT-022 — Accessibility + i18n (Confidence: 74%)
 - **Files:** `res/values/strings.xml`, drawer layouts, `ExtraKeysView.java`, `WidgetScriptsUi.java`, `WorkflowHelper.java`.
-- **022a (this PR):** TalkBack labels + 48dp targets on drawer/sheet/widget args/settings summaries; extra-keys contentDescription + long-press haptic; repo picker ahead/behind words.
+- **022a (done, PR #45):** TalkBack labels + 48dp targets on drawer/sheet/widget args/settings summaries; extra-keys contentDescription + long-press haptic; repo picker ahead/behind words.
 - **Still open:** FEAT-022b font-scale 200%; FEAT-022c string audit / `translatable=false` (no `de`/`zh` until contributors).
 - **Test:** TalkBack walkthrough + font-size 200%.
 
@@ -234,8 +234,8 @@
 - FEAT-020a/b/c: ECH attr clear, DECOM rect coords, DECSET 45 reverse-wrap.
 - Parked: FEAT-020d unassigned width; cursor thread sync.
 
-1. Phase 30: FEAT-022a TalkBack/48dp/haptic (this PR); then 022b font-scale and
-   022c string audit (no `de`/`zh` bundles until contributors exist).
+1. Phase 30: FEAT-022b font-scale 200%, then 022c string audit (no `de`/`zh`
+   bundles until contributors exist). FEAT-022a shipped in PR #45.
 2. Phase 31: FEAT-004b live Wi-Fi IP watcher + FEAT-010b opt-in Stop-AI-on-background.
 3. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.
 4. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
