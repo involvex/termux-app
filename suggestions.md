@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-05 (v0.211.6 / Phase 29) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-07 (v0.211.7 / Phase 30) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -217,7 +217,7 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–29 are **shipped** through `v0.211.6`. The forward-looking plan now
+> Phases 1–30 are **shipped** through `v0.211.7`. The forward-looking plan now
 > lives in `ROADMAP.md` under `## Next (planned)` — this file is the detail
 > register for FEAT ids, not the release schedule.
 
@@ -234,6 +234,11 @@
 
 - FEAT-020a/b/c: ECH attr clear, DECOM rect coords, DECSET 45 reverse-wrap.
 - Parked: FEAT-020d unassigned width; cursor thread sync.
+
+### Phase 30 (shipped in `0.211.7`)
+
+- FEAT-022a/b/c: TalkBack pass, system font scale 200%, string audit
+  (`translatable="false"` markers; no locale packs until translators).
 
 1. Phase 31: FEAT-004b live Wi-Fi IP watcher + FEAT-010b opt-in Stop-AI-on-background.
 2. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.

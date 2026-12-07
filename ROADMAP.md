@@ -359,12 +359,12 @@ https://github.com/involvex/termux-app
   unassigned-character width (`TerminalRow.java:218`) — needs a dedicated
   Unicode/`WcWidth` pass
 
-### 30. Accessibility + i18n base (done — FEAT-022a/b/c)
+### 30. Accessibility + i18n base (done — v0.211.7)
 
 - **FEAT-022a** — TalkBack pass (**done** — PR #45)
 - **FEAT-022b** — System font scale 200% (**done** — PR #46): Preview error
   `textZoom`, terminal SP 12sp floor, Help/dialogs/console layout
-- **FEAT-022c** — String audit (**this PR**): `translatable="false"` on CLI
+- **FEAT-022c** — String audit (**done** — PR #47): `translatable="false"` on CLI
   tokens / symbols / brand / theme ids; extract session-unavailable label;
   gate test forbids premature `values-de`/`values-zh`
 
