@@ -44,6 +44,12 @@
         app:summary="@string/summary_ai_doctor_host_loopback"
         app:persistent="false"/>
 
+    <SwitchPreferenceCompat
+        app:key="ai_stop_on_background"
+        app:title="@string/title_ai_doctor_stop_on_background"
+        app:summary="@string/summary_ai_doctor_stop_on_background"
+        app:persistent="false"/>
+
     <Preference
         app:key="ai_version_pin"
         app:title="@string/title_ai_doctor_version"

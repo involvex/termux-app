@@ -425,6 +425,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         }
         mPendingInjectShellCommand = null;
         if (WorkflowHelper.writeToSession(getCurrentSession(), cmd)) {
+            if (cmd.contains("td-ai")) {
+                AiSessionHelper.markStartedByApp();
+            }
             showToast(getString(R.string.msg_ai_doctor_inject_ok), true);
         } else {
             showToast(getString(R.string.msg_ai_doctor_inject_no_session), false);
@@ -1116,6 +1119,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                     showToast(getString(R.string.msg_workflow_no_session), false);
                     return;
                 }
+                AiSessionHelper.markStartedByApp();
                 showToast(getString(R.string.msg_workflow_ai_starting), true);
                 openAiPreviewWhenHealthy();
                 maybeOfferTerminalErrorPaste();
@@ -1126,6 +1130,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                     showToast(getString(R.string.msg_workflow_no_session), false);
                     return;
                 }
+                AiSessionHelper.markStartedByApp();
                 showToast(getString(R.string.msg_workflow_ai_installing), true);
                 openAiPreviewWhenHealthy();
                 maybeOfferTerminalErrorPaste();

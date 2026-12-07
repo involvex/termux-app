@@ -203,6 +203,9 @@
     <string name="summary_ai_doctor_stop">SIGTERM listeners on :4000</string>
     <string name="title_ai_doctor_host_loopback">Bind loopback only (127.0.0.1)</string>
     <string name="summary_ai_doctor_host_loopback">On = default. Off = 0.0.0.0 (LAN). Applied on next Start / Repair</string>
+    <string name="title_ai_doctor_stop_on_background">Stop AI when app backgrounds</string>
+    <string name="summary_ai_doctor_stop_on_background">Off by default. Only stops OpenCode this app started; skipped while td-agent-worker runs</string>
+    <string name="msg_ai_doctor_stop_on_background_saved">Stop-on-background preference saved</string>
     <string name="title_ai_doctor_version" translatable="false">OPENCODE_VERSION pin</string>
     <string name="summary_ai_doctor_version">Empty = live V2 lookup on Repair</string>
     <string name="summary_ai_doctor_version_pinned">Pinned: %1$s</string>
@@ -271,6 +274,7 @@
     <string name="title_preview_qr_lan">LAN QR</string>
     <string name="msg_preview_qr_caption">Same Wi‑Fi only — no public tunnel</string>
     <string name="msg_preview_qr_failed">Could not build QR code</string>
+    <string name="msg_preview_qr_ip_changed">Wi‑Fi IP changed — QR dismissed; tap QR LAN again</string>
     <string name="action_workflow_reorder_bar">Reorder…</string>
     <string name="title_workflow_reorder_bar">Reorder quick actions</string>
     <string name="msg_workflow_reorder_hint">Tap an action to move it up</string>

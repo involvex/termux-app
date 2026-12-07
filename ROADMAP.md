@@ -368,15 +368,15 @@ https://github.com/involvex/termux-app
   tokens / symbols / brand / theme ids; extract session-unavailable label;
   gate test forbids premature `values-de`/`values-zh`
 
-### 31. LAN freshness + AI lifecycle safety (planned)
+### 31. LAN freshness + AI lifecycle safety (done — this PR)
 
 - **FEAT-004b** — Live Wi-Fi IP watcher: `NetworkCallback` in Preview refreshes
-  Copy LAN / QR URLs and invalidates the QR on network change
+  Copy LAN / QR hints and dismisses an open QR when the Wi‑Fi IP changes
   (`ACCESS_NETWORK_STATE` already declared); keep the wildcard-bind gate and
   first-use confirm
-- **FEAT-010b** — Opt-in **Stop AI on background** (default off): only for a
-  session this app started, and not while `td-agent-worker` runs. Biometric lock
-  stays deferred
+- **FEAT-010b** — Opt-in **Stop AI on background** (default off): AI Doctor
+  toggle; only for a session this app started, and not while
+  `td-agent-worker` runs. Biometric lock stays deferred
 
 ### 32. Toolchain single source of truth + cadence (planned)
 

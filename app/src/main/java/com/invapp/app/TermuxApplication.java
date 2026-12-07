@@ -1,9 +1,15 @@
 package com.invapp.app;
 
+import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.os.Bundle;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.invapp.BuildConfig;
+import com.invapp.app.utils.AiSessionHelper;
 import com.invapp.shared.errors.Error;
 import com.invapp.shared.logger.Logger;
 import com.invapp.shared.termux.TermuxBootstrap;
@@ -21,6 +27,9 @@ public class TermuxApplication extends Application {
 
     private static final String LOG_TAG = "TermuxApplication";
 
+    /** Count of started activities; 0 means the UI is fully backgrounded. */
+    private int mStartedActivityCount;
+
     public void onCreate() {
         super.onCreate();
 
@@ -28,6 +37,8 @@ public class TermuxApplication extends Application {
 
         // Set crash handler for the app
         TermuxCrashUtils.setDefaultCrashHandler(this);
+
+        registerActivityLifecycleCallbacks(new AiBackgroundLifecycleCallbacks());
 
         // Set log config for the app
         setLogConfig(context);
@@ -107,6 +118,41 @@ public class TermuxApplication extends Application {
         TermuxAppSharedPreferences preferences = TermuxAppSharedPreferences.build(context);
         if (preferences == null) return;
         preferences.setLogLevel(null, preferences.getLogLevel());
+    }
+
+    /**
+     * FEAT-010b: detect true app-background (all activities stopped), not
+     * TermuxActivity → Preview transitions.
+     */
+    private final class AiBackgroundLifecycleCallbacks implements ActivityLifecycleCallbacks {
+        @Override
+        public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {}
+
+        @Override
+        public void onActivityStarted(@NonNull Activity activity) {
+            mStartedActivityCount++;
+        }
+
+        @Override
+        public void onActivityResumed(@NonNull Activity activity) {}
+
+        @Override
+        public void onActivityPaused(@NonNull Activity activity) {}
+
+        @Override
+        public void onActivityStopped(@NonNull Activity activity) {
+            mStartedActivityCount--;
+            if (mStartedActivityCount <= 0) {
+                mStartedActivityCount = 0;
+                AiSessionHelper.maybeStopOnBackground(TermuxApplication.this);
+            }
+        }
+
+        @Override
+        public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {}
+
+        @Override
+        public void onActivityDestroyed(@NonNull Activity activity) {}
     }
 
 }
