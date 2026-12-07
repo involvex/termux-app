@@ -1,5 +1,6 @@
 package com.invapp.app.utils;
 
+import android.content.Context;
 import android.system.Os;
 import android.system.OsConstants;
 
@@ -7,10 +8,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.invapp.shared.logger.Logger;
 import com.invapp.shared.termux.TermuxConstants;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -23,6 +26,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 /**
@@ -55,7 +59,105 @@ public final class AiSessionHelper {
             + "not found|AI_APICallError|Failed to fetch models\\.dev|"
             + "getifaddrs|version ['`]LIBC['`] not found).*");
 
+    private static final String LOG_TAG = "AiSessionHelper";
+
+    /**
+     * True when this app process started OpenCode via drawer/AI Doctor
+     * {@code td-ai} (not an externally started server). Cleared on stop.
+     */
+    private static final AtomicBoolean sStartedByApp = new AtomicBoolean(false);
+
     private AiSessionHelper() {}
+
+    /** Record that the app injected/started {@code td-ai} in this process. */
+    public static void markStartedByApp() {
+        sStartedByApp.set(true);
+    }
+
+    /** Clear the “started by app” bit (manual Stop AI / successful auto-stop). */
+    public static void clearStartedByApp() {
+        sStartedByApp.set(false);
+    }
+
+    @VisibleForTesting
+    public static boolean wasStartedByApp() {
+        return sStartedByApp.get();
+    }
+
+    /**
+     * Best-effort: {@code td-agent-worker} / {@code agent worker} is running
+     * (same cmdline patterns as the shell helper).
+     */
+    public static boolean isAgentWorkerRunning() {
+        File proc = new File("/proc");
+        File[] entries = proc.listFiles();
+        if (entries == null) {
+            return false;
+        }
+        for (File entry : entries) {
+            if (!entry.isDirectory()) {
+                continue;
+            }
+            try {
+                Integer.parseInt(entry.getName());
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            String flat = readProcCmdlineFlat(new File(entry, "cmdline"));
+            if (flat == null || flat.isEmpty()) {
+                continue;
+            }
+            String lower = flat.toLowerCase(Locale.US);
+            if (lower.contains("agent worker")
+                || (lower.contains("cursor-agent") && lower.contains("worker"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * FEAT-010b: if the opt-in pref is on, this process started OpenCode, and
+     * Cursor agent-worker is not running, stop listeners on the AI Preview port.
+     */
+    public static void maybeStopOnBackground(@NonNull Context context) {
+        if (!AiPrefs.isStopOnBackground(context)) {
+            return;
+        }
+        if (!sStartedByApp.get()) {
+            return;
+        }
+        if (isAgentWorkerRunning()) {
+            Logger.logDebug(LOG_TAG, "Skip stop-on-background: agent worker running");
+            return;
+        }
+        int killed = stopAi(WorkflowHelper.AI_PREVIEW_PORT);
+        clearStartedByApp();
+        Logger.logInfo(LOG_TAG, "Stop-on-background: stopped AI (killed=" + killed + ")");
+    }
+
+    @Nullable
+    private static String readProcCmdlineFlat(@NonNull File cmdline) {
+        if (!cmdline.canRead()) {
+            return null;
+        }
+        byte[] buf = new byte[4096];
+        int n;
+        try (FileInputStream in = new FileInputStream(cmdline)) {
+            n = in.read(buf);
+        } catch (Exception e) {
+            return null;
+        }
+        if (n <= 0) {
+            return null;
+        }
+        for (int i = 0; i < n; i++) {
+            if (buf[i] == 0) {
+                buf[i] = ' ';
+            }
+        }
+        return new String(buf, 0, n, StandardCharsets.UTF_8).trim();
+    }
 
     @NonNull
     public static Status probe() {
@@ -439,13 +541,18 @@ public final class AiSessionHelper {
         if (isPortListening(port)) {
             n += pkillOpenCodeWeb();
         }
+        int result;
         if (!isPortListening(port) && wasUp) {
-            return Math.max(n, 1);
+            result = Math.max(n, 1);
+        } else if (!wasUp) {
+            result = 0;
+        } else {
+            result = n;
         }
-        if (!wasUp) {
-            return 0;
+        if (result > 0 || !wasUp) {
+            clearStartedByApp();
         }
-        return n;
+        return result;
     }
 
     /**

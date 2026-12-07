@@ -4,6 +4,11 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -75,6 +80,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * {@code 127.0.0.1}. Opt-in <strong>Copy LAN</strong> / <strong>QR LAN</strong>
  * share {@code http://&lt;wifi-ip&gt;:&lt;port&gt;} when the server listens on
  * {@code 0.0.0.0} / {@code ::} — for other devices on the same Wi‑Fi (no tunnels).
+ * FEAT-004b: {@link ConnectivityManager.NetworkCallback} refreshes Copy LAN /
+ * QR hints when the Wi‑Fi IP changes.
  */
 public final class LocalhostPreviewActivity extends AppCompatActivity {
 
@@ -82,6 +89,7 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
     /** OpenCode default service port ({@code http://127.0.0.1:4000/}). */
     private static final int DEFAULT_PORT = WorkflowHelper.AI_PREVIEW_PORT;
     private static final long AUTO_SCAN_INTERVAL_MS = 3000L;
+    private static final long LAN_NETWORK_DEBOUNCE_MS = 300L;
 
     private WebView mWebView;
     private SwipeRefreshLayout mSwipeRefresh;
@@ -117,6 +125,12 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
     @Nullable
     private String mDefaultUserAgent;
     private final ArrayDeque<String> mConsoleLines = new ArrayDeque<>();
+    @Nullable
+    private ConnectivityManager.NetworkCallback mNetworkCallback;
+    @Nullable
+    private AlertDialog mQrDialog;
+    @Nullable
+    private String mQrDialogUrl;
 
     private static final String LOG_TAG = "LocalhostPreview";
 
@@ -129,6 +143,11 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
             scanPortsAsync(true);
             mMainHandler.postDelayed(this, AUTO_SCAN_INTERVAL_MS);
         }
+    };
+
+    private final Runnable mLanNetworkRefresh = () -> {
+        refreshLanHint();
+        invalidateQrIfIpChanged();
     };
 
     @NonNull
@@ -377,6 +396,7 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
         scanPortsAsync(false);
         refreshLanHint();
         refreshStatusIndicator();
+        registerLanNetworkCallback();
         if (mAutoScanActive.compareAndSet(false, true)) {
             mMainHandler.postDelayed(mAutoScanTick, AUTO_SCAN_INTERVAL_MS);
         }
@@ -386,6 +406,8 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
     protected void onPause() {
         mAutoScanActive.set(false);
         mMainHandler.removeCallbacks(mAutoScanTick);
+        mMainHandler.removeCallbacks(mLanNetworkRefresh);
+        unregisterLanNetworkCallback();
         super.onPause();
     }
 
@@ -563,15 +585,121 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
             caption.setPadding(0, pad / 2, 0, 0);
             FontScaleUtils.applyBodyTextSize(caption);
             root.addView(caption);
-            new AlertDialog.Builder(this)
+            dismissQrDialog();
+            mQrDialogUrl = url;
+            mQrDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.title_preview_qr_lan)
                 .setView(root)
                 .setPositiveButton(R.string.action_preview_copy_lan, (d, w) ->
                     ShareUtils.copyTextToClipboard(this, url,
                         getString(R.string.msg_preview_lan_copied, url)))
                 .setNegativeButton(android.R.string.ok, null)
+                .setOnDismissListener(d -> {
+                    if (mQrDialog == d) {
+                        mQrDialog = null;
+                        mQrDialogUrl = null;
+                    }
+                })
                 .show();
         }));
+    }
+
+    /** FEAT-004b: live Wi‑Fi IP watcher while Preview is resumed. */
+    private void registerLanNetworkCallback() {
+        if (mNetworkCallback != null) {
+            return;
+        }
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) {
+            return;
+        }
+        NetworkRequest request = new NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build();
+        mNetworkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(@NonNull Network network) {
+                scheduleLanNetworkRefresh();
+            }
+
+            @Override
+            public void onLost(@NonNull Network network) {
+                scheduleLanNetworkRefresh();
+            }
+
+            @Override
+            public void onLinkPropertiesChanged(@NonNull Network network,
+                                                @NonNull LinkProperties linkProperties) {
+                scheduleLanNetworkRefresh();
+            }
+
+            @Override
+            public void onCapabilitiesChanged(@NonNull Network network,
+                                              @NonNull NetworkCapabilities networkCapabilities) {
+                scheduleLanNetworkRefresh();
+            }
+        };
+        try {
+            cm.registerNetworkCallback(request, mNetworkCallback);
+        } catch (RuntimeException e) {
+            Logger.logWarn(LOG_TAG, "registerNetworkCallback failed: " + e.getMessage());
+            mNetworkCallback = null;
+        }
+    }
+
+    private void unregisterLanNetworkCallback() {
+        if (mNetworkCallback == null) {
+            return;
+        }
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm != null) {
+            try {
+                cm.unregisterNetworkCallback(mNetworkCallback);
+            } catch (RuntimeException ignored) {
+                // Already unregistered.
+            }
+        }
+        mNetworkCallback = null;
+    }
+
+    private void scheduleLanNetworkRefresh() {
+        mMainHandler.removeCallbacks(mLanNetworkRefresh);
+        mMainHandler.postDelayed(mLanNetworkRefresh, LAN_NETWORK_DEBOUNCE_MS);
+    }
+
+    private void invalidateQrIfIpChanged() {
+        if (mQrDialog == null || !mQrDialog.isShowing() || mQrDialogUrl == null) {
+            return;
+        }
+        mScanExecutor.execute(() -> {
+            final String ip = LanShareHelper.getSiteLocalIpv4();
+            mMainHandler.post(() -> {
+                if (mQrDialog == null || !mQrDialog.isShowing() || mQrDialogUrl == null) {
+                    return;
+                }
+                String expectedHost = Uri.parse(mQrDialogUrl).getHost();
+                if (expectedHost == null) {
+                    return;
+                }
+                if (ip != null && expectedHost.equals(ip)) {
+                    return;
+                }
+                dismissQrDialog();
+                Toast.makeText(this, R.string.msg_preview_qr_ip_changed, Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    private void dismissQrDialog() {
+        if (mQrDialog != null) {
+            try {
+                mQrDialog.dismiss();
+            } catch (RuntimeException ignored) {
+                // Window already gone.
+            }
+            mQrDialog = null;
+            mQrDialogUrl = null;
+        }
     }
 
     /**
@@ -1104,6 +1232,9 @@ public final class LocalhostPreviewActivity extends AppCompatActivity {
     protected void onDestroy() {
         mAutoScanActive.set(false);
         mMainHandler.removeCallbacks(mAutoScanTick);
+        mMainHandler.removeCallbacks(mLanNetworkRefresh);
+        unregisterLanNetworkCallback();
+        dismissQrDialog();
         mScanExecutor.shutdownNow();
         WebView.setWebContentsDebuggingEnabled(false);
         if (mWebView != null) {

@@ -71,6 +71,7 @@ public class AiPreferencesFragment extends PreferenceFragmentCompat {
         Preference start = findPreference("ai_start");
         if (start != null) {
             start.setOnPreferenceClickListener(p -> {
+                AiSessionHelper.markStartedByApp();
                 injectIntoTerminal(AiPrefs.buildTdAiCommand(context),
                     R.string.msg_ai_doctor_start_sent);
                 return true;
@@ -104,6 +105,19 @@ public class AiPreferencesFragment extends PreferenceFragmentCompat {
                 hostLoopback.setChecked(loopback);
                 Toast.makeText(context, R.string.msg_ai_doctor_host_saved, Toast.LENGTH_SHORT)
                     .show();
+                return true;
+            });
+        }
+
+        SwitchPreferenceCompat stopOnBackground = findPreference("ai_stop_on_background");
+        if (stopOnBackground != null) {
+            stopOnBackground.setChecked(AiPrefs.isStopOnBackground(context));
+            stopOnBackground.setOnPreferenceChangeListener((preference, newValue) -> {
+                boolean enabled = Boolean.TRUE.equals(newValue);
+                AiPrefs.setStopOnBackground(context, enabled);
+                stopOnBackground.setChecked(enabled);
+                Toast.makeText(context,
+                    R.string.msg_ai_doctor_stop_on_background_saved, Toast.LENGTH_SHORT).show();
                 return true;
             });
         }

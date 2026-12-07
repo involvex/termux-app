@@ -17,6 +17,8 @@ public final class AiPrefs {
     public static final String PREFS = "invapp_ai";
     public static final String KEY_OPENCODE_HOST = "opencode_host";
     public static final String KEY_OPENCODE_VERSION = "opencode_version";
+    /** Opt-in: stop OpenCode when the app UI goes to background (default off). */
+    public static final String KEY_STOP_ON_BACKGROUND = "stop_ai_on_background";
 
     /** Explicit LAN bind for {@code td-ai} / OpenCode service. */
     public static final String HOST_WILDCARD = "0.0.0.0";
@@ -56,6 +58,15 @@ public final class AiPrefs {
     public static void setOpenCodeVersionPin(@NonNull Context context, @Nullable String version) {
         String v = version != null ? version.trim() : "";
         prefs(context).edit().putString(KEY_OPENCODE_VERSION, v).apply();
+    }
+
+    /** Default {@code false}: keep OpenCode running when the user leaves the app. */
+    public static boolean isStopOnBackground(@NonNull Context context) {
+        return prefs(context).getBoolean(KEY_STOP_ON_BACKGROUND, false);
+    }
+
+    public static void setStopOnBackground(@NonNull Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_STOP_ON_BACKGROUND, enabled).apply();
     }
 
     /**

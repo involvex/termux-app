@@ -3,6 +3,7 @@ package com.invapp.app.utils;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -26,5 +27,20 @@ public class AiPrefsTest {
     public void hostConstants_areExpected() {
         assertEquals("0.0.0.0", AiPrefs.HOST_WILDCARD);
         assertEquals("127.0.0.1", AiPrefs.HOST_LOOPBACK);
+    }
+
+    @Test
+    public void stopOnBackgroundKey_isStable() {
+        assertEquals("stop_ai_on_background", AiPrefs.KEY_STOP_ON_BACKGROUND);
+    }
+
+    @Test
+    public void startedByApp_flag_defaultsAndClears() {
+        AiSessionHelper.clearStartedByApp();
+        assertFalse(AiSessionHelper.wasStartedByApp());
+        AiSessionHelper.markStartedByApp();
+        assertTrue(AiSessionHelper.wasStartedByApp());
+        AiSessionHelper.clearStartedByApp();
+        assertFalse(AiSessionHelper.wasStartedByApp());
     }
 }

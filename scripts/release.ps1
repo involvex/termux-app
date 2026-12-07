@@ -103,7 +103,9 @@ function Read-AppVersion([string] $AppGradle) {
 }
 
 function Split-SemVer([string] $Name) {
-    if ($Name -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d+)(.*)$') {
+    # Patch must allow a single digit (e.g. 0.211.6). Prior regex used
+    # [1-9]\d+ which required two+ digits and broke -Bump patch.
+    if ($Name -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(.*)$') {
         throw "Not a semver versionName: $Name"
     }
     return [pscustomobject]@{
