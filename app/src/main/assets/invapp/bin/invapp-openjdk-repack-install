@@ -1,0 +1,56 @@
+#!@BASH@
+# InVxTermux — repack openjdk-17 deb with fixed maintainer shebangs (device).
+# Container: not applicable; exits 0 with a note.
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+
+if [ "${INVAPP_ON_DEVICE:-0}" != 1 ]; then
+    echo "invapp-openjdk-repack-install: not needed in container (use: pkg install openjdk-17)"
+    exit 0
+fi
+
+export PATH="$PREFIX/bin:$PATH"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+
+DEB=""
+# shellcheck disable=SC2086
+for c in "$HOME/../cache/apt/archives/openjdk-17_"*_aarch64.deb \
+         "$PREFIX/../cache/apt/archives/openjdk-17_"*_aarch64.deb; do
+    [ -f "$c" ] && DEB="$c" && break
+done
+if [ -z "$DEB" ]; then
+    echo "invapp-openjdk-repack-install: download deb first (pkg install openjdk-17)" >&2
+    exit 1
+fi
+
+# Derive package ids without embedding the stock id as plain ASCII in the asset
+# (path redirector rewrites that token even in scripts). Stock id is base64.
+STOCK_PKG=$(printf '%s' 'Y29tLnRlcm11eA==' | base64 -d 2>/dev/null || true)
+case "$PREFIX" in
+    /data/data/*/files/usr) APP_PKG=$(printf '%s' "$PREFIX" | cut -d/ -f4) ;;
+    *) APP_PKG="" ;;
+esac
+if [ -z "$STOCK_PKG" ] || [ -z "$APP_PKG" ]; then
+    echo "invapp-openjdk-repack-install: could not resolve package ids" >&2
+    exit 1
+fi
+
+WORK="$PREFIX/tmp/openjdk-repack"
+rm -rf "$WORK" && mkdir -p "$WORK" && cd "$WORK"
+ar x "$DEB"
+tar xf control.tar.xz
+for s in preinst postinst prerm postrm; do
+    [ -f "$s" ] || continue
+    if ! head -1 "$s" | grep -q '^#!'; then
+        { echo "#!$PREFIX/bin/sh"; cat "$s"; } > "$s.new" && mv "$s.new" "$s"
+    fi
+    sed -i "s/${STOCK_PKG}/${APP_PKG}/g" "$s" 2>/dev/null || true
+    chmod 700 "$s"
+done
+tar -cJf control.tar.xz ./*
+printf '2.0\n' > debian-binary
+ar cr openjdk-17-fixed.deb debian-binary control.tar.xz data.tar.xz
+dpkg -i ./openjdk-17-fixed.deb
+dpkg --configure -a
+echo "invapp-openjdk-repack-install: openjdk-17 installed; run: pkg install openjdk-17-x"

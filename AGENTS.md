@@ -436,7 +436,7 @@ without testing bootstrap + all ABIs.
 | NDK | `29.0.14206865`, `ndk-build` (`Android.mk` per module) |
 | JDK (build) | `17` (Android Studio Flamingo+) |
 | Java compat | `1.8` + `coreLibraryDesugaring` (`desugar_jdk_libs:2.1.5`) |
-| App version | `versionCode 220`, `versionName 0.211.8` (semver-enforced at build) |
+| App version | `versionCode 221`, `versionName 0.211.9` (semver-enforced at build) |
 | Bootstrap | `2026.02.12-r1+apt.android-7` (aarch64/arm/i686/x86_64, SHA-256 verified); android-5: `2022.04.28-r6` |
 | Bun | Pin + SHA-256 in [`app/bun-versions.json`](app/bun-versions.json) (currently **1.4.5**); Gradle `downloadBunBootstraps` + `BuildConfig.BUNDLED_BUN_VERSION`; `.incbin` into `libinvapp-bun`, extracted by `TermuxBunInstaller` |
 | Editor | 4-space, LF, UTF-8, final newline (`.editorconfig`); 2-space for `*.yaml` |
@@ -561,8 +561,8 @@ termux-app/
 - Format `major.minor.patch(-prerelease)(+buildmetadata)`, always with patch:
   `0.200.0`, `0.201.0-beta.1`, never `v0.1`. Tag as `v0.200.0`.
 - `app/build.gradle:validateVersionName()` fails the build on bad versions.
-  - Keep `termux-shared`/`terminal-emulator` versions (`0.211.8`) in
- sync when cutting releases.
+  - Keep `termux-shared`/`terminal-emulator` versions (`0.211.9`) in
+    sync when cutting releases.
 
 ### Code style / quality
 

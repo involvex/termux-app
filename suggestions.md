@@ -55,8 +55,8 @@
 |----|----------|-------------|--------|--------|
 | FEAT-004b | LAN share | Live Wi-Fi IP watcher for Copy LAN / QR — **done Phase 31** | Low | Medium |
 | FEAT-010b | AI lifecycle | Opt-in Stop-AI-on-background — **done Phase 31** | Low | Medium |
-| FEAT-006b / FEAT-019b | Toolchain | Bun version/checksum single source + quarterly platform cadence — **Phase 32 (this PR)** | Low | Medium |
-| FEAT-013c | Container parity | Finish Java-literal → `assets/invapp/bin/` helper migration — **planned Phase 33** | Low | Medium |
+| FEAT-006b / FEAT-019b | Toolchain | Bun version/checksum single source + quarterly platform cadence — **done Phase 32** | Low | Medium |
+| FEAT-013c | Container parity | Finish Java-literal → `assets/invapp/bin/` helper migration — **done Phase 33** | Low | Medium |
 | DOC-03 | Docs | Document `td-pg` / `kilo` / `cline` tooling — **planned Phase 34** | Low | Low |
 | FEAT-025 | Tunnels (opt-in) | **Parked / non-goal** — Tailscale/Cloudflared guard-railed share; only on explicit demand | Low | High |
 
@@ -192,7 +192,7 @@
 - **Files:** `res/values/strings.xml`, drawer layouts, `ExtraKeysView.java`, `WidgetScriptsUi.java`, `WorkflowHelper.java`.
 - **022a (done, PR #45):** TalkBack labels + 48dp targets; extra-keys haptic.
 - **022b (done, PR #46):** `FontScaleUtils`; Preview error `textZoom`; terminal SP floor.
-- **022c (this PR):** `translatable="false"` audit; no `de`/`zh` until contributors.
+- **022c (done, PR #47):** `translatable="false"` audit; no `de`/`zh` until contributors.
 - **Test:** StringsTranslatableAuditTest + spot-check CLI bar labels unchanged.
 
 ### FEAT-023 — One-tap diagnostics bundle (Confidence: 87%) — **done Phase 22**
@@ -217,7 +217,7 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–31 are **shipped** through `v0.211.8`. The forward-looking plan now
+> Phases 1–33 are **shipped** through `v0.211.9`. The forward-looking plan now
 > lives in `ROADMAP.md` under `## Next (planned)` — this file is the detail
 > register for FEAT ids, not the release schedule.
 
@@ -245,14 +245,18 @@
 - FEAT-004b: Preview `NetworkCallback` refreshes LAN hint / invalidates QR on IP change.
 - FEAT-010b: AI Doctor opt-in Stop-AI-on-background (skips while agent-worker runs).
 
-### Phase 32 (this PR)
+### Phase 32 (shipped in `0.211.8`)
 
 - FEAT-006b: `app/bun-versions.json` → Gradle download + `BuildConfig.BUNDLED_BUN_VERSION`.
 - FEAT-019b: quarterly AGP / compileSdk / NDK checklist in `AGENTS.md`.
 
-1. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
-2. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
-3. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
+### Phase 33 (shipped in `0.211.9`)
+
+- FEAT-013c: remaining Java-literal helpers → `assets/invapp/`; offline
+  `create-vite` cache under `$PREFIX/var/td-cache`.
+
+1. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
+2. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
    FEAT-020d.
 
 ## Appendix — Where to Implement

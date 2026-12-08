@@ -1,6 +1,179 @@
 #!@BASH@
-# InVxTermux container -- stub. OCR of an Android screenshot needs
-# Termux:API + MediaProjection; use tesseract directly on an image instead.
+# InVxTermux — screenshot/OCR → clipboard (device).
+# Container: Android-only stub (use tesseract directly on an image instead).
+set -e
 . "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
-INVAPP_NO_DEVICE_REASON="screen OCR requires Termux:API capture plus tesseract on a device"
-exec "$PREFIX/bin/td-android-only" "$@"
+
+if [ "${INVAPP_ON_DEVICE:-0}" != 1 ]; then
+    INVAPP_NO_DEVICE_REASON="screen OCR requires Termux:API capture plus tesseract on a device"
+    export INVAPP_NO_DEVICE_REASON
+    exec "$PREFIX/bin/td-android-only" "$@"
+fi
+
+export PATH="$PREFIX/bin:$PATH"
+OCR_LANG="${OCR_LANG:-eng}"
+TESSDATA_DIR="${TESSDATA_PREFIX:-$PREFIX/share/tessdata}"
+MODE=auto
+IMG=""
+toast() { command -v termux-toast >/dev/null 2>&1 && termux-toast "$1" || true; }
+lang_pack_hint() {
+    echo "Lang pack: copy ${OCR_LANG}.traineddata → $TESSDATA_DIR"
+    echo "  (eng ships with: pkg install tesseract)"
+    echo "  Others: https://github.com/tesseract-ocr/tessdata"
+}
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            echo "Usage: td-screen-ocr [--capture|--latest|--pick] [image]"
+            echo "OCR a screenshot into the clipboard (tesseract)."
+            echo "  --capture  termux-screenshot (MediaProjection)"
+            echo "  --latest   newest PNG/JPG under Screenshots folders"
+            echo "  --pick     termux-storage-get file picker"
+            echo "Env: OCR_LANG (default eng), SCREENSHOT_DELAY_MS, TESSDATA_PREFIX"
+            echo "Lang packs: eng via pkg install tesseract; others → $PREFIX/share/tessdata"
+            exit 0
+            ;;
+        --capture) MODE=capture; shift ;;
+        --latest)  MODE=latest; shift ;;
+        --pick)    MODE=pick; shift ;;
+        --no-capture) MODE=latest; shift ;;
+        *) IMG="$1"; MODE=file; shift ;;
+    esac
+done
+if ! command -v tesseract >/dev/null 2>&1; then
+    msg='Need: pkg install tesseract (incl. eng lang pack)'
+    toast "$msg"; echo "$msg" >&2
+    lang_pack_hint >&2
+    exit 127
+fi
+if [ ! -f "$TESSDATA_DIR/${OCR_LANG}.traineddata" ]; then
+    msg="Missing ${OCR_LANG}.traineddata — see toast/stderr"
+    toast "Lang pack: put ${OCR_LANG}.traineddata in tessdata"
+    echo "$msg" >&2
+    lang_pack_hint >&2
+    exit 127
+fi
+if ! command -v termux-clipboard-set >/dev/null 2>&1; then
+    msg='Need Termux:API APK + pkg install termux-api'
+    toast "$msg"; echo "$msg" >&2
+    exit 127
+fi
+find_latest() {
+    local newest="" newest_ts=0 f ts
+    for dir in \
+        "$HOME/storage/dcim/Screenshots" \
+        "$HOME/storage/pictures/Screenshots" \
+        "$HOME/storage/shared/DCIM/Screenshots" \
+        "$HOME/storage/shared/Pictures/Screenshots"; do
+        [ -d "$dir" ] || continue
+        # shellcheck disable=SC2044
+        for f in "$dir"/*; do
+            [ -f "$f" ] || continue
+            case "$f" in
+                *.png|*.PNG|*.jpg|*.JPG|*.jpeg|*.JPEG|*.webp|*.WEBP) ;;
+                *) continue ;;
+            esac
+            ts=$(stat -c %Y "$f" 2>/dev/null || echo 0)
+            if [ "$ts" -ge "$newest_ts" ]; then
+                newest_ts=$ts
+                newest=$f
+            fi
+        done
+    done
+    printf '%s' "$newest"
+}
+resolve_image() {
+    case "$MODE" in
+        file)
+            if [ ! -f "$IMG" ]; then
+                echo "td-screen-ocr: not a file: $IMG" >&2
+                return 1
+            fi
+            printf '%s' "$IMG"
+            return 0
+            ;;
+        capture)
+            toast 'Capturing screen…'
+            if ! command -v termux-screenshot >/dev/null 2>&1; then
+                echo "td-screen-ocr: termux-screenshot missing — reopen the app" >&2
+                return 1
+            fi
+            mkdir -p "$HOME/repos/screen-ocr"
+            local out path
+            out="$HOME/repos/screen-ocr/latest.png"
+            path=$(termux-screenshot "$out") || return 1
+            case "$path" in ERROR:*) echo "$path" >&2; return 1 ;; esac
+            printf '%s' "$path"
+            return 0
+            ;;
+        pick)
+            if ! command -v termux-storage-get >/dev/null 2>&1; then
+                echo "td-screen-ocr: termux-storage-get missing (pkg install termux-api)" >&2
+                return 1
+            fi
+            toast 'Pick an image…'
+            mkdir -p "$HOME/repos/screen-ocr"
+            local tmp="$HOME/repos/screen-ocr/picked.bin"
+            termux-storage-get "$tmp" || return 1
+            [ -s "$tmp" ] || return 1
+            printf '%s' "$tmp"
+            return 0
+            ;;
+        latest)
+            local latest
+            latest=$(find_latest)
+            if [ -z "$latest" ]; then
+                echo "td-screen-ocr: no screenshots (run termux-setup-storage)" >&2
+                return 1
+            fi
+            printf '%s' "$latest"
+            return 0
+            ;;
+        auto)
+            if command -v termux-screenshot >/dev/null 2>&1 \
+                    && [ -x "$PREFIX/libexec/termux-api" ]; then
+                toast 'Capturing screen…'
+                mkdir -p "$HOME/repos/screen-ocr"
+                local out path
+                out="$HOME/repos/screen-ocr/latest.png"
+                if path=$(termux-screenshot "$out" 2>/dev/null); then
+                    case "$path" in
+                        ERROR:*|"") ;;
+                        *)
+                            if [ -s "$path" ]; then
+                                printf '%s' "$path"
+                                return 0
+                            fi
+                            ;;
+                    esac
+                fi
+                toast 'Capture failed — trying latest screenshot'
+            fi
+            MODE=latest
+            resolve_image
+            return $?
+            ;;
+    esac
+    return 1
+}
+IMG_PATH=$(resolve_image) || {
+    toast 'No screenshot to OCR'
+    exit 1
+}
+toast 'OCR…'
+tess_err=$(mktemp "$PREFIX/tmp/td-ocr.XXXXXX" 2>/dev/null || mktemp)
+text=$(tesseract "$IMG_PATH" stdout -l "$OCR_LANG" 2>"$tess_err" || true)
+text=$(printf '%s' "$text" | sed -e 's/[[:space:]]*$//')
+if [ -z "$text" ]; then
+    toast "OCR empty — check ${OCR_LANG} lang pack"
+    echo "td-screen-ocr: no text from $IMG_PATH" >&2
+    lang_pack_hint >&2
+    if [ -s "$tess_err" ]; then cat "$tess_err" >&2; fi
+    rm -f "$tess_err"
+    exit 1
+fi
+rm -f "$tess_err"
+printf '%s' "$text" | termux-clipboard-set
+chars=$(printf '%s' "$text" | wc -c | tr -d ' ')
+toast "Copied $chars chars"
+echo "OCR → clipboard ($chars chars) from $IMG_PATH"

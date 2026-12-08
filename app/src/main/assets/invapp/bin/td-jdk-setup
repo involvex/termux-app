@@ -1,0 +1,87 @@
+#!@BASH@
+# InVxTermux — OpenJDK 17 via pkg (device + container).
+# Device: Termux-built JVM with recommends + recover/repack helpers.
+# Container: plain pkg install (no SIGSYS / libandroid-shmem dance).
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+
+if [ "${INVAPP_ON_DEVICE:-0}" != 1 ]; then
+    echo "td-jdk-setup: container — pkg install openjdk-17"
+    if ! command -v pkg >/dev/null 2>&1; then
+        echo "td-jdk-setup: pkg missing" >&2
+        exit 1
+    fi
+    pkg update -y || true
+    pkg install -y openjdk-17
+    if command -v java >/dev/null 2>&1; then
+        java -version 2>&1 | head -1 || true
+        echo "OK. Use: java / javac (JAVA_HOME from openjdk profile.d when present)"
+        exit 0
+    fi
+    echo "td-jdk-setup: java missing after pkg install openjdk-17" >&2
+    exit 1
+fi
+
+export PATH="$PREFIX/bin:$HOME/.bun/bin:$PATH"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+mkdir -p "$TMPDIR"
+
+if [ -x "$PREFIX/bin/invapp-openjdk-recover" ]; then
+    "$PREFIX/bin/invapp-openjdk-recover" || true
+fi
+
+JDK_HOME="$PREFIX/lib/jvm/java-17-openjdk"
+if [ -x "$JDK_HOME/bin/java" ]; then
+    if "$JDK_HOME/bin/java" -version 2>&1 | head -1; then
+        echo "OpenJDK 17 already installed at $JDK_HOME"
+        echo "JAVA_HOME=$JDK_HOME"
+        exit 0
+    fi
+fi
+
+echo "td-jdk-setup: installing Termux OpenJDK 17 (not Debian/Ubuntu JDK)…"
+echo "Note: ~220 MiB on disk; 'Setting up openjdk-17' may sit on update-alternatives for a few minutes."
+if ! command -v pkg >/dev/null 2>&1; then
+    echo "td-jdk-setup: pkg missing — finish bootstrap first" >&2
+    exit 1
+fi
+if [ -x "$PREFIX/bin/ivx-fix-dpkg-scripts" ]; then
+    "$PREFIX/bin/ivx-fix-dpkg-scripts" || true
+elif [ -x "$PREFIX/bin/invapp-fix-dpkg-scripts" ]; then
+    "$PREFIX/bin/invapp-fix-dpkg-scripts" || true
+fi
+pkg update -y || apt-get update -y
+dpkg --configure -a 2>/dev/null || true
+deps="libandroid-shmem libandroid-spawn libiconv libjpeg-turbo zlib littlecms alsa-plugins"
+recs="ca-certificates-java openjdk-17-x resolv-conf"
+# Install openjdk-17 before -x (avoids broken Depends if preinst fails).
+if ! pkg install -y $deps openjdk-17; then
+    echo "td-jdk-setup: pkg install openjdk-17 failed — trying repack helper…" >&2
+    if [ -x "$PREFIX/bin/invapp-openjdk-repack-install" ]; then
+        "$PREFIX/bin/invapp-openjdk-repack-install" || true
+    fi
+fi
+if [ ! -x "$JDK_HOME/bin/java" ]; then
+    # shellcheck disable=SC2086
+    apt-get install -y $deps openjdk-17 2>/dev/null || true
+fi
+if [ -x "$JDK_HOME/bin/java" ]; then
+    # shellcheck disable=SC2086
+    pkg install -y $recs 2>/dev/null || apt-get install -y $recs 2>/dev/null || true
+fi
+dpkg --configure -a 2>/dev/null || true
+if [ ! -x "$JDK_HOME/bin/java" ]; then
+    echo "td-jdk-setup: java binary missing after install" >&2
+    echo "Run: jdk-doctor   then: pkg install -f openjdk-17" >&2
+    exit 1
+fi
+if ! "$JDK_HOME/bin/java" -version 2>&1; then
+    echo "td-jdk-setup: java -version failed (Bad system call?)" >&2
+    echo "Use only pkg openjdk-17 — not proot/apt Debian JDK on the host prefix." >&2
+    echo "Ensure libandroid-shmem is installed: pkg install libandroid-shmem" >&2
+    exit 1
+fi
+echo "OK. JAVA_HOME=$JDK_HOME"
+echo "New shell sessions load JAVA_HOME from $JDK_HOME/etc/profile.d/java.sh"

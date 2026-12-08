@@ -1,0 +1,23 @@
+#!@BASH@
+# InVxTermux — clear broken openjdk-17 / openjdk-17-x dpkg state (device).
+# Container: not needed (plain pkg install); exits 0 with a note.
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+
+if [ "${INVAPP_ON_DEVICE:-0}" != 1 ]; then
+    echo "invapp-openjdk-recover: not needed in container (use: pkg install openjdk-17)"
+    exit 0
+fi
+
+export PATH="$PREFIX/bin:$PATH"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+
+echo "invapp-openjdk-recover: clearing broken openjdk-17 / openjdk-17-x state…"
+dpkg --remove --force-remove-reinstreq openjdk-17-x 2>/dev/null || true
+dpkg --remove --force-remove-reinstreq openjdk-17 2>/dev/null || true
+dpkg --purge --force-remove-reinstreq openjdk-17-x 2>/dev/null || true
+dpkg --purge --force-remove-reinstreq openjdk-17 2>/dev/null || true
+rm -rf "$PREFIX/var/lib/dpkg/tmp.ci"/* 2>/dev/null || true
+apt --fix-broken install -y 2>/dev/null || true
+dpkg --configure -a 2>/dev/null || true
+echo "invapp-openjdk-recover: done (check: dpkg -l | grep openjdk)"

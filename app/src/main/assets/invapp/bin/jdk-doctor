@@ -1,0 +1,26 @@
+#!@BASH@
+# InVxTermux — OpenJDK diagnostics (device + container).
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+
+export PATH="$PREFIX/bin:$HOME/.bun/bin:$PATH"
+if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+    REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+    [ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+fi
+
+echo "--- java on PATH ---"
+command -v java 2>&1 || echo "java: not on PATH"
+ls -la "$PREFIX/bin/java" 2>&1 || true
+echo "--- JVM tree ---"
+ls -la "$PREFIX/lib/jvm/" 2>&1 || true
+echo "--- java -version ---"
+java -version 2>&1 || echo "java -version failed (see docs: openjdk troubleshooting)"
+echo "--- pkg ---"
+pkg show openjdk-17 2>&1 | head -20 || apt-cache show openjdk-17 2>&1 | head -20 || true
+if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+    echo "--- shmem / iconv (common dlopen failures) ---"
+    pkg show libandroid-shmem libiconv 2>&1 | grep -E '^Package:|^Status:' || true
+fi
+echo "--- JAVA_HOME ---"
+echo "JAVA_HOME=${JAVA_HOME:-unset}"
+cat "$PREFIX/lib/jvm/java-17-openjdk/etc/profile.d/java.sh" 2>/dev/null || true

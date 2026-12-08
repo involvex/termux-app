@@ -1,6 +1,6 @@
 #!@BASH@
-# InVxTermux container -- td-clone <git-url> [name] [--bun-i]
-# PC <-> phone <-> container golden path: clone into ~/repos.
+# InVxTermux — shared td-clone (device + container).
+# Clone a remote into ~/repos; UX hints branch on INVAPP_ON_DEVICE.
 set -e
 . "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 
@@ -40,7 +40,18 @@ case "$NAME" in
         ;;
 esac
 
-td_require_git
+if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+    if ! command -v git >/dev/null 2>&1; then
+        echo "td-clone: git missing — pkg install git" >&2
+        exit 127
+    fi
+    REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+    [ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+    export LD_LIBRARY_PATH="$PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+else
+    td_require_git
+fi
+
 mkdir -p "$HOME/repos"
 DEST="$HOME/repos/$NAME"
 if [ -e "$DEST" ]; then
@@ -48,21 +59,35 @@ if [ -e "$DEST" ]; then
     exit 1
 fi
 
-echo "td-clone: git clone $URL -> $DEST"
+echo "td-clone: git clone $URL → $DEST"
 git clone -- "$URL" "$DEST"
 cd "$DEST"
 
-if [ "$DO_BUN" = 1 ] && [ -f package.json ]; then
-    td_require_bun
-    echo "td-clone: bun install"
-    bun install
-elif [ "$DO_BUN" = 1 ]; then
-    echo "td-clone: no package.json -- skip bun install"
+if [ "$DO_BUN" = 1 ]; then
+    if [ -f package.json ]; then
+        if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+            if ! command -v bun >/dev/null 2>&1; then
+                echo "td-clone: bun missing — reopen the app" >&2
+                exit 127
+            fi
+        else
+            td_require_bun
+        fi
+        echo "td-clone: bun install"
+        bun install
+    else
+        echo "td-clone: no package.json — skip bun install"
+    fi
 fi
 
 echo ""
 echo "OK: $DEST"
-echo "Next: td-dev    # or bun run dev"
-echo "Then: publish the port from the host (docker run -p <port>:<port>)"
+if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+    echo "Next: td-dev    # or drawer → bun run dev"
+    echo "Then: drawer → Preview → Scan (Copy LAN if needed)"
+else
+    echo "Next: td-dev    # or bun run dev"
+    echo "Then: publish the port from the host (docker run -p <port>:<port>)"
+fi
 echo ""
 pwd

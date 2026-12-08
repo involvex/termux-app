@@ -378,7 +378,7 @@ https://github.com/involvex/termux-app
   toggle; only for a session this app started, and not while
   `td-agent-worker` runs. Biometric lock stays deferred
 
-### 32. Toolchain single source of truth + cadence (this PR)
+### 32. Toolchain single source of truth + cadence (done — v0.211.8)
 
 - **FEAT-006b** — `app/bun-versions.json` for version + SHA-256 consumed by
   `downloadBunBootstraps` and exposed via `BuildConfig.BUNDLED_BUN_VERSION`;
@@ -387,15 +387,17 @@ https://github.com/involvex/termux-app
 - **FEAT-019b** — Quarterly AGP / compileSdk / NDK refresh checklist in
   `AGENTS.md` (all-ABI bootstrap rebuild required; no silent bumps)
 
-### 33. Seed-tree parity + offline scaffold (planned)
+### 33. Seed-tree parity + offline scaffold (done — v0.211.9)
 
 - **FEAT-013c** — Move Java-literal helpers (`td-jdk-setup`,
   `invapp-openjdk-recover`, `invapp-openjdk-repack-install`, `jdk-doctor`,
-  `invapp-vite-pwa.mjs`, `termux-api-start` / `termux-api-stop`, legacy
-  `create-expo` cleanup) into `assets/invapp/bin/`; keep device-only helpers as
-  explicit container stubs
+  `invapp-vite-pwa.mjs`, `td-scaffold`, `td-clone`, `termux-api-start` /
+  `termux-api-stop`, `termux-screenshot`, `td-screen-ocr`, legacy
+  `create-expo` cleanup) into `assets/invapp/`; install via
+  `assetWithBashShebang` / `writeExecutableAsset`; UX branches on
+  `INVAPP_ON_DEVICE`; KeepAlive FQCN via `@KEEPALIVE_COMPONENT@`
 - Cache `create-vite` tarballs under `$PREFIX/var/td-cache` for offline retry;
-  `shell_lint.yml` + installer tests gate the batch
+  `shell_lint.yml` + `TermuxBunInstallerFeat013cTest` gate the batch
 
 ### 34. Documentation parity for shipped tooling (planned)
 
