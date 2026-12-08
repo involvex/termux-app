@@ -1,7 +1,6 @@
-// InVxTermux container -- writes vite.config.js with VitePWA.
+// InVxTermux — writes vite.config.js with VitePWA (device + container).
 // Usage: bun "$PREFIX/libexec/invapp-vite-pwa.mjs" [react]
-// Ported from the APK's copy (TermuxBunInstaller.java) so PWA scaffolds are
-// identical in the container.
+// Shared seed asset (FEAT-013c); seeded by TermuxBunInstaller / seed.sh.
 import { writeFileSync, existsSync, unlinkSync } from "fs";
 import { basename } from "path";
 

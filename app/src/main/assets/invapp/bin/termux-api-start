@@ -1,0 +1,15 @@
+#!@BASH@
+# InVxTermux — start Termux:API KeepAliveService (FQCN).
+# Device: am startservice with install-time @KEEPALIVE_COMPONENT@.
+# Container: Android-only stub.
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+
+if [ "${INVAPP_ON_DEVICE:-0}" != 1 ]; then
+    INVAPP_NO_DEVICE_REASON="Termux:API KeepAliveService needs the Android Termux:API APK"
+    export INVAPP_NO_DEVICE_REASON
+    exec "$PREFIX/bin/td-android-only" "$@"
+fi
+
+# @KEEPALIVE_COMPONENT@ is substituted by TermuxBunInstaller from TermuxConstants
+# (applicationId.api / Java-namespace KeepAliveService). Never hardcode package ids.
+am startservice -n @KEEPALIVE_COMPONENT@

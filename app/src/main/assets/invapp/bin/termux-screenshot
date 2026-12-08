@@ -1,6 +1,61 @@
 #!@BASH@
-# InVxTermux container -- stub. The real helper needs Termux:API + screen
-# capture, i.e. an Android device.
+# InVxTermux — Capture display via MediaProjection (Termux:API).
+# Upstream-ready twin: contrib/termux-api-package/scripts/termux-screenshot.in
+# Container: Android-only stub.
+set -e -u
 . "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
-INVAPP_NO_DEVICE_REASON="screen capture requires the Termux:API app and MediaProjection consent"
-exec "$PREFIX/bin/td-android-only" "$@"
+
+if [ "${INVAPP_ON_DEVICE:-0}" != 1 ]; then
+    INVAPP_NO_DEVICE_REASON="screen capture requires the Termux:API app and MediaProjection consent"
+    export INVAPP_NO_DEVICE_REASON
+    exec "$PREFIX/bin/td-android-only" "$@"
+fi
+
+export PATH="$PREFIX/bin:$PATH"
+SCRIPTNAME=termux-screenshot
+show_usage() {
+    echo "Usage: termux-screenshot [-d delay_ms] [output-file]"
+    echo "Take a screenshot (MediaProjection consent) and save it as PNG."
+    echo " -d delay_ms  Wait after consent before capture (default: 800)"
+    echo "Default file: $HOME/repos/screen-ocr/latest.png"
+    exit 0
+}
+PARAMS=""
+DELAY_SET=0
+while getopts :hd: option
+do
+    case "$option" in
+        h) show_usage;;
+        d) PARAMS="$PARAMS --ei delay_ms $OPTARG"; DELAY_SET=1;;
+        ?) echo "$SCRIPTNAME: illegal option -$OPTARG"; exit 1;;
+    esac
+done
+shift $((OPTIND-1))
+if [ $# -gt 1 ]; then echo "$SCRIPTNAME: too many arguments"; exit 1; fi
+if [ "$DELAY_SET" = 0 ]; then
+    PARAMS="$PARAMS --ei delay_ms ${SCREENSHOT_DELAY_MS:-800}"
+fi
+OUT="${1-}"
+if [ -z "$OUT" ]; then
+    OUT="$HOME/repos/screen-ocr/latest.png"
+fi
+mkdir -p "$(dirname "$OUT")"
+if [ ! -x "$PREFIX/libexec/termux-api" ]; then
+    echo "$SCRIPTNAME: need pkg install termux-api (libexec/termux-api)" >&2
+    exit 127
+fi
+touch "$OUT"
+PARAMS="$PARAMS --es file $(realpath "$OUT")"
+# shellcheck disable=SC2086
+result=$("$PREFIX/libexec/termux-api" Screenshot $PARAMS || true)
+case "$result" in
+    ERROR:*)
+        echo "$result" >&2
+        exit 1
+        ;;
+    "")
+        echo "$SCRIPTNAME: empty response from Termux:API" >&2
+        exit 1
+        ;;
+esac
+printf '%s\n' "$result"

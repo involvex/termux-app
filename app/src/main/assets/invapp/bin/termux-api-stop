@@ -1,0 +1,13 @@
+#!@BASH@
+# InVxTermux — stop Termux:API KeepAliveService (FQCN).
+# Device: am stopservice with install-time @KEEPALIVE_COMPONENT@.
+# Container: Android-only stub.
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+
+if [ "${INVAPP_ON_DEVICE:-0}" != 1 ]; then
+    INVAPP_NO_DEVICE_REASON="Termux:API KeepAliveService needs the Android Termux:API APK"
+    export INVAPP_NO_DEVICE_REASON
+    exec "$PREFIX/bin/td-android-only" "$@"
+fi
+
+am stopservice -n @KEEPALIVE_COMPONENT@

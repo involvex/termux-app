@@ -1,7 +1,7 @@
 #!@BASH@
-# InVxTermux container -- td-scaffold [name] [template] [--here] [--no-install]
-# Vite golden path under ~/repos. Same templates and PWA overlay as the APK,
-# with the Preview hints replaced by container port-publishing hints.
+# InVxTermux — shared td-scaffold (device + container).
+# Vite golden path under ~/repos. Same templates and PWA overlay; UX hints
+# branch on INVAPP_ON_DEVICE. Offline retry uses $PREFIX/var/td-cache.
 set -e
 . "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 
@@ -42,6 +42,12 @@ case "$NAME" in
     *[!a-zA-Z0-9._-]*) echo "td-scaffold: invalid name '$NAME'" >&2; exit 2 ;;
     *[/\\]*) echo "td-scaffold: invalid name '$NAME'" >&2; exit 2 ;;
 esac
+# Device: refuse shared/noexec paths (container has no /storage/emulated/0 noexec).
+if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+    case "$NAME" in
+        */storage/*|*emulated*) echo "td-scaffold: refuse shared/noexec path" >&2; exit 2 ;;
+    esac
+fi
 
 PWA=0
 BASE_TEMPLATE="$TEMPLATE"
@@ -52,7 +58,14 @@ case "$TEMPLATE" in
     *) echo "td-scaffold: unknown template '$TEMPLATE'" >&2; exit 2 ;;
 esac
 
-td_require_bun
+if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+    if ! command -v bun >/dev/null 2>&1; then
+        echo "td-scaffold: bun missing — reopen the app" >&2
+        exit 127
+    fi
+else
+    td_require_bun
+fi
 
 if [ "$HERE" = 1 ]; then
     TARGET_DIR="$(pwd)"
@@ -72,11 +85,38 @@ else
     cd "$HOME/repos"
 fi
 
-echo "td-scaffold: create-vite $CREATE_NAME --template $BASE_TEMPLATE"
-bunx --bun create-vite@latest "$CREATE_NAME" --template "$BASE_TEMPLATE"
+TD_CACHE="${PREFIX}/var/td-cache"
+mkdir -p "$TD_CACHE"
+CREATE_VITE_TGZ="$TD_CACHE/create-vite.tgz"
+
+# Prefer network create-vite; on failure retry from a previously cached tarball
+# (populated after a successful bunx). No separate download URL.
+run_create_vite() {
+    echo "td-scaffold: create-vite $CREATE_NAME --template $BASE_TEMPLATE"
+    if bunx --bun create-vite@latest "$CREATE_NAME" --template "$BASE_TEMPLATE"; then
+        # Best-effort: seed offline cache from bun's install cache (if present).
+        if [ ! -f "$CREATE_VITE_TGZ" ]; then
+            cand=$(find "$HOME/.bun/install/cache" "$BUN_INSTALL_CACHE_DIR" \
+                -type f \( -name 'create-vite*.tgz' -o -name 'create-vite*.tar.gz' \) \
+                2>/dev/null | head -1 || true)
+            if [ -n "$cand" ] && [ -f "$cand" ]; then
+                cp -f "$cand" "$CREATE_VITE_TGZ" 2>/dev/null || true
+            fi
+        fi
+        return 0
+    fi
+    if [ -f "$CREATE_VITE_TGZ" ]; then
+        echo "td-scaffold: create-vite network failed — retrying from $CREATE_VITE_TGZ" >&2
+        bunx --bun "$CREATE_VITE_TGZ" "$CREATE_NAME" --template "$BASE_TEMPLATE"
+        return $?
+    fi
+    echo "td-scaffold: create-vite failed (no network and no cache at $CREATE_VITE_TGZ)" >&2
+    return 1
+}
+run_create_vite
 [ "$HERE" != 1 ] && cd "$NAME"
 
-# Bind 0.0.0.0 so the port is reachable through `docker run -p`.
+# Bind 0.0.0.0 so Preview / Copy LAN / docker -p can reach the port.
 if [ -f package.json ]; then
     bun -e "
 const fs=require('fs');
@@ -92,7 +132,22 @@ if [ ! -f .gitignore ]; then
     printf '%s\n' 'node_modules/' 'dist/' '.DS_Store' '*.local' > .gitignore
 fi
 if [ ! -f README.md ]; then
-    cat > README.md <<'EOF'
+    if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+        cat > README.md <<'EOF'
+# Project
+
+Scaffolded with `td-scaffold` for InVxTermux.
+
+## Dev
+
+```bash
+td-dev          # or: bun run dev
+```
+
+Then: drawer → **Preview** → **Scan** → **5173**. Use **Copy LAN** when the server binds `0.0.0.0`.
+EOF
+    else
+        cat > README.md <<'EOF'
 # Project
 
 Scaffolded with `td-scaffold` for the InVxTermux container.
@@ -109,6 +164,7 @@ Vite binds `0.0.0.0:5173`; publish it from the host:
 docker run -it --rm -p 5173:5173 involvex/termux-docker bash -lc "cd ~/repos/<name> && td-dev"
 ```
 EOF
+    fi
 fi
 
 if [ "$NO_INSTALL" != 1 ]; then
@@ -131,8 +187,14 @@ fi
 
 echo ""
 echo "OK: $(pwd)"
-echo "Next: td-dev    # or bun run dev"
-echo "Then: publish :5173 from the host (docker run -p 5173:5173 …)"
-[ "$PWA" = 1 ] && echo "PWA build: bun run build   # then preview :4173"
+if [ "${INVAPP_ON_DEVICE:-0}" = 1 ]; then
+    echo "Next: td-dev    # or drawer → bun run dev"
+    echo "Then: drawer → Preview → Scan → 5173 (Copy LAN if needed)"
+    [ "$PWA" = 1 ] && echo "PWA build: bun run build   # then Preview :4173 or install from browser"
+else
+    echo "Next: td-dev    # or bun run dev"
+    echo "Then: publish :5173 from the host (docker run -p 5173:5173 …)"
+    [ "$PWA" = 1 ] && echo "PWA build: bun run build   # then preview :4173"
+fi
 echo ""
 pwd

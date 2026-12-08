@@ -266,9 +266,10 @@ installers (`ShellLibraryInstaller`, `ResourceScriptsInstaller`,
 there and both the image and the APK pick it up on the next build.
 
 Phase 19 moved `opencode-setup`, `opencode-fix-net`, `cursor-agent-setup`,
-`td-agent-worker`, and `td-upgrade` into `assets/invapp/bin/`. Remaining
-Java literals in `TermuxBunInstaller.java` are mostly device-only helpers
-(`td-scaffold`, JDK, OCR, screenshot) — still a follow-up unification batch.
+`td-agent-worker`, and `td-upgrade` into `assets/invapp/bin/`. Phase 33
+(FEAT-013c) finished the rest (`td-scaffold`, `td-clone`, JDK helpers,
+`termux-api-*`, screenshot/OCR, `invapp-vite-pwa.mjs`) — one seed tree,
+`INVAPP_ON_DEVICE` for UX / Android-only stubs.
 
 Parity checks worth running after a change:
 
