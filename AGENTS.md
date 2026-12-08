@@ -438,8 +438,34 @@ without testing bootstrap + all ABIs.
 | Java compat | `1.8` + `coreLibraryDesugaring` (`desugar_jdk_libs:2.1.5`) |
 | App version | `versionCode 220`, `versionName 0.211.8` (semver-enforced at build) |
 | Bootstrap | `2026.02.12-r1+apt.android-7` (aarch64/arm/i686/x86_64, SHA-256 verified); android-5: `2022.04.28-r6` |
-| Bun | `1.4.5` official `bun-linux-{aarch64,x64}-android.zip` (SHA-256 verified, `.incbin` into `libinvapp-bun`, extracted by `TermuxBunInstaller`) |
+| Bun | Pin + SHA-256 in [`app/bun-versions.json`](app/bun-versions.json) (currently **1.4.5**); Gradle `downloadBunBootstraps` + `BuildConfig.BUNDLED_BUN_VERSION`; `.incbin` into `libinvapp-bun`, extracted by `TermuxBunInstaller` |
 | Editor | 4-space, LF, UTF-8, final newline (`.editorconfig`); 2-space for `*.yaml` |
+
+### Quarterly platform refresh (FEAT-019b)
+
+Do **not** silently bump AGP / `compileSdk` / NDK / bootstrap via Dependabot alone.
+About once a quarter (or when a security pin forces it), run this checklist and
+land it as its own PR:
+
+1. **Inventory** — note current AGP (`build.gradle`), `compileSdkVersion` /
+   `ndkVersion` (`gradle.properties`), bootstrap version + SHA-256s
+   (`app/build.gradle` `downloadBootstraps`), Bun pin
+   (`app/bun-versions.json`).
+2. **Propose bumps** — one theme per PR (AGP+SDK together is OK; Bun alone is
+   OK). Update Dependabot ignores only when a major stays intentionally frozen
+   (`commons-io` ≤2.5 while `minSdk` 21).
+3. **Bootstrap rebuild** — after any NDK / ABI / bootstrap zip change, run
+   `./gradlew :app:downloadBootstraps :app:downloadBunBootstraps` then
+   `./gradlew :app:assembleDebug` for **all four ABIs** (or a universal +
+   per-ABI smoke). Confirm `.incbin` zips still match checksums.
+4. **Device smoke** — cold start, `bun --version` matches stamp, `td-ai` /
+   Preview still healthy on one physical device.
+5. **Docs** — sync this Technologies table, `README.md` Bun line, and
+   `seed.sh` defaults when Bun pins move (container cannot read
+   `bun-versions.json` at image-build time).
+
+Never merge a platform bump that only updates the Gradle string without an
+all-ABI assemble.
 
 ### Dependencies (current)
 

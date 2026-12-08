@@ -28,6 +28,8 @@ SEED_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=/dev/null
 . "$SEED_DIR/env.sh"
 
+# Default pin must match app/bun-versions.json (FEAT-006b). Container seed
+# cannot read that file at image-build time; bump both together.
 INVAPP_BUN_VERSION="${INVAPP_BUN_VERSION:-1.4.5}"
 INVAPP_WITH_AI="${INVAPP_WITH_AI:-0}"
 
@@ -195,7 +197,7 @@ install_bun() {
         return 0
     fi
 
-    # sha256 of the APK's bundles (bun 1.4.5)
+    # sha256 must match app/bun-versions.json artifacts (FEAT-006b).
     case "$(td_arch)" in
         aarch64) asset=bun-linux-aarch64-android.zip; pinned=587471d26c8cc685debc5655cd5bf6d95d052a3b4a4956bdc922f8c6f1779396 ;;
         x64)     asset=bun-linux-x64-android.zip;  pinned=73e963d3e332ac261ef3fad48735bc1b0b7e719142e4484ff7fc0f377412c281 ;;

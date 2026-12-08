@@ -2,6 +2,18 @@ plugins {
     id "com.android.application"
 }
 
+// Single source for Bun pin + SHA-256s (FEAT-006b). Keep zip names identical to
+// bun-bootstrap-zip.S .incbin entries under src/main/cpp/.
+def bunManifest = new groovy.json.JsonSlurper().parse(file("bun-versions.json"))
+def bunVersion = bunManifest.version as String
+if (!bunVersion) {
+    throw new GradleException("bun-versions.json missing \"version\"")
+}
+def bunArtifacts = bunManifest.artifacts
+if (!(bunArtifacts instanceof Map) || bunArtifacts.isEmpty()) {
+    throw new GradleException("bun-versions.json missing \"artifacts\" map")
+}
+
 ext {
     // The packageVariant defines the bootstrap variant that will be included in the app APK.
     // This must be supported by com.invapp.shared.termux.TermuxBootstrap.PackageVariant or app will
@@ -10,6 +22,7 @@ ext {
     // by replacing $PREFIX since app code is dependant on the variant used to build the APK.
     // Currently supported values are: [ "apt-android-7" "apt-android-5" ]
     packageVariant = System.getenv("TERMUX_PACKAGE_VARIANT") ?: "apt-android-7" // Default: "apt-android-7"
+    bundledBunVersion = bunVersion
 }
 
 android {
@@ -57,6 +70,7 @@ android {
         validateVersionName(versionName)
 
         buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"" + project.ext.packageVariant + "\"" // Used by TermuxApplication class
+        buildConfigField "String", "BUNDLED_BUN_VERSION", "\"" + bunVersion + "\""
 
         manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.involvex.termux_app"
         manifestPlaceholders.TERMUX_APP_NAME = "InVxTermux"
@@ -278,7 +292,7 @@ task downloadBootstraps() {
     }
 }
 
-def downloadBun(String artifact, String expectedChecksum) {
+def downloadBun(String artifact, String expectedChecksum, String version) {
     def digest = java.security.MessageDigest.getInstance("SHA-256")
     def localUrl = "src/main/cpp/" + artifact
     def file = new File(projectDir, localUrl)
@@ -300,7 +314,6 @@ def downloadBun(String artifact, String expectedChecksum) {
         file.delete()
     }
 
-    def version = "1.4.5"
     def remoteUrl = "https://github.com/oven-sh/bun/releases/download/bun-v" + version + "/" + artifact
     logger.quiet("Downloading " + remoteUrl + " ...")
     file.parentFile.mkdirs()
@@ -324,10 +337,14 @@ task downloadBunBootstraps() {
     doLast {
         // Official Bionic Android builds only (not glibc linux-aarch64).
         // 1.4.2+ skips unreadable /data ancestors (CouldntReadCurrentDirectory on Termux).
-        downloadBun("bun-linux-aarch64-android.zip",
-            "587471d26c8cc685debc5655cd5bf6d95d052a3b4a4956bdc922f8c6f1779396")
-        downloadBun("bun-linux-x64-android.zip",
-            "73e963d3e332ac261ef3fad48735bc1b0b7e719142e4484ff7fc0f377412c281")
+        // Pins come from bun-versions.json (FEAT-006b).
+        bunArtifacts.each { artifact, meta ->
+            def sha = meta instanceof Map ? meta.sha256 : null
+            if (!sha) {
+                throw new GradleException("bun-versions.json artifact \"" + artifact + "\" missing sha256")
+            }
+            downloadBun(artifact as String, sha as String, bunVersion)
+        }
     }
 }
 

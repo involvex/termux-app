@@ -1,0 +1,11 @@
+{
+  "version": "1.4.5",
+  "artifacts": {
+    "bun-linux-aarch64-android.zip": {
+      "sha256": "587471d26c8cc685debc5655cd5bf6d95d052a3b4a4956bdc922f8c6f1779396"
+    },
+    "bun-linux-x64-android.zip": {
+      "sha256": "73e963d3e332ac261ef3fad48735bc1b0b7e719142e4484ff7fc0f377412c281"
+    }
+  }
+}

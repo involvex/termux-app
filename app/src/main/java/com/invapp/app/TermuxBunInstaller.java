@@ -5,6 +5,7 @@ import android.system.Os;
 
 import androidx.annotation.NonNull;
 
+import com.invapp.BuildConfig;
 import com.invapp.shared.logger.Logger;
 import com.invapp.shared.termux.TermuxConstants;
 
@@ -34,8 +35,11 @@ public final class TermuxBunInstaller {
 
     private static final String LOG_TAG = "TermuxBunInstaller";
 
-    /** Must match the zips downloaded in {@code app/build.gradle}. */
-    public static final String BUNDLED_BUN_VERSION = "1.4.5";
+    /**
+     * APK-bundled Bun pin from {@code app/bun-versions.json} via
+     * {@link BuildConfig#BUNDLED_BUN_VERSION} (FEAT-006b).
+     */
+    public static final String BUNDLED_BUN_VERSION = BuildConfig.BUNDLED_BUN_VERSION;
 
     private static final String LIBEXEC_REL = "libexec/bun";
 
