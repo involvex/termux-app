@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-07 (Phase 31 in flight) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-08 (v0.211.8 / Phase 31) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -217,7 +217,7 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–30 are **shipped** through `v0.211.7`. The forward-looking plan now
+> Phases 1–31 are **shipped** through `v0.211.8`. The forward-looking plan now
 > lives in `ROADMAP.md` under `## Next (planned)` — this file is the detail
 > register for FEAT ids, not the release schedule.
 
@@ -240,7 +240,7 @@
 - FEAT-022a/b/c: TalkBack pass, system font scale 200%, string audit
   (`translatable="false"` markers; no locale packs until translators).
 
-### Phase 31 (this PR)
+### Phase 31 (shipped in `0.211.8`)
 
 - FEAT-004b: Preview `NetworkCallback` refreshes LAN hint / invalidates QR on IP change.
 - FEAT-010b: AI Doctor opt-in Stop-AI-on-background (skips while agent-worker runs).

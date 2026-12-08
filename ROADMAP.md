@@ -368,7 +368,7 @@ https://github.com/involvex/termux-app
   tokens / symbols / brand / theme ids; extract session-unavailable label;
   gate test forbids premature `values-de`/`values-zh`
 
-### 31. LAN freshness + AI lifecycle safety (done — this PR)
+### 31. LAN freshness + AI lifecycle safety (done — v0.211.8)
 
 - **FEAT-004b** — Live Wi-Fi IP watcher: `NetworkCallback` in Preview refreshes
   Copy LAN / QR hints and dismisses an open QR when the Wi‑Fi IP changes
