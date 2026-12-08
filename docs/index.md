@@ -36,7 +36,8 @@ td-dev
 - Bundled **Android Bun** + path redirector for apt/SSH
 - **Login banner** + `ivx-configure` setup (completions, packages, `ivx-doctor`)
 - **Localhost Preview** with port chips and Copy LAN
-- Helpers: `td-scaffold`, `td-dev`, `td-clone`, `td-ai`
+- Helpers: `td-scaffold`, `td-dev`, `td-clone`, `td-ai`, plus optional
+  [dev tools](dev-tools.md) (`td-pg` / Kilo / Cline)
 - Hacker theme (matrix green on black)
 - Same stack as a [Docker/Podman container](docker.md) — same helpers, same theme
 - [RUN_COMMAND API](run-command.md) with fork package/paths + agent copy-paste brief

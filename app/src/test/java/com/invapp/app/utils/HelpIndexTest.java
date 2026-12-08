@@ -30,12 +30,13 @@ public class HelpIndexTest {
         assertEquals("litert", HelpIndex.resolvePageId("litert.md"));
         assertEquals("nethunter", HelpIndex.resolvePageId("nethunter"));
         assertEquals("docker", HelpIndex.resolvePageId("docker.md"));
+        assertEquals("dev-tools", HelpIndex.resolvePageId("dev-tools.md"));
         assertEquals("install", HelpIndex.resolvePageId("install.md#plugins-api--widget"));
     }
 
     @Test
     public void pages_andTitles_coverAllShippedDocs() {
-        assertEquals(13, HelpIndex.PAGES.length);
+        assertEquals(14, HelpIndex.PAGES.length);
         for (String id : HelpIndex.PAGES) {
             assertEquals(id, HelpIndex.resolvePageId(id));
             assertNotEquals("missing title for " + id, id, HelpIndex.titleFor(id));

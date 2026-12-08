@@ -43,6 +43,7 @@ public final class HelpIndex {
         "litert",
         "nethunter",
         "docker",
+        "dev-tools",
     };
 
     private static final Map<String, String> TITLES;
@@ -62,6 +63,7 @@ public final class HelpIndex {
         m.put("litert", "On-device LLM (LiteRT)");
         m.put("nethunter", "Kali NetHunter");
         m.put("docker", "Docker / Podman");
+        m.put("dev-tools", "Dev tools (PostgreSQL, Kilo, Cline)");
         TITLES = Collections.unmodifiableMap(m);
     }
 

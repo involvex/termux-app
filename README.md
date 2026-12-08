@@ -25,6 +25,7 @@ Package id: `com.involvex.termux_app` · Latest: **v0.211.9** · Docs:
 - **Localhost Preview** — drawer → **Preview** (port scan / chips / Copy LAN)
 - **OpenCode helper** — `opencode-setup` then `td-ai` / `opencode-server` (service on `:4000`) → Preview
 - **Cursor Agent worker** — `cursor-agent-setup` then `td-agent-worker start` → Cursor cloud My Machines
+- **Dev tools** — `td-pg` (PostgreSQL), `td-kilo-setup` / `kilo`, `td-cline-setup` / `cline` (on-demand). See [docs/dev-tools.md](docs/dev-tools.md)
 - **Workflow helpers** — `td-scaffold`, `td-dev`, `td-clone`, `td-upgrade`, customizable drawer quick bar
 - **First-run setup** — `ivx-configure`: login banner (pixelfont art), bash
   completions, optional package groups, `ivx-doctor`. See [docs/configure.md](docs/configure.md)
