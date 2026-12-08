@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-08 (v0.211.8 / Phase 31) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-08 (Phase 32 in flight) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -55,7 +55,7 @@
 |----|----------|-------------|--------|--------|
 | FEAT-004b | LAN share | Live Wi-Fi IP watcher for Copy LAN / QR — **done Phase 31** | Low | Medium |
 | FEAT-010b | AI lifecycle | Opt-in Stop-AI-on-background — **done Phase 31** | Low | Medium |
-| FEAT-006b / FEAT-019b | Toolchain | Bun version/checksum single source + quarterly platform cadence — **planned Phase 32** | Low | Medium |
+| FEAT-006b / FEAT-019b | Toolchain | Bun version/checksum single source + quarterly platform cadence — **Phase 32 (this PR)** | Low | Medium |
 | FEAT-013c | Container parity | Finish Java-literal → `assets/invapp/bin/` helper migration — **planned Phase 33** | Low | Medium |
 | DOC-03 | Docs | Document `td-pg` / `kilo` / `cline` tooling — **planned Phase 34** | Low | Low |
 | FEAT-025 | Tunnels (opt-in) | **Parked / non-goal** — Tailscale/Cloudflared guard-railed share; only on explicit demand | Low | High |
@@ -245,10 +245,14 @@
 - FEAT-004b: Preview `NetworkCallback` refreshes LAN hint / invalidates QR on IP change.
 - FEAT-010b: AI Doctor opt-in Stop-AI-on-background (skips while agent-worker runs).
 
-1. Phase 32: FEAT-006b Bun manifest single source + FEAT-019b quarterly platform cadence.
-2. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
-3. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
-4. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
+### Phase 32 (this PR)
+
+- FEAT-006b: `app/bun-versions.json` → Gradle download + `BuildConfig.BUNDLED_BUN_VERSION`.
+- FEAT-019b: quarterly AGP / compileSdk / NDK checklist in `AGENTS.md`.
+
+1. Phase 33: FEAT-013c finish helper migration into `assets/invapp/bin/`.
+2. Phase 34: DOC-03 document `td-pg` / `kilo` / `cline`.
+3. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
    FEAT-020d.
 
 ## Appendix — Where to Implement
