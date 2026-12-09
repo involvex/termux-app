@@ -59,7 +59,7 @@ See `ROADMAP.md`.
 | Preview | Drawer **Preview** → Scan + chips (loopback by default); any `http`/`https` URL in the bar/WebView; **Copy LAN** / **QR LAN** / long-press chip → `http://<wifi-ip>:<port>` when bound on `0.0.0.0` |
 | AI helper | `opencode-setup` / `td-ai` → `opencode-server` → OpenCode V2 on `:4000` (binds **`127.0.0.1`** by default; LAN via `OPENCODE_HOST=0.0.0.0` or AI Doctor). Skips `service start` by default (opt-in `OPENCODE_USE_SERVICE=1`); **foreground `opencode serve`**. Wrapper `$PREFIX/bin/opencode` for TUI attaches with `--server http://127.0.0.1:4000` when healthy, else `--standalone` (avoids broken `service.ensure` / `serve` shared-lib under glibc). Preview uses `127.0.0.1`. Removes legacy `opencode-v2*` shims. Setup downloads official V2 `opencode-linux-*.tar.gz` from `opencode.ai/files/bin` (live lookup, fallback `2.0.6`), then `glibc` + ld-linux wrapper with **`LD_PRELOAD=` empty** and DNS shim via **`ld-linux --preload $PREFIX/lib/libinvapp-opencode-shim.so`**. Drawer **AI** probes missing/installed/ready (`GET /api/info` + Basic auth); **Stop AI** / `opencode-server stop`. On-demand into `$PREFIX`, not baked into APK |
 | Kilo CLI | `td-kilo-setup` → official `kilo-linux-{arm64,x64}*.tar.gz` from `Kilo-Org/kilocode` releases (**v7.x** `@kilocode/cli`; never v1.x stubs). Wrapper `$PREFIX/bin/kilo` uses same empty `LD_PRELOAD=` + `ld-linux --preload` DNS shim as OpenCode. Fallback pin `v7.8.32`; stamped v0/v1 forces reinstall. Setup also rewrites `$PREFIX/bin/kilo`/`kilocode` and replaces any raw glibc ELF at `~/.kilo/bin/kilo` (upstream PATH prepend) with a redirect — otherwise bash hits that ELF and fails with `cannot execute: required file not found` |
-| Cursor Agent | `cursor-agent-setup` → official `agent-cli-package.tar.gz` (glibc Node 24; **never** Bun / `curl\|bash`). `$PREFIX/bin/agent` runs bundled `node` via `ld-linux` + same DNS shim. Cloud My Machines: `agent login` then `td-agent-worker start` → https://cursor.com/agents. Pin `CURSOR_AGENT_VERSION=…`; after `agent update` run `cursor-agent-setup --wrap-only`. Stack refresh: `td-upgrade` (pkg + opencode + agent rewrap + Bun stamp; no `bun upgrade`) |
+| Grok Build | `grok-setup` → official unified `agent-host-*-linux-*` (static musl; **never** rely on `curl\|bash` alone). Byte-patches `/etc/resolv.conf` → `/sdcard/.grokdns` (needs `termux-setup-storage`). Launchers `$PREFIX/bin/{grok,agent,agent-host,gork}` re-patch before exec. Auth: `grok login` or `XAI_API_KEY`. Pin `GROK_VERSION=…`; after `grok update` run `grok-setup --wrap-only`. `cursor-agent-setup` is a deprecated shim. Stack refresh: `td-upgrade` (pkg + opencode + grok rewrap + Bun stamp; no `bun upgrade`) |
 | Dev server | `td-dev [script]` → `bun run` with Preview/LAN hints |
 | Scaffold | `td-scaffold [name] [template]` → Vite under `~/repos` (host `0.0.0.0`); `pwa` / `pwa-react` add `vite-plugin-pwa` |
 | Clone | `td-clone <url> [name] [--bun-i]` → git clone into `~/repos`; drawer **Clone…** |
@@ -123,15 +123,13 @@ See `ROADMAP.md`.
   `ld-linux --preload …/libinvapp-opencode-shim.so` instead. Never
   `PATH=$PREFIX/glibc/bin:$PATH` (breaks the shell). Never use stock `grun`
   alone on this package id without path fixups.
-- `libdl.so.2` / Bun footer on Cursor Agent — the CLI is glibc Node 24 +
-  `*.linux-arm64-gnu.node`, not Android Bun. Use `cursor-agent-setup` (never
-  `curl https://cursor.com/install | bash` under Bun). Same empty
-  `LD_PRELOAD=` + `ld-linux --preload` shim as OpenCode. After `agent update`,
-  re-run `cursor-agent-setup --wrap-only` (or `td-upgrade`). Worker for Cursor
-  cloud: `td-agent-worker start` (not Preview).
-- `Cannot find module 'tree-sitter'` — incomplete extract (only `node`/`index.js`).
-  `rm -rf ~/.local/share/cursor-agent/versions/<ver>` then `cursor-agent-setup`
-  (setup now requires `node_modules/tree-sitter` + bash binding).
+- Grok Build `couldn't reach a Grok update source` / DNS `Try again` — static
+  musl hardcodes `/etc/resolv.conf` (Termux has no usable one; `LD_PRELOAD`
+  cannot help). Use `grok-setup` (never rely on
+  `curl … grok.com/product/build/install.sh | bash` alone). Needs
+  `termux-setup-storage` + `/sdcard/.grokdns` + 16-byte patch to
+  `/sdcard/.grokdns`. After `grok update`, re-run `grok-setup --wrap-only`
+  (or `td-upgrade`). `cursor-agent-setup` is only a shim → `grok-setup`.
 - `opencode` prints “postinstall script was not run” — leftover bun JS stub.
   Re-run `opencode-setup` (removes the stub) or `rm -f $PREFIX/bin/opencode`
   then setup again.
@@ -397,7 +395,7 @@ td-ai                # OpenCode service on 127.0.0.1:4000 → Preview; LAN: OPEN
 # td-udocker / td-guest         # interactive Kali root shell
 # If host bash dies with libandroid-support/libreadline: export LD_LIBRARY_PATH=$PREFIX/lib
 # Cursor cloud My Machines (optional):
-# cursor-agent-setup && agent login && td-agent-worker start
+# grok-setup && grok login && grok
 # td-upgrade           # pkg + opencode + agent rewrap + Bun stamp
 ```
 

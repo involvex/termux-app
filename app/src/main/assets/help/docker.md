@@ -1,7 +1,7 @@
 # Docker / Podman container
 
 Run the same InVxTermux tooling as a container image: bun, `td-dev`,
-`td-scaffold`, `td-clone`, `td-ai`, OpenCode, Cursor Agent, the hacker theme and
+`td-scaffold`, `td-clone`, `td-ai`, OpenCode, Grok Build, the hacker theme and
 your `~/.shortcuts` templates.
 
 The image is `ghcr.io/involvex/termux-docker`. It is a
@@ -52,7 +52,7 @@ cd termux-app && docker compose up -d && docker compose exec invtermux bash
 | Feature | In the container |
 |---|---|
 | `bun`, `bunx`, `td-dev`, `td-scaffold`, `td-clone` | ✅ on `aarch64` / `x86_64` |
-| `td-ai`, `opencode-setup`, `cursor-agent-setup`, `td-upgrade` | ✅ |
+| `td-ai`, `opencode-setup`, `grok-setup`, `td-upgrade` | ✅ |
 | Hacker `colors.properties`, `termux.properties`, completions | ✅ |
 | `~/.shortcuts` templates | ✅ seeded — run them by hand, there is no widget launcher |
 | `node` | ✅ everywhere (`nodejs-lts`) — also the fallback on 32-bit ABIs |
@@ -107,7 +107,7 @@ Without `--invapp` the fork still produces a stock Termux image.
 | `TERMUX_DOCKER__BOOTSTRAP_VERSION` | `2026.06.07-r1%2Bapt.android-7` | pin `2026.02.12-r1%2Bapt.android-7` to match the APK |
 | `TERMUX_DOCKER__INVAPP_BUN_VERSION` | `1.4.5` | bun release (matches the APK bundle) |
 | `TERMUX_DOCKER__INVAPP_BUN_BASELINE` | `0` | `1` for CPUs without AVX2 |
-| `TERMUX_DOCKER__INVAPP_WITH_AI` | `0` | `1` bakes OpenCode + Cursor Agent into the image |
+| `TERMUX_DOCKER__INVAPP_WITH_AI` | `0` | `1` bakes OpenCode + Grok Build into the image |
 
 CI builds all four ABIs on native runners and pushes per-arch tags plus a
 `latest` manifest to `ghcr.io`.
@@ -125,7 +125,7 @@ A container is a Termux prefix *without* Android. The prefix is still
   natives cannot load. Dropping it is the classic "bun installs, then everything
   segfaults" trap.
 * Termux `glibc` + `ld-linux --library-path` wrappers **must** stay for OpenCode
-  and Cursor Agent: those are real glibc binaries.
+  and Grok Build: OpenCode is glibc; Grok is static musl (+ DNS patch on device).
 * The path redirector, bun's seccomp shim and the OpenCode DNS shim are gone —
   they only existed to paper over Android.
 

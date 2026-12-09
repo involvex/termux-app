@@ -38,7 +38,7 @@ public final class HelpIndex {
         "troubleshooting",
         "configure",
         "openjdk",
-        "cursor-agent",
+        "grok",
         "run-command",
         "litert",
         "nethunter",
@@ -58,7 +58,7 @@ public final class HelpIndex {
         m.put("troubleshooting", "Troubleshooting");
         m.put("configure", "ivx-configure");
         m.put("openjdk", "OpenJDK 17");
-        m.put("cursor-agent", "Cursor Agent");
+        m.put("grok", "Grok Build");
         m.put("run-command", "RUN_COMMAND API");
         m.put("litert", "On-device LLM (LiteRT)");
         m.put("nethunter", "Kali NetHunter");
@@ -120,6 +120,10 @@ public final class HelpIndex {
         }
         if (!isSafePageToken(id)) {
             return null;
+        }
+        // Retired Cursor Agent help → Grok Build.
+        if ("cursor-agent".equals(id)) {
+            id = "grok";
         }
         for (String page : PAGES) {
             if (page.equals(id)) {

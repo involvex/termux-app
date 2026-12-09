@@ -20,7 +20,7 @@
 # Knobs (build args -> env):
 #   INVAPP_BUN_VERSION  bun release to install (default matches the APK bundle)
 #   INVAPP_BUN_BASELINE set to 1 for CPUs without AVX2
-#   INVAPP_WITH_AI      1 = also bake opencode + cursor agent into the image
+#   INVAPP_WITH_AI      1 = also bake opencode + Grok Build into the image
 
 set -eu
 
@@ -41,7 +41,7 @@ die()  { printf '[invapp] ERROR: %s\n' "$*" >&2; exit 1; }
 # image that pulls in `npm` (Recommends of nodejs-lts) and `python-pip`
 # (Recommends of python), and nothing the seed installs uses either one:
 # bun is the JS runtime and `bun x --bun` runs npx without npm, while
-# opencode-setup / cursor-agent-setup ship their own runtimes and never call
+# opencode-setup / grok-setup ship their own runtimes and never call
 # pip. They are pure attack surface -- npm's bundled node_modules and pip's
 # _vendor tree are exactly where an image CVE scan reports every finding, and
 # Termux has no fixed build of either yet (as of 2026.10: npm 11.21.0,
@@ -276,8 +276,11 @@ if [ "$INVAPP_WITH_AI" = 1 ]; then
         log "INVAPP_WITH_AI=1 -- installing opencode"
         "$PREFIX/bin/opencode-setup" || warn "opencode-setup failed (image still usable)"
     fi
-    if [ -x "$PREFIX/bin/cursor-agent-setup" ]; then
-        log "INVAPP_WITH_AI=1 -- installing cursor agent"
+    if [ -x "$PREFIX/bin/grok-setup" ]; then
+        log "INVAPP_WITH_AI=1 -- installing Grok Build"
+        "$PREFIX/bin/grok-setup" || warn "grok-setup failed"
+    elif [ -x "$PREFIX/bin/cursor-agent-setup" ]; then
+        log "INVAPP_WITH_AI=1 -- installing via cursor-agent-setup shim"
         "$PREFIX/bin/cursor-agent-setup" || warn "cursor-agent-setup failed"
     fi
 fi

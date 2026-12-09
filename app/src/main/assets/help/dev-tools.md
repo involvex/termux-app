@@ -2,9 +2,9 @@
 
 Optional helpers seeded into `$PREFIX` for local databases and extra AI CLIs.
 They are **on-demand** (not baked into the APK binary blob) — setup downloads
-glibc-wrapped upstream builds the same way as OpenCode / Cursor Agent.
+glibc-wrapped upstream builds the same way as OpenCode.
 
-Related: [AI (OpenCode)](ai.md) · [Cursor Agent](cursor-agent.md) ·
+Related: [AI (OpenCode)](ai.md) · [Grok Build](grok.md) ·
 [ivx-configure](configure.md)
 
 ## PostgreSQL — `td-pg`

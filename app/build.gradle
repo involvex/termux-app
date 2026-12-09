@@ -176,7 +176,7 @@ tasks.withType(JavaCompile).configureEach {
 task copyHelpAssets(type: Copy) {
     from("$rootDir/docs") {
         include "index.md", "about.md", "install.md", "workflow.md", "ai.md",
-            "troubleshooting.md", "configure.md", "openjdk.md", "cursor-agent.md",
+            "troubleshooting.md", "configure.md", "openjdk.md", "grok.md",
             "run-command.md", "litert.md", "nethunter.md", "docker.md",
             "dev-tools.md"
     }

@@ -14,8 +14,8 @@ string literals. On device, the same asset files are installed with
 
 Note: `bin/bun`, `bin/bunx`, `bin/bun-doctor`, `bin/bun-version`,
 `bin/bun-upgrade`, `bin/node`, `td-dev`, `td-ai`, `td-ai-stop`,
-`opencode-server`, `opencode-setup`, `opencode-fix-net`, `cursor-agent-setup`,
-`td-agent-worker`, and `td-upgrade` are installed from shared `bin/` assets on
+`opencode-server`, `opencode-setup`, `opencode-fix-net`, `grok-setup`,
+`cursor-agent-setup` (shim), `td-agent-worker`, and `td-upgrade` are installed from shared `bin/` assets on
 both device and container. Remaining Java string literals in
 `TermuxBunInstaller.java` are mostly device-only helpers (scaffold / JDK / OCR /
 screenshot) that still need a follow-up unification pass.
@@ -66,7 +66,7 @@ Build knobs (all optional):
 | `TERMUX_DOCKER__BOOTSTRAP_VERSION` | `2026.06.07-r1%2Bapt.android-7` | pin to the APK's `2026.02.12-r1%2Bapt.android-7` for exact parity |
 | `TERMUX_DOCKER__INVAPP_BUN_VERSION` | `1.4.5` | bun release (matches the APK bundle) |
 | `TERMUX_DOCKER__INVAPP_BUN_BASELINE` | `0` | `1` for CPUs without AVX2 |
-| `TERMUX_DOCKER__INVAPP_WITH_AI` | `0` | `1` bakes OpenCode + Cursor Agent into the image |
+| `TERMUX_DOCKER__INVAPP_WITH_AI` | `0` | `1` bakes OpenCode + Grok Build into the image |
 | `INVAPP_SRC` | `../termux-app/app/src/main/assets/invapp` | seed tree location |
 
 ## Run
@@ -96,7 +96,7 @@ WebView has no container equivalent. `td-dev` and `td-scaffold` already bind
 | bun / bunx | aarch64 + x86_64 | bun publishes no armv7/386 build — the APK has the same limit (`TermuxBunInstaller.java:88`) |
 | node | all | `nodejs-lts` in the base set; also the fallback on 32-bit |
 | `td-dev` `td-scaffold` `td-clone` | yes | `td-scaffold` adds `vite-plugin-pwa` for `pwa` / `pwa-react` |
-| `td-ai` `opencode-setup` `cursor-agent-setup` `td-upgrade` | yes | see below |
+| `td-ai` `opencode-setup` `grok-setup` `td-upgrade` | yes | see below |
 | `bun-doctor`, `td-info` | yes | diagnostics |
 | `ivx-configure`, `ivx-doctor`, login banner | yes | Android-only checks report as notes (`INVAPP_ON_DEVICE=0`); completions/`profile.d` hook are shared with the APK |
 | `~/.termux/*`, completions, `~/.shortcuts` | yes | byte-identical colors asset |
@@ -127,7 +127,7 @@ That makes three of the app's workarounds unnecessary and keeps the rest:
   are bionic-linked even in a container, so Linux/glibc natives cannot load.
   Dropping this is the classic "bun installs, then everything segfaults" trap.
 * **Kept** — Termux `glibc` + `ld-linux --library-path` wrappers for OpenCode
-  and Cursor Agent. Those are real glibc binaries; a bionic prefix cannot run
+  and Grok Build. OpenCode is glibc; Grok is static musl; a bionic prefix cannot run
   them without the Termux glibc package.
 
 ### Bun + Docker seccomp
@@ -221,7 +221,7 @@ Why that is safe, all verified against the published image:
   `bun x --bun` would run npx through bun — but in the container that only
   *installs* the package; its exec still needs `/usr/bin/env`, which the
   container lacks (see the `bunx`/`npx` exec caveat above). `opencode-setup`
-  and `cursor-agent-setup` ship their own runtimes and never call pip.
+  and `grok-setup` ship their own runtimes and never call pip.
 * On a fresh `termux/termux-docker` rootfs, `pkg install -y
   --no-install-recommends <base list>` installs cleanly with `npm`/`python-pip`/
   `corepack` absent, and `bash git curl vim python3 node tar unzip jq tmux htop`

@@ -368,8 +368,11 @@ public final class TermuxBunInstaller {
             }
         }
 
-        // Cursor Agent CLI (glibc Node 24 + linux-arm64-gnu.node). Never Bun / curl|bash.
-        // Official layout under ~/.local/share/cursor-agent; stable wrappers in $PREFIX/bin.
+        // Grok Build (static musl agent-host + /sdcard/.grokdns DNS patch).
+        // Never curl|bash the stock installer alone — DNS stays broken on Termux.
+        // cursor-agent-setup remains a deprecated shim → grok-setup.
+        writeExec(new File(binDir, "grok-setup"),
+                assetWithBashShebang(context, "invapp/bin/grok-setup", bash));
         writeExec(new File(binDir, "cursor-agent-setup"),
                 assetWithBashShebang(context, "invapp/bin/cursor-agent-setup", bash));
 
@@ -822,7 +825,8 @@ public final class TermuxBunInstaller {
             "bun-version", "bun-upgrade",
             "td-resource", "td-resource-linux", "td-resource-python",
             "td-resource-qemu", "td-resource-bun", "td-resource-ai",
-            "cursor-agent-setup", "agent", "cursor-agent", "td-agent-worker", "td-upgrade",
+            "grok-setup", "cursor-agent-setup", "grok", "agent", "agent-host", "gork",
+            "td-agent-worker", "td-upgrade",
             "ivx-configure", "ivx-doctor", "ivx-cleanup", "ivx-disk-analyze",
             "ivx-fix-dpkg-scripts", "invapp-fix-dpkg-scripts"
         };

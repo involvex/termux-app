@@ -1,5 +1,5 @@
 #!@BASH@
-# InVxTermux — td-upgrade (pkg + OpenCode + Cursor Agent + bun stamp).
+# InVxTermux — td-upgrade (pkg + OpenCode + Grok Build + bun stamp).
 set -e
 . "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
@@ -20,41 +20,32 @@ else
   echo "td-upgrade: opencode-setup missing — reopen the app"
 fi
 echo ""
-echo "=== td-upgrade: Cursor Agent ==="
-if command -v cursor-agent-setup >/dev/null 2>&1; then
-  CA_VER_DIR=""
-  if [ -L "$HOME/.local/share/cursor-agent/current" ] \
-    || [ -d "$HOME/.local/share/cursor-agent/current" ]; then
-    CA_VER_DIR=$(readlink -f "$HOME/.local/share/cursor-agent/current" 2>/dev/null \
-      || echo "$HOME/.local/share/cursor-agent/current")
-  elif [ -f "$HOME/.local/share/cursor-agent/version" ]; then
-    _v=$(tr -d '[:space:]' < "$HOME/.local/share/cursor-agent/version")
-    CA_VER_DIR="$HOME/.local/share/cursor-agent/versions/$_v"
-  fi
-  CA_OK=0
-  if [ -n "$CA_VER_DIR" ] \
-    && [ -x "$CA_VER_DIR/node" ] \
-    && [ -f "$CA_VER_DIR/node_modules/tree-sitter/package.json" ] \
-    && [ -f "$CA_VER_DIR/node_modules/tree-sitter-bash/package.json" ]; then
-    CA_OK=1
-  fi
-  if [ "$CA_OK" != 1 ]; then
-    echo "td-upgrade: Cursor Agent incomplete/missing — full cursor-agent-setup…"
-    if [ -n "$CA_VER_DIR" ] && [ -e "$CA_VER_DIR" ]; then
-      rm -rf "$CA_VER_DIR"
+echo "=== td-upgrade: Grok Build ==="
+if command -v grok-setup >/dev/null 2>&1; then
+  GROK_OK=0
+  if command -v grok >/dev/null 2>&1 \
+    && head -2 "$(command -v grok)" 2>/dev/null | grep -q invapp-grok-wrapper; then
+    GROK_BIN=""
+    if [ -L "$HOME/.grok/bin/agent-host" ] || [ -f "$HOME/.grok/bin/agent-host" ]; then
+      GROK_BIN=$(readlink -f "$HOME/.grok/bin/agent-host" 2>/dev/null || true)
     fi
-    cursor-agent-setup || echo "td-upgrade: cursor-agent-setup failed" >&2
-  elif command -v agent >/dev/null 2>&1 \
-    && head -2 "$(command -v agent)" 2>/dev/null | grep -q invapp-cursor-agent-wrapper; then
-    echo "td-upgrade: agent update…"
-    agent update 2>&1 || echo "td-upgrade: agent update skipped/failed" >&2
-    cursor-agent-setup --wrap-only || cursor-agent-setup || true
-  else
-    echo "td-upgrade: wrapping existing install…"
-    cursor-agent-setup --wrap-only || cursor-agent-setup || true
+    if [ -n "$GROK_BIN" ] && [ -f "$GROK_BIN" ]; then
+      GROK_OK=1
+    fi
   fi
+  if [ "$GROK_OK" != 1 ]; then
+    echo "td-upgrade: Grok missing/incomplete — full grok-setup…"
+    grok-setup || echo "td-upgrade: grok-setup failed" >&2
+  else
+    echo "td-upgrade: grok update…"
+    grok update 2>&1 || echo "td-upgrade: grok update skipped/failed" >&2
+    grok-setup --wrap-only || grok-setup || true
+  fi
+elif command -v cursor-agent-setup >/dev/null 2>&1; then
+  echo "td-upgrade: grok-setup missing — trying cursor-agent-setup shim…"
+  cursor-agent-setup || echo "td-upgrade: cursor-agent-setup failed" >&2
 else
-  echo "td-upgrade: cursor-agent-setup missing — reopen the app"
+  echo "td-upgrade: grok-setup missing — reopen the app"
 fi
 echo ""
 echo "=== td-upgrade: Bun (APK-bundled; no bun upgrade) ==="

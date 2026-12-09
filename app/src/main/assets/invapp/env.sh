@@ -79,7 +79,7 @@ td_bun_cpu() {
     esac
 }
 
-# Bun, OpenCode and Cursor Agent publish x64 + aarch64 only (verified against
+# Bun, OpenCode and Grok Build publish x64 + aarch64 only (verified against
 # oven-sh/bun releases: no armv7, no 386). arm/i686 images are base-only.
 td_supports_ai_abi() {
     case "$(td_arch)" in

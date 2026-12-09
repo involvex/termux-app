@@ -20,7 +20,8 @@ public class HelpIndexTest {
         assertEquals("install", HelpIndex.resolvePageId("install"));
         assertEquals("troubleshooting", HelpIndex.resolvePageId("Troubleshooting.md"));
         assertEquals("ai", HelpIndex.resolvePageId("invapp://help/ai"));
-        assertEquals("cursor-agent", HelpIndex.resolvePageId("cursor-agent?x=1#top"));
+        assertEquals("grok", HelpIndex.resolvePageId("grok?x=1#top"));
+        assertEquals("grok", HelpIndex.resolvePageId("cursor-agent"));
         assertEquals("run-command", HelpIndex.resolvePageId("invapp://help/run-command"));
         assertEquals(HelpIndex.PAGE_TROUBLESHOOTING,
             HelpIndex.resolvePageId("troubleshooting"));
@@ -58,7 +59,7 @@ public class HelpIndexTest {
     @Test
     public void isSafePageToken_basenameOnly() {
         assertTrue(HelpIndex.isSafePageToken("install"));
-        assertTrue(HelpIndex.isSafePageToken("cursor-agent"));
+        assertTrue(HelpIndex.isSafePageToken("grok"));
         assertFalse(HelpIndex.isSafePageToken(".."));
         assertFalse(HelpIndex.isSafePageToken("a/b"));
         assertFalse(HelpIndex.isSafePageToken("a\\b"));

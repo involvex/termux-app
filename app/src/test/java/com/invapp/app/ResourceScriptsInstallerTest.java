@@ -90,7 +90,8 @@ public class ResourceScriptsInstallerTest {
         assertTrue(body.contains("opencode-fix-net"));
         assertTrue(body.contains("td-ai"));
         assertTrue(body.contains("4000"));
-        assertTrue(body.contains("cursor-agent"));
+        assertTrue(body.contains("grok-setup"));
+        assertTrue(body.contains("/sdcard/.grokdns"));
     }
 
     @Test
