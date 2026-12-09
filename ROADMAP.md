@@ -399,7 +399,7 @@ https://github.com/involvex/termux-app
 - Cache `create-vite` tarballs under `$PREFIX/var/td-cache` for offline retry;
   `shell_lint.yml` + `TermuxBunInstallerFeat013cTest` gate the batch
 
-### 34. Documentation parity for shipped tooling (this PR)
+### 34. Documentation parity for shipped tooling (done — v0.211.9)
 
 - **DOC-03** — Document `td-pg` (PostgreSQL manager), `td-kilo-setup` / `kilo`
   and `td-cline-setup` / `cline` in `docs/dev-tools.md` + README "Features";
