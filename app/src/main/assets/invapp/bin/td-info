@@ -19,14 +19,14 @@ echo "tooling"
 printf '  bun          %s\n' "$(command -v bun >/dev/null 2>&1 && bun --version 2>/dev/null | head -1 || echo 'not installed (x64/aarch64 only)')"
 printf '  node         %s\n' "$(command -v node >/dev/null 2>&1 && node --version || echo missing)"
 printf '  opencode     %s\n' "$(command -v opencode >/dev/null 2>&1 && opencode --version 2>/dev/null | head -1 || echo 'not installed (opencode-setup)')"
-printf '  agent        %s\n' "$(command -v agent >/dev/null 2>&1 && echo installed || echo 'not installed (cursor-agent-setup)')"
+printf '  grok         %s\n' "$(command -v grok >/dev/null 2>&1 && grok --version 2>/dev/null | head -1 || echo 'not installed (grok-setup)')"
 printf '  java         %s\n' "$(command -v java >/dev/null 2>&1 && java -version 2>&1 | head -1 || echo 'not installed (td-install-extras openjdk-17)')"
 printf '  python       %s\n' "$(command -v python >/dev/null 2>&1 && python --version 2>&1 || echo missing)"
 printf '  git          %s\n' "$(command -v git >/dev/null 2>&1 && git --version || echo missing)"
 
 hr
 echo "helpers"
-for h in td-dev td-sync td-scaffold td-clone td-ai td-ai-stop opencode-server td-upgrade td-install-extras bun-doctor bun-version bun-upgrade ivx-configure ivx-doctor opencode-setup cursor-agent-setup; do
+for h in td-dev td-sync td-scaffold td-clone td-ai td-ai-stop opencode-server td-upgrade td-install-extras bun-doctor bun-version bun-upgrade ivx-configure ivx-doctor opencode-setup grok-setup cursor-agent-setup; do
     if [ -x "$PREFIX/bin/$h" ]; then printf '  %-22s ok\n' "$h"; else printf '  %-22s MISSING\n' "$h"; fi
 done
 

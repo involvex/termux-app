@@ -11,7 +11,7 @@ echo "--- versions ---"
 "$PREFIX/bin/bun" --version 2>&1 | head -1
 echo "node:        $(command -v node >/dev/null 2>&1 && node --version || echo 'missing (pkg install nodejs)')"
 echo "opencode:    $(command -v opencode >/dev/null 2>&1 && opencode --version 2>/dev/null | head -1 || echo 'missing (opencode-setup)')"
-echo "agent:       $(command -v agent >/dev/null 2>&1 && echo present || echo 'missing (cursor-agent-setup)')"
+echo "grok:        $(command -v grok >/dev/null 2>&1 && echo present || echo 'missing (grok-setup)')"
 echo "--- env ---"
 echo "LD_PRELOAD:        ${LD_PRELOAD:-<unset>}   (must stay unset/empty here)"
 echo "LD_LIBRARY_PATH:   ${LD_LIBRARY_PATH:-<unset>}"

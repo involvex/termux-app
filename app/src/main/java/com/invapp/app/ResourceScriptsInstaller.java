@@ -410,7 +410,7 @@ public final class ResourceScriptsInstaller {
             + "echo \"Doctor: bun-doctor · ivx-doctor\"\n";
     }
 
-    /** OpenCode / Cursor Agent health — hints only, no downloads. */
+    /** OpenCode / Grok Build health — hints only, no downloads. */
     @NonNull
     static String aiBody() {
         return header(ID_AI)
@@ -426,13 +426,16 @@ public final class ResourceScriptsInstaller {
             + "echo \"shim:    $PREFIX/lib/libinvapp-opencode-shim.so\"\n"
             + "[ -f \"$PREFIX/lib/libinvapp-opencode-shim.so\" ] || echo \"shim missing — reopen app or run opencode-setup\" >&2\n"
             + "echo \"\"\n"
-            + "echo \"== cursor agent ==\"\n"
-            + "echo \"binary:  $HOME/.local/share/cursor-agent (run cursor-agent-setup)\"\n"
-            + "ls -la \"$PREFIX/bin/agent\" 2>&1 || true\n"
+            + "echo \"== grok build ==\"\n"
+            + "echo \"binary:  $HOME/.grok/bin/agent-host (run grok-setup)\"\n"
+            + "ls -la \"$PREFIX/bin/grok\" \"$HOME/.grok/bin/agent-host\" 2>&1 || true\n"
+            + "echo \"dns:     /sdcard/.grokdns (musl patch; termux-setup-storage)\"\n"
+            + "[ -s /sdcard/.grokdns ] && grep -E '^nameserver' /sdcard/.grokdns || echo \"dns file missing — run grok-setup\" >&2\n"
             + "echo \"\"\n"
             + "echo \"Fixes: opencode-fix-net   # DNS/CA + shim rebuild\"\n"
             + "echo \"Serve: td-ai / opencode-server   # foreground serve :4000; Preview → http://127.0.0.1:4000/\"\n"
             + "echo \"TUI:   opencode   # wrapper attaches to :4000 or uses --standalone (no service.ensure)\"\n"
+            + "echo \"Grok:  grok-setup && grok login && grok   # after update: grok-setup --wrap-only\"\n"
             + "echo \"Chat API fail ('typo in the url or port'): rm -rf ~/.cache/opencode && opencode-fix-net && td-ai\"\n";
     }
 

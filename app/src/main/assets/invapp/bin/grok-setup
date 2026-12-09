@@ -1,0 +1,544 @@
+#!@BASH@
+# InVxTermux — grok-setup (xAI Grok Build / agent-host; static musl + DNS patch).
+# Never curl|bash the stock installer as the only path: it leaves DNS broken on Termux.
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+
+WRAP_ONLY=0
+TARGET_VER="${GROK_VERSION:-}"
+CHANNEL="${GROK_CHANNEL:-stable}"
+for arg in "$@"; do
+  case "$arg" in
+    --wrap-only) WRAP_ONLY=1 ;;
+    -h|--help)
+      cat <<EOF
+usage: grok-setup [VERSION] [--wrap-only]
+  Install Grok Build (unified agent-host) for Termux and patch DNS.
+
+  env:
+    GROK_VERSION=X.Y.Z   pin a release (also accepted as argv)
+    GROK_CHANNEL=stable|alpha   feed (default: stable → cli/unified)
+
+  After grok update: grok-setup --wrap-only
+EOF
+      exit 0
+      ;;
+    -*)
+      echo "grok-setup: unknown flag: $arg" >&2
+      exit 2
+      ;;
+    *)
+      if [ -z "$TARGET_VER" ]; then TARGET_VER="$arg"; fi
+      ;;
+  esac
+done
+
+case "$(uname -m)" in
+  aarch64|arm64) GROK_ARCH=aarch64 ;;
+  x86_64|amd64)  GROK_ARCH=x86_64 ;;
+  *)
+    echo "grok-setup: unsupported arch $(uname -m) (need aarch64 or x86_64)" >&2
+    exit 1
+    ;;
+esac
+PLATFORM="linux-${GROK_ARCH}"
+
+case "$CHANNEL" in
+  stable) FEED=unified ;;
+  alpha)  FEED=unified-alpha ;;
+  *)
+    echo "grok-setup: invalid GROK_CHANNEL='$CHANNEL' (stable|alpha)" >&2
+    exit 2
+    ;;
+esac
+
+BASE_URL_PRIMARY="https://x.ai/cli/${FEED}"
+BASE_URL_FALLBACK="https://storage.googleapis.com/grok-build-public-artifacts/cli/${FEED}"
+GROK_HOME_DIR="${GROK_HOME:-$HOME/.grok}"
+DOWNLOAD_DIR="$GROK_HOME_DIR/downloads"
+BIN_DIR="$GROK_HOME_DIR/bin"
+CONFIG_FILE="$GROK_HOME_DIR/config.toml"
+DNS_FILE="/sdcard/.grokdns"
+LIB_DIR="${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}"
+DNS_PY="$LIB_DIR/grok-dns.py"
+LAUNCHER_MARKER="invapp-grok-wrapper"
+
+die() { echo "grok-setup: $*" >&2; exit 1; }
+info() { echo "grok-setup: $*" >&2; }
+
+download_file() {
+  local url="$1" output="${2:-}"
+  if command -v curl >/dev/null 2>&1; then
+    if [ -n "$output" ]; then
+      curl -fL --retry 3 --retry-delay 2 -o "$output" "$url"
+    else
+      curl -fsSL --retry 3 --retry-delay 2 "$url"
+    fi
+  elif command -v wget >/dev/null 2>&1; then
+    if [ -n "$output" ]; then
+      wget -O "$output" "$url"
+    else
+      wget -q -O - "$url"
+    fi
+  else
+    die "need curl or wget"
+  fi
+}
+
+download_file_parallel() {
+  local url="$1" output="$2"
+  command -v curl >/dev/null 2>&1 || { download_file "$url" "$output"; return; }
+  local size
+  size=$(curl -fsSL --head "$url" 2>/dev/null \
+    | awk -F'[: \r\n]+' 'tolower($1)=="content-length"{print $2; exit}') || size=""
+  if [ -z "$size" ] || ! [ "$size" -ge 16777216 ] 2>/dev/null; then
+    download_file "$url" "$output"
+    return
+  fi
+  local n=8 chunk_size tmpdir i start end pids=() all_ok=true pid
+  chunk_size=$(( (size + n - 1) / n ))
+  tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/grok-dl.XXXXXX") || {
+    download_file "$url" "$output"
+    return
+  }
+  for i in $(seq 0 $((n - 1))); do
+    start=$((i * chunk_size))
+    end=$((start + chunk_size - 1))
+    [ "$end" -ge "$size" ] && end=$((size - 1))
+    curl -fsSL -r "${start}-${end}" -o "${tmpdir}/$(printf 'chunk.%03d' "$i")" "$url" &
+    pids+=($!)
+  done
+  for pid in "${pids[@]}"; do
+    wait "$pid" || all_ok=false
+  done
+  if [ "$all_ok" = true ] && cat "${tmpdir}"/chunk.* >"$output" 2>/dev/null; then
+    rm -rf "$tmpdir"
+    return 0
+  fi
+  rm -rf "$tmpdir"
+  download_file "$url" "$output"
+}
+
+is_not_found() {
+  local url="$1" code=""
+  if command -v curl >/dev/null 2>&1; then
+    code=$(curl -o /dev/null -sSL -w '%{http_code}' --head "$url" 2>/dev/null) || true
+  fi
+  [ "$code" = "404" ]
+}
+
+fetch_compressed() {
+  local url="$1" tmp="$2" out="$3"
+  shift 3
+  is_not_found "$url" && return 1
+  download_file_parallel "$url" "$tmp" || return 1
+  local max=$((1024 * 1024 * 1024))
+  if (set -o pipefail; "$@" <"$tmp" 2>/dev/null | head -c "$max" >"$out"); then
+    if [ -s "$out" ] && [ "$(wc -c <"$out" | tr -d ' ')" -lt "$max" ]; then
+      return 0
+    fi
+  fi
+  rm -f "$out"
+  return 1
+}
+
+fetch_binary() {
+  local base="$1" out="$2" tmp
+  tmp=$(mktemp "${TMPDIR:-/tmp}/grok-bin.XXXXXX") || tmp=""
+  if [ -n "$tmp" ]; then
+    if command -v zstd >/dev/null 2>&1 \
+      && fetch_compressed "${base}.zst" "$tmp" "$out" zstd -q -dc; then
+      rm -f "$tmp"
+      return 0
+    fi
+    if command -v gzip >/dev/null 2>&1 \
+      && fetch_compressed "${base}.gz" "$tmp" "$out" gzip -dc; then
+      rm -f "$tmp"
+      return 0
+    fi
+    rm -f "$tmp"
+  fi
+  download_file_parallel "$base" "$out"
+}
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | cut -d' ' -f1
+  else
+    return 1
+  fi
+}
+
+ensure_sdcard_dns() {
+  if touch "${DNS_FILE}.write-test" 2>/dev/null; then
+    rm -f "${DNS_FILE}.write-test"
+  else
+    info "storage permission required for $DNS_FILE (musl DNS patch)"
+    if command -v termux-setup-storage >/dev/null 2>&1; then
+      termux-setup-storage || true
+      local i
+      for i in $(seq 1 40); do
+        if touch "${DNS_FILE}.write-test" 2>/dev/null; then
+          rm -f "${DNS_FILE}.write-test"
+          break
+        fi
+        sleep 1
+      done
+    fi
+    if ! touch "${DNS_FILE}.write-test" 2>/dev/null; then
+      die "cannot write $DNS_FILE — run: termux-setup-storage (grant Files access) and re-run"
+    fi
+    rm -f "${DNS_FILE}.write-test"
+  fi
+  if ! grep -qs '^nameserver' "$DNS_FILE" 2>/dev/null; then
+    printf '%s\n' 'nameserver 8.8.8.8' 'nameserver 1.1.1.1' 'nameserver 8.8.4.4' >"$DNS_FILE"
+    info "wrote $DNS_FILE"
+  fi
+}
+
+write_dns_py() {
+  mkdir -p "$LIB_DIR"
+  cat >"$DNS_PY" <<'PY'
+#!/usr/bin/env python3
+# InVxTermux — patch Grok Build (static musl) DNS path in place.
+# Both targets are exactly 16 bytes (no length change / relocation):
+#   native -> b"/etc/resolv.conf"
+#   sdcard -> b"/sdcard/.grokdns"
+import sys
+import mmap
+
+NATIVE = b"/etc/resolv.conf"
+SDCARD = b"/sdcard/.grokdns"
+assert len(NATIVE) == len(SDCARD) == 16
+
+if len(sys.argv) != 3 or sys.argv[2] not in ("native", "sdcard"):
+    sys.stderr.write("usage: grok-dns.py BINARY native|sdcard\n")
+    sys.exit(2)
+
+path, mode = sys.argv[1], sys.argv[2]
+target = NATIVE if mode == "native" else SDCARD
+other = SDCARD if mode == "native" else NATIVE
+
+with open(path, "r+b") as f:
+    mm = mmap.mmap(f.fileno(), 0)
+    try:
+        n = 0
+        i = mm.find(other)
+        while i != -1:
+            mm[i : i + 16] = target
+            n += 1
+            i = mm.find(other, i + 16)
+        if n:
+            mm.flush()
+            sys.stderr.write("[grok-dns] %s -> %s (%dx)\n" % (path, target.decode(), n))
+    finally:
+        mm.close()
+PY
+  chmod 755 "$DNS_PY" 2>/dev/null || true
+}
+
+dns_mode() {
+  # Prefer pristine musl path only when Android /etc is a real system resolv.
+  if [ -L /etc ] && [ -s /system/etc/resolv.conf ] \
+    && grep -q '^nameserver' /system/etc/resolv.conf 2>/dev/null; then
+    echo native
+  else
+    echo sdcard
+  fi
+}
+
+patch_binary() {
+  local bin="$1" mode
+  [ -f "$bin" ] || return 1
+  mode=$(dns_mode)
+  if [ "$mode" = sdcard ]; then
+    ensure_sdcard_dns
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    python3 "$DNS_PY" "$bin" "$mode" 2>/dev/null || true
+  elif command -v python >/dev/null 2>&1; then
+    python "$DNS_PY" "$bin" "$mode" 2>/dev/null || true
+  else
+    info "python missing — DNS patch skipped (pkg install python)"
+    return 1
+  fi
+}
+
+resolve_real_bin() {
+  local cand="" link=""
+  if [ -L "$BIN_DIR/agent-host" ] || [ -f "$BIN_DIR/agent-host" ]; then
+    cand=$(readlink -f "$BIN_DIR/agent-host" 2>/dev/null || true)
+  fi
+  if [ -z "$cand" ] || [ ! -f "$cand" ]; then
+    # Prefer newest agent-host-* download.
+    cand=$(ls -1t "$DOWNLOAD_DIR"/agent-host-*-"${PLATFORM}" 2>/dev/null | head -1 || true)
+  fi
+  if [ -z "$cand" ] || [ ! -f "$cand" ]; then
+    # Legacy community layout: grok-linux-*
+    if [ -L "$BIN_DIR/grok" ] || [ -f "$BIN_DIR/grok" ]; then
+      link=$(readlink -f "$BIN_DIR/grok" 2>/dev/null || true)
+      if [ -f "$link" ] && ! head -1 "$link" 2>/dev/null | grep -q '^#!'; then
+        cand="$link"
+      fi
+    fi
+  fi
+  if [ -n "$cand" ] && [ -f "$cand" ]; then
+    echo "$cand"
+    return 0
+  fi
+  return 1
+}
+
+write_launcher() {
+  local name="$1"
+  local dest="$PREFIX/bin/$name"
+  cat >"$dest" <<EOF
+#!$PREFIX/bin/bash
+# $LAUNCHER_MARKER — static musl Grok Build + DNS re-patch
+PREFIX="$PREFIX"
+HOME="\${HOME:-$HOME}"
+GROK_HOME_DIR="\${GROK_HOME:-\$HOME/.grok}"
+DOWNLOAD_DIR="\$GROK_HOME_DIR/downloads"
+BIN_DIR="\$GROK_HOME_DIR/bin"
+DNS_FILE="/sdcard/.grokdns"
+DNS_PY="${DNS_PY}"
+PLATFORM="$PLATFORM"
+export PATH="\$PREFIX/bin:\$PATH"
+
+resolve_bin() {
+  local cand="" link=""
+  if [ -L "\$BIN_DIR/agent-host" ] || [ -f "\$BIN_DIR/agent-host" ]; then
+    cand=\$(readlink -f "\$BIN_DIR/agent-host" 2>/dev/null || true)
+  fi
+  if [ -z "\$cand" ] || [ ! -f "\$cand" ]; then
+    cand=\$(ls -1t "\$DOWNLOAD_DIR"/agent-host-*-"\$PLATFORM" 2>/dev/null | head -1 || true)
+  fi
+  if [ -z "\$cand" ] || [ ! -f "\$cand" ]; then
+    if [ -L "\$BIN_DIR/grok" ] || [ -f "\$BIN_DIR/grok" ]; then
+      link=\$(readlink -f "\$BIN_DIR/grok" 2>/dev/null || true)
+      if [ -f "\$link" ] && ! head -1 "\$link" 2>/dev/null | grep -q '^#!'; then
+        cand="\$link"
+      fi
+    fi
+  fi
+  [ -n "\$cand" ] && [ -f "\$cand" ] && echo "\$cand"
+}
+
+BIN=\$(resolve_bin)
+if [ -z "\$BIN" ]; then
+  echo "$name: not installed — run grok-setup" >&2
+  exit 127
+fi
+
+dns_mode() {
+  if [ -L /etc ] && [ -s /system/etc/resolv.conf ] \\
+    && grep -q '^nameserver' /system/etc/resolv.conf 2>/dev/null; then
+    echo native
+  else
+    echo sdcard
+  fi
+}
+
+MODE=\$(dns_mode)
+if [ "\$MODE" = sdcard ]; then
+  if ! grep -qs '^nameserver' "\$DNS_FILE" 2>/dev/null; then
+    if touch "\$DNS_FILE" 2>/dev/null; then
+      printf '%s\\n' 'nameserver 8.8.8.8' 'nameserver 1.1.1.1' 'nameserver 8.8.4.4' >"\$DNS_FILE"
+    else
+      echo "$name: cannot write \$DNS_FILE — run termux-setup-storage then grok-setup" >&2
+    fi
+  fi
+fi
+if [ -f "\$DNS_PY" ]; then
+  if command -v python3 >/dev/null 2>&1; then
+    python3 "\$DNS_PY" "\$BIN" "\$MODE" 2>/dev/null || true
+  elif command -v python >/dev/null 2>&1; then
+    python "\$DNS_PY" "\$BIN" "\$MODE" 2>/dev/null || true
+  fi
+fi
+exec -a "$name" "\$BIN" "\$@"
+EOF
+  chmod 700 "$dest"
+}
+
+write_wrappers() {
+  write_dns_py
+  local n
+  for n in grok agent agent-host gork; do
+    write_launcher "$n"
+  done
+  # Keep ~/.local/bin pointing at our launchers when free / ours.
+  mkdir -p "$HOME/.local/bin"
+  for n in grok agent agent-host gork; do
+    ln -sfn "$PREFIX/bin/$n" "$HOME/.local/bin/$n" 2>/dev/null || true
+  done
+  # Optional: only claim cursor-agent if unused or already our launcher.
+  if [ ! -e "$HOME/.local/bin/cursor-agent" ] \
+    || head -2 "$HOME/.local/bin/cursor-agent" 2>/dev/null | grep -q "$LAUNCHER_MARKER"; then
+    ln -sfn "$PREFIX/bin/agent-host" "$HOME/.local/bin/cursor-agent" 2>/dev/null || true
+  fi
+  # Completions into prefix (never ~/.bashrc).
+  local real
+  real=$(resolve_real_bin 2>/dev/null || true)
+  if [ -n "$real" ] && [ -x "$real" ]; then
+    mkdir -p "$PREFIX/etc/bash_completion.d"
+    "$real" completions bash >"$PREFIX/etc/bash_completion.d/grok.bash" 2>/dev/null || true
+  fi
+}
+
+record_channel() {
+  mkdir -p "$GROK_HOME_DIR"
+  local table
+  table="[cli.channels.${FEED}]
+binary = \"agent-host\"
+sources = [
+  { url = \"${BASE_URL_PRIMARY}\", auth = \"anonymous\" },
+  { url = \"${BASE_URL_FALLBACK}\", auth = \"anonymous\" },
+]"
+  if [ ! -f "$CONFIG_FILE" ]; then
+    printf '%s\n' "[cli]" "channel = \"${FEED}\"" "installer = \"internal\"" "" "$table" >"$CONFIG_FILE"
+    return 0
+  fi
+  # Minimal safe rewrite: drop old channel/installer + unified tables, append ours.
+  local tmp="$CONFIG_FILE.new.$$"
+  FEED="$FEED" TABLE="$table" awk '
+    BEGIN { skip = 0 }
+    /^\[cli\.channels\.(unified|unified-alpha)\]/ { skip = 1; next }
+    /^\[/ {
+      if (skip) skip = 0
+    }
+    skip { next }
+    /^\[cli\][[:space:]]*$/ { print; want = 1; next }
+    want && /^[[:space:]]*(channel|installer)[[:space:]]*=/ { next }
+    want && /^\[/ {
+      print "channel = \"" ENVIRON["FEED"] "\""
+      print "installer = \"internal\""
+      want = 0
+    }
+    { print }
+    END {
+      if (want) {
+        print "channel = \"" ENVIRON["FEED"] "\""
+        print "installer = \"internal\""
+      }
+      print ""
+      print ENVIRON["TABLE"]
+    }
+  ' "$CONFIG_FILE" >"$tmp" 2>/dev/null || {
+    rm -f "$tmp"
+    printf '%s\n' "[cli]" "channel = \"${FEED}\"" "installer = \"internal\"" "" "$table" >"$CONFIG_FILE"
+    return 0
+  }
+  mv -f "$tmp" "$CONFIG_FILE"
+}
+
+if [ "$WRAP_ONLY" = 1 ]; then
+  ensure_sdcard_dns
+  write_wrappers
+  REAL=$(resolve_real_bin) || die "--wrap-only: no agent-host under $GROK_HOME_DIR — full setup"
+  patch_binary "$REAL" || true
+  info "rewrote \$PREFIX/bin/{grok,agent,agent-host,gork} → $REAL"
+  if grok --version >/dev/null 2>&1; then
+    grok --version 2>&1 | head -1 || true
+  fi
+  echo "OK: grok-setup --wrap-only"
+  exit 0
+fi
+
+ensure_sdcard_dns
+write_dns_py
+
+# Prefer python for the patcher.
+if ! command -v python3 >/dev/null 2>&1 && ! command -v python >/dev/null 2>&1; then
+  info "installing python (needed for DNS byte-patch)…"
+  pkg install -y python 2>/dev/null || true
+fi
+
+BASE_URL="$BASE_URL_PRIMARY"
+latest=""
+if [ -z "$TARGET_VER" ]; then
+  info "resolving latest from ${BASE_URL_PRIMARY}/latest…"
+  latest=$(download_file "${BASE_URL_PRIMARY}/latest" 2>/dev/null || true)
+  latest=$(printf '%s' "$latest" | tr -d '\r' | head -n1 | tr -d '[:space:]')
+  if [ -z "$latest" ]; then
+    info "x.ai unreachable — trying GCS fallback"
+    BASE_URL="$BASE_URL_FALLBACK"
+    latest=$(download_file "${BASE_URL_FALLBACK}/latest" 2>/dev/null || true)
+    latest=$(printf '%s' "$latest" | tr -d '\r' | head -n1 | tr -d '[:space:]')
+  fi
+  TARGET_VER="$latest"
+fi
+case "$TARGET_VER" in
+  [0-9]*.[0-9]*.[0-9]*) ;;
+  *) die "could not resolve version (set GROK_VERSION=X.Y.Z)" ;;
+esac
+VERSION="$TARGET_VER"
+OBJECT="agent-host-${VERSION}-${PLATFORM}"
+
+mkdir -p "$DOWNLOAD_DIR" "$BIN_DIR" "${TMPDIR:-/tmp}"
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/grok-setup.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+
+info "Installing Grok Build $VERSION ($PLATFORM)…"
+info "  ${BASE_URL}/${OBJECT}"
+
+if ! download_file "${BASE_URL}/${OBJECT}.sha256" "$WORK/${OBJECT}.sha256" 2>/dev/null; then
+  if [ "$BASE_URL" = "$BASE_URL_PRIMARY" ]; then
+    BASE_URL="$BASE_URL_FALLBACK"
+    info "retry SHA from GCS…"
+    download_file "${BASE_URL}/${OBJECT}.sha256" "$WORK/${OBJECT}.sha256" \
+      || die "$VERSION has no $PLATFORM build (no ${OBJECT}.sha256)"
+  else
+    die "$VERSION has no $PLATFORM build (no ${OBJECT}.sha256)"
+  fi
+fi
+WANT=$(cut -d' ' -f1 <"$WORK/${OBJECT}.sha256" | tr -d '[:space:]')
+[ -n "$WANT" ] || die "${OBJECT}.sha256 is empty"
+
+fetch_binary "${BASE_URL}/${OBJECT}" "$WORK/$OBJECT" \
+  || die "could not download ${BASE_URL}/${OBJECT}"
+GOT=$(sha256_of "$WORK/$OBJECT") || die "need sha256sum or shasum"
+[ "$WANT" = "$GOT" ] || die "$OBJECT is $GOT, expected $WANT"
+
+chmod 0755 "$WORK/$OBJECT"
+# Static musl: --version works before DNS patch.
+INSTALLED=$("$WORK/$OBJECT" --version /dev/null 2>/dev/null | head -1 | awk '{print $2}') || INSTALLED=""
+[ -n "$INSTALLED" ] || die "$OBJECT does not run on this machine"
+[ "$INSTALLED" = "$VERSION" ] || die "$OBJECT runs as $INSTALLED, not $VERSION"
+
+install -m 0755 "$WORK/$OBJECT" "$DOWNLOAD_DIR/${OBJECT}.new.$$"
+mv -f "$DOWNLOAD_DIR/${OBJECT}.new.$$" "$DOWNLOAD_DIR/$OBJECT"
+ln -sfn "../downloads/$OBJECT" "$BIN_DIR/agent-host"
+for name in grok agent gork; do
+  ln -sfn agent-host "$BIN_DIR/$name"
+done
+
+record_channel
+patch_binary "$DOWNLOAD_DIR/$OBJECT" || true
+write_wrappers
+
+# Best-effort warm / unpack (non-fatal on Android).
+"$DOWNLOAD_DIR/$OBJECT" local-admission unpack /dev/null 2>/dev/null || true
+"$DOWNLOAD_DIR/$OBJECT" agent-host warm /dev/null 2>/dev/null || true
+
+hash -r 2>/dev/null || true
+export PATH="$PREFIX/bin:$PATH"
+info "probing grok --version…"
+if ! grok --version 2>&1; then
+  die "launcher failed — binary: $DOWNLOAD_DIR/$OBJECT"
+fi
+
+# Quick DNS sanity: update source HEAD should not hard-fail on lookup.
+if command -v curl >/dev/null 2>&1; then
+  if ! curl -fsSI --max-time 15 "${BASE_URL_PRIMARY}/latest" >/dev/null 2>&1 \
+    && ! curl -fsSI --max-time 15 "${BASE_URL_FALLBACK}/latest" >/dev/null 2>&1; then
+    info "warning: host curl cannot reach update feeds (network?)"
+  fi
+fi
+
+echo "OK. Auth: grok login   (or XAI_API_KEY=…)"
+echo "Update:  grok update && grok-setup --wrap-only"
+echo "Pin:     GROK_VERSION=X.Y.Z grok-setup"
+echo "DNS:     $DNS_FILE (byte-patched /etc/resolv.conf → /sdcard/.grokdns)"

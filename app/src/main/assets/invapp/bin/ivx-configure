@@ -1718,10 +1718,16 @@ doc_tooling() {
     else
         dim "opencode: not installed (opencode-setup)"
     fi
-    if command -v agent >/dev/null 2>&1; then
-        pass "cursor agent installed"
+    if command -v grok >/dev/null 2>&1 \
+        && head -2 "$(command -v grok)" 2>/dev/null | grep -q invapp-grok-wrapper; then
+        pass "grok installed"
+        if [ -s /sdcard/.grokdns ] && grep -q '^nameserver' /sdcard/.grokdns 2>/dev/null; then
+            pass "grok DNS file /sdcard/.grokdns"
+        else
+            docwarn "grok DNS file missing — termux-setup-storage && grok-setup --wrap-only"
+        fi
     else
-        dim "cursor agent: not installed (cursor-agent-setup)"
+        dim "grok: not installed (grok-setup / ivx-setup grok)"
     fi
     if [ -d "$PREFIX/lib/hermes-agent" ] || command -v hermes >/dev/null 2>&1; then
         if [ -x "$PREFIX/lib/hermes-agent/interpreter" ] || [ -x "$PREFIX/bin/hermes" ]; then
@@ -1894,10 +1900,16 @@ cmd_ai() {
             else
                 dim "opencode not installed -- run: opencode-setup  (or: ivx-setup opencode)"
             fi
-            if command -v agent >/dev/null 2>&1; then
-                ok "cursor agent installed -- start with: td-agent-worker start"
+            if command -v grok >/dev/null 2>&1 \
+                && head -2 "$(command -v grok)" 2>/dev/null | grep -q invapp-grok-wrapper; then
+                ok "grok installed -- start with: grok login && grok"
             else
-                dim "cursor agent not installed -- run: cursor-agent-setup"
+                dim "grok not installed -- run: grok-setup  (or: ivx-setup grok)"
+            fi
+            if [ -s /sdcard/.grokdns ] && grep -q '^nameserver' /sdcard/.grokdns 2>/dev/null; then
+                pass "grok DNS file present"
+            else
+                dim "grok DNS: /sdcard/.grokdns missing (grok-setup after termux-setup-storage)"
             fi
             if [ -r "$PREFIX/lib/libinvapp-opencode-shim.so" ]; then
                 pass "opencode DNS shim present"
@@ -1920,15 +1932,15 @@ cmd_ai() {
                 info "install: opencode-setup   then: td-ai"
             fi
             ;;
-        agent)
-            if command -v agent >/dev/null 2>&1; then
-                ok "agent: $(command -v agent)"
+        agent|grok)
+            if command -v grok >/dev/null 2>&1; then
+                ok "grok: $(command -v grok)"
             else
-                info "install: cursor-agent-setup   then: agent login"
+                info "install: grok-setup   then: grok login"
             fi
             ;;
         *)
-            err "usage: ivx-configure ai [status|opencode|agent]"
+            err "usage: ivx-configure ai [status|opencode|agent|grok]"
             return 1
             ;;
     esac
@@ -1949,7 +1961,7 @@ cmd_setup() {
                 printf '   2) Bun               status (APK pin; reopen app to restore)\n'
                 printf '   3) OpenCode          opencode-setup\n'
                 printf '   4) Kilo CLI          td-kilo-setup\n'
-                printf '   5) Cursor Agent      cursor-agent-setup\n'
+                printf '   5) Grok Build        grok-setup\n'
                 printf '   6) Hermes Agent      ivx-hermes-setup (aarch64 canary)\n'
                 printf '   7) Linux guest       td-resource-linux\n'
                 printf '   8) Completions       generate for installed tools\n'
@@ -2003,11 +2015,13 @@ cmd_setup() {
                 return 1
             fi
             ;;
-        agent|cursor)
-            if [ -x "$PREFIX/bin/cursor-agent-setup" ]; then
+        agent|cursor|grok)
+            if [ -x "$PREFIX/bin/grok-setup" ]; then
+                "$PREFIX/bin/grok-setup" "$@"
+            elif [ -x "$PREFIX/bin/cursor-agent-setup" ]; then
                 "$PREFIX/bin/cursor-agent-setup" "$@"
             else
-                err "cursor-agent-setup missing — reopen the app"
+                err "grok-setup missing — reopen the app"
                 return 1
             fi
             ;;
@@ -2040,14 +2054,14 @@ ivx-setup / ivx-configure setup — install / refresh components
   ivx-setup bun             show APK Bun pin / doctor hints
   ivx-setup opencode        run opencode-setup
   ivx-setup kilo            run td-kilo-setup --reinstall
-  ivx-setup agent           run cursor-agent-setup
+  ivx-setup grok|agent      run grok-setup (Grok Build; DNS patch)
   ivx-setup hermes-agent    run ivx-hermes-setup (aarch64 canary apt + heal)
   ivx-setup linux           run td-resource-linux
   ivx-setup packages …      same as ivx-configure packages
 EOF
             ;;
         *)
-            err "usage: ivx-setup [bun|opencode|kilo|agent|hermes|linux|packages|help]"
+            err "usage: ivx-setup [bun|opencode|kilo|grok|agent|hermes|linux|packages|help]"
             return 2
             ;;
     esac
@@ -2341,7 +2355,7 @@ ai_menu() {
             1) cmd_ai status; pause ;;
             2)
                 info "OpenCode: opencode-setup   then: td-ai"
-                info "Cursor:   cursor-agent-setup   then: agent login"
+                info "Grok:     grok-setup   then: grok login && grok"
                 pause
                 ;;
             b|B|back|q) return 0 ;;

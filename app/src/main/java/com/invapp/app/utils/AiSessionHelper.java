@@ -85,8 +85,8 @@ public final class AiSessionHelper {
     }
 
     /**
-     * Best-effort: {@code td-agent-worker} / {@code agent worker} is running
-     * (same cmdline patterns as the shell helper).
+     * Best-effort: leftover Cursor {@code agent worker} process is running.
+     * Grok Build has no cloud worker; this only protects older installs.
      */
     public static boolean isAgentWorkerRunning() {
         File proc = new File("/proc");
@@ -118,7 +118,7 @@ public final class AiSessionHelper {
 
     /**
      * FEAT-010b: if the opt-in pref is on, this process started OpenCode, and
-     * Cursor agent-worker is not running, stop listeners on the AI Preview port.
+     * no leftover Cursor agent-worker is running, stop listeners on the AI Preview port.
      */
     public static void maybeStopOnBackground(@NonNull Context context) {
         if (!AiPrefs.isStopOnBackground(context)) {

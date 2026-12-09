@@ -186,9 +186,9 @@ public class WidgetScriptsInstallerTest {
         String agentWorker = WidgetScriptsInstaller.scriptBody(
             WidgetScriptsInstaller.ID_AGENT_WORKER);
         assertNotNull(agentWorker);
-        assertTrue(agentWorker.contains("td-agent-worker start"));
-        assertTrue(agentWorker.contains("termux-wake-lock"));
-        assertTrue(agentWorker.contains("cursor.com/agents"));
+        assertTrue(agentWorker.contains("grok-setup"));
+        assertTrue(agentWorker.contains("grok login"));
+        assertFalse(agentWorker.contains("cursor.com/agents"));
     }
 
     @Test

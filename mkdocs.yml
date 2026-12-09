@@ -41,7 +41,7 @@ nav:
   - Phone + PC workflow: workflow.md
   - RUN_COMMAND API: run-command.md
   - AI helper: ai.md
-  - Cursor Agent: cursor-agent.md
+  - Grok Build: grok.md
   - OpenJDK 17: openjdk.md
   - Dev tools (PostgreSQL / Kilo / Cline): dev-tools.md
   - LiteRT-LM: litert.md
