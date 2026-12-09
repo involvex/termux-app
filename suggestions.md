@@ -57,7 +57,7 @@
 | FEAT-010b | AI lifecycle | Opt-in Stop-AI-on-background — **done Phase 31** | Low | Medium |
 | FEAT-006b / FEAT-019b | Toolchain | Bun version/checksum single source + quarterly platform cadence — **done Phase 32** | Low | Medium |
 | FEAT-013c | Container parity | Finish Java-literal → `assets/invapp/bin/` helper migration — **done Phase 33** | Low | Medium |
-| DOC-03 | Docs | Document `td-pg` / `kilo` / `cline` tooling — **Phase 34 (this PR)** | Low | Low |
+| DOC-03 | Docs | Document `td-pg` / `kilo` / `cline` tooling — **done Phase 34** | Low | Low |
 | FEAT-025 | Tunnels (opt-in) | **Parked / non-goal** — Tailscale/Cloudflared guard-railed share; only on explicit demand | Low | High |
 
 ---
@@ -217,7 +217,7 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–33 are **shipped** through `v0.211.9`. The forward-looking plan now
+> Phases 1–34 are **shipped** through `v0.211.9`. The forward-looking plan now
 > lives in `ROADMAP.md` under `## Next (planned)` — this file is the detail
 > register for FEAT ids, not the release schedule.
 
@@ -255,13 +255,12 @@
 - FEAT-013c: remaining Java-literal helpers → `assets/invapp/`; offline
   `create-vite` cache under `$PREFIX/var/td-cache`.
 
-### Phase 34 (this PR)
+### Phase 34 (shipped in `0.211.9`)
 
 - DOC-03: `docs/dev-tools.md` + Help / MkDocs / README for `td-pg`, Kilo, Cline.
 
 1. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
    FEAT-020d.
-2. Later: share v0.211.9+ release notes once GitHub release is cut.
 
 ## Appendix — Where to Implement
 
