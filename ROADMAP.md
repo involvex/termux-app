@@ -399,12 +399,16 @@ https://github.com/involvex/termux-app
 - Cache `create-vite` tarballs under `$PREFIX/var/td-cache` for offline retry;
   `shell_lint.yml` + `TermuxBunInstallerFeat013cTest` gate the batch
 
-### 34. Documentation parity for shipped tooling (planned)
+### 34. Documentation parity for shipped tooling (this PR)
 
-- **DOC-03** — Document `td-pg.sh` (PostgreSQL manager), `td-kilo-setup` / `kilo`
-  and `td-cline-setup` / `cline` in `docs/` + README "Features"; mirror as an
-  offline Help page if added to `copyHelpAssets`
-- MkDocs `--strict` and `HelpIndexTest` gate any new pages
+- **DOC-03** — Document `td-pg` (PostgreSQL manager), `td-kilo-setup` / `kilo`
+  and `td-cline-setup` / `cline` in `docs/dev-tools.md` + README "Features";
+  offline Help page via `copyHelpAssets` / `HelpIndex` (`dev-tools`)
+- MkDocs `--strict` and `HelpIndexTest` (14 pages) gate the batch
+
+## Later
+
+- Share draft for Phase 34 / recent releases — see `SHARE.md` (do not post from agents)
 
 ## Non-goals (for now)
 

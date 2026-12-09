@@ -43,6 +43,7 @@ nav:
   - AI helper: ai.md
   - Cursor Agent: cursor-agent.md
   - OpenJDK 17: openjdk.md
+  - Dev tools (PostgreSQL / Kilo / Cline): dev-tools.md
   - LiteRT-LM: litert.md
   - Kali NetHunter: nethunter.md
   - Docker container: docker.md
