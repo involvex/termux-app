@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-09 (v0.211.9 / Phase 34) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-13 (v0.211.10 / Phase 35) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -217,9 +217,9 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–34 are **shipped** through `v0.211.9`. The forward-looking plan now
-> lives in `ROADMAP.md` under `## Next (planned)` — this file is the detail
-> register for FEAT ids, not the release schedule.
+> Phases 1–35 are **shipped** through `v0.211.10`. `ROADMAP.md` `## Next
+> (planned)` has no open item — this file is the detail register for FEAT ids,
+> not the release schedule.
 
 ### Shipped in `0.211.x`
 
@@ -258,6 +258,11 @@
 ### Phase 34 (shipped in `0.211.9`)
 
 - DOC-03: `docs/dev-tools.md` + Help / MkDocs / README for `td-pg`, Kilo, Cline.
+
+### Phase 35 (shipped in `0.211.10`)
+
+- Grok Build: `grok-setup` (unified agent-host + `/sdcard/.grokdns` patch);
+  `cursor-agent-setup` shim; Help/docs `grok.md`; OpenCode Preview path unchanged.
 
 1. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
    FEAT-020d.

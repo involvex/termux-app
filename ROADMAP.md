@@ -406,9 +406,21 @@ https://github.com/involvex/termux-app
   offline Help page via `copyHelpAssets` / `HelpIndex` (`dev-tools`)
 - MkDocs `--strict` and `HelpIndexTest` (14 pages) gate the batch
 
+### 35. Grok Build setup (done — v0.211.10)
+
+- **`grok-setup`** — downloads the official unified `agent-host-*-linux-*`
+  (static musl), byte-patches `/etc/resolv.conf` → `/sdcard/.grokdns`
+  (needs `termux-setup-storage`), seeds launchers
+  `$PREFIX/bin/{grok,agent,agent-host,gork}`
+- `cursor-agent-setup` remains a deprecated shim → `grok-setup`
+- Drawer **AI** / Preview stay OpenCode (`td-ai` / `:4000`); Grok is a
+  separate on-demand CLI path
+- Docs / offline Help: `docs/grok.md` (replaces `cursor-agent.md`)
+- No open follow-up under Next — park FEAT-020d / targetSdk 35 / tunnels as before
+
 ## Later
 
-- Share draft for Phase 34 / recent releases — see `SHARE.md` (do not post from agents)
+- Share draft for Phase 35 / recent releases — see `SHARE.md` (do not post from agents)
 
 ## Non-goals (for now)
 
