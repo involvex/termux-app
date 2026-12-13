@@ -156,6 +156,15 @@ public final class TerminalRow {
         if (columnToSet  < 0 || columnToSet >= mStyle.length)
             throw new IllegalArgumentException("TerminalRow.setChar(): columnToSet=" + columnToSet + ", codePoint=" + codePoint + ", style=" + style);
 
+        // Same rule as TerminalEmulator UTF-8 decode: unassigned/surrogate → U+FFFD
+        // so they occupy one column and never take the combining (width<=0) path.
+        switch (Character.getType(codePoint)) {
+            case Character.UNASSIGNED:
+            case Character.SURROGATE:
+                codePoint = TerminalEmulator.UNICODE_REPLACEMENT_CHAR;
+                break;
+        }
+
         mStyle[columnToSet] = style;
 
         if (!mHasTerminalBitmap && TextStyle.isTerminalBitmap(style)) {
@@ -215,7 +224,6 @@ public final class TerminalRow {
         if (newIsCombining) {
             // Combining characters are added to the contents of the column instead of overwriting them, so that they
             // modify the existing contents.
-            // FIXME: Unassigned characters also get width=0.
             newCharactersUsedForColumn += oldCharactersUsedForColumn;
         }
 

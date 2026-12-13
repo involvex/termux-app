@@ -355,9 +355,7 @@ https://github.com/involvex/termux-app
   (DECCARA/DECRARA) + `RectangularAreasTest`
 - **FEAT-020c** — DECSET 45 reverse wraparound (default off; needs DECAWM)
   + `DecSetTest` / `CursorAndScreenTest`
-- Parked (not blocking): cursor thread sync (`:3426`); **FEAT-020d**
-  unassigned-character width (`TerminalRow.java:218`) — needs a dedicated
-  Unicode/`WcWidth` pass
+- Parked (not blocking): cursor thread sync (`:3426`)
 
 ### 30. Accessibility + i18n base (done — v0.211.7)
 
@@ -416,7 +414,14 @@ https://github.com/involvex/termux-app
 - Drawer **AI** / Preview stay OpenCode (`td-ai` / `:4000`); Grok is a
   separate on-demand CLI path
 - Docs / offline Help: `docs/grok.md` (replaces `cursor-agent.md`)
-- No open follow-up under Next — park FEAT-020d / targetSdk 35 / tunnels as before
+
+### 36. Unassigned character width (done)
+
+- **FEAT-020d** — `TerminalRow.setChar` maps `Character.UNASSIGNED` /
+  `SURROGATE` to `UNICODE_REPLACEMENT_CHAR` (same as UTF-8 decode) so they
+  occupy one column and never take the combining path; restores ATE #145
+  assertions in `TerminalRowTest` + `WcWidthTest.testUnassignedNotCombining`
+- Parked (not blocking): cursor thread sync (`:3426`); targetSdk 35; tunnels
 
 ## Later
 

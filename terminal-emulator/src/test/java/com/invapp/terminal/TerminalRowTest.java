@@ -364,9 +364,12 @@ public class TerminalRowTest extends TestCase {
 
 	// https://github.com/jackpal/Android-Terminal-Emulator/issues/145
 	public void testCrashATE145() {
-		// 0xC2541 is unassigned, use display width 1 for UNICODE_REPLACEMENT_CHAR.
-		// assertEquals(1, WcWidth.width(0xC2541));
+		// 0xC2541 is unassigned; setChar maps it to UNICODE_REPLACEMENT_CHAR (width 1).
+		assertEquals(Character.UNASSIGNED, Character.getType(0xC2541));
 		assertEquals(2, Character.charCount(0xC2541));
+		// Raw WcWidth reports 1 (not combining); setChar must still substitute U+FFFD.
+		assertEquals(1, WcWidth.width(0xC2541));
+		assertEquals(1, WcWidth.width(TerminalEmulator.UNICODE_REPLACEMENT_CHAR));
 
 		assertEquals(2, WcWidth.width(0x73EE));
 		assertEquals(1, Character.charCount(0x73EE));
@@ -374,34 +377,21 @@ public class TerminalRowTest extends TestCase {
 		assertEquals(0, WcWidth.width(0x009F));
 		assertEquals(1, Character.charCount(0x009F));
 
-		int[] points = new int[]{0xC2541, 'a', '8', 0x73EE, 0x009F, 0x881F, 0x8324, 0xD4C9, 0xFFFD, 'B', 0x009B, 0x61C9, 'Z'};
-		// int[] expected = new int[] { TerminalEmulator.UNICODE_REPLACEMENT_CHAR, 'a', '8', 0x73EE, 0x009F, 0x881F, 0x8324, 0xD4C9, 0xFFFD,
-		// 'B', 0x009B, 0x61C9, 'Z' };
-		int currentColumn = 0;
-		for (int point : points) {
-			row.setChar(currentColumn, point, 0);
-			currentColumn += WcWidth.width(point);
-		}
-		// assertLineStartsWith(points);
-		// assertEquals(Character.highSurrogate(0xC2541), line.mText[0]);
-		// assertEquals(Character.lowSurrogate(0xC2541), line.mText[1]);
-		// assertEquals('a', line.mText[2]);
-		// assertEquals('8', line.mText[3]);
-		// assertEquals(Character.highSurrogate(0x73EE), line.mText[4]);
-		// assertEquals(Character.lowSurrogate(0x73EE), line.mText[5]);
-		//
-		// char[] chars = line.mText;
-		// int charIndex = 0;
-		// for (int i = 0; i < points.length; i++) {
-		// char c = chars[charIndex];
-		// charIndex++;
-		// int thisPoint = (int) c;
-		// if (Character.isHighSurrogate(c)) {
-		// thisPoint = Character.toCodePoint(c, chars[charIndex]);
-		// charIndex++;
-		// }
-		// assertEquals("At index=" + i + ", charIndex=" + charIndex + ", char=" + (char) thisPoint, points[i], thisPoint);
-		// }
+		// Unassigned occupies one column as U+FFFD; following columns stay put.
+		row.setChar(0, 0xC2541, 0);
+		row.setChar(1, 'a', 0);
+		row.setChar(2, '8', 0);
+		row.setChar(3, 0x73EE, 0);
+		assertLineStartsWith(TerminalEmulator.UNICODE_REPLACEMENT_CHAR, 'a', '8', 0x73EE);
+		assertEquals(0, row.findStartOfColumn(0));
+		assertEquals(1, row.findStartOfColumn(1));
+		assertEquals(2, row.findStartOfColumn(2));
+		assertEquals(3, row.findStartOfColumn(3));
+		assertEquals(3, row.findStartOfColumn(4)); // second half of wide 0x73EE
+		assertEquals(TerminalEmulator.UNICODE_REPLACEMENT_CHAR, row.mText[0]);
+		assertEquals('a', row.mText[1]);
+		assertEquals('8', row.mText[2]);
+		assertEquals(0x73EE, row.mText[3]);
 	}
 
 	public void testNormalization() {

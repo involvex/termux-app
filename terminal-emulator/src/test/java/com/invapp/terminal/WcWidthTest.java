@@ -49,6 +49,13 @@ public class WcWidthTest extends TestCase {
 		assertWidthIs(0, 0xFE0F);
 	}
 
+	/** Unassigned must not look combining via width (FEAT-020d / ATE #145). */
+	public void testUnassignedNotCombining() {
+		assertWidthIs(0, 0x0308); // combining diaeresis
+		assertTrue("unassigned U+C2541 must not be width 0", WcWidth.width(0xC2541) != 0);
+		assertWidthIs(1, 0xC2541);
+	}
+
 	public void testWordJoiner() {
 		// https://en.wikipedia.org/wiki/Word_joiner
 		// The word joiner (WJ) is a code point in Unicode used to separate words when using scripts

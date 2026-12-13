@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-13 (v0.211.10 / Phase 35) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-13 (Phase 36 / FEAT-020d) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -46,7 +46,7 @@
 
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
-| FEAT-020 | Emulator | xterm conformance (ECH / DECOM / DECSET 45) — **done Phase 29**; 020d parked | Medium | High |
+| FEAT-020 | Emulator | xterm conformance (ECH / DECOM / DECSET 45 / unassigned→U+FFFD) — **done Phase 29+36** | Medium | High |
 | FEAT-022 | Accessibility/i18n | Phase 30 done (022a/b/c) — no locale packs until translators | Medium | Medium |
 
 ### Low Priority Suggestions
@@ -179,9 +179,10 @@
 - **Shipped:** Restored `commons-io:2.5` pin (2.14 had drifted past the minSdk-21 `Path` cap); Gradle Dependabot with grouped minor/patch, AGP major ignored, `commons-io` >2.5 ignored. `dependency-submission.yml` already present.
 - **Deferred (quarterly):** AGP / compileSdk / NDK bumps that need an all-ABI bootstrap rebuild.
 
-### FEAT-020 — Emulator conformance (Confidence: 70%) — **done Phase 29 (020a/b/c)**
+### FEAT-020 — Emulator conformance (Confidence: 70%) — **done Phase 29 (020a/b/c) + Phase 36 (020d)**
 - **Shipped:** ECH clears attrs; DECCARA/DECRARA honor DECOM; DECSET 45 reverse wrap (default off, needs DECAWM).
-- **Parked:** FEAT-020d unassigned-character width (`TerminalRow.java:218`); cursor thread sync (`:3426`).
+- **Shipped (020d):** `TerminalRow.setChar` maps `UNASSIGNED`/`SURROGATE` → `U+FFFD` before width; ATE #145 + `WcWidthTest.testUnassignedNotCombining`.
+- **Parked:** cursor thread sync (`:3426`).
 - **Files:** `terminal-emulator/.../TerminalEmulator.java`, `TerminalRow.java`, `src/test/...`.
 
 ### FEAT-021 — Deprecated API sweep (Confidence: 90%) — **done Phase 27 (narrowed)**
@@ -217,9 +218,9 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–35 are **shipped** through `v0.211.10`. `ROADMAP.md` `## Next
-> (planned)` has no open item — this file is the detail register for FEAT ids,
-> not the release schedule.
+> Phases 1–36 are **shipped** (through `v0.211.10` + FEAT-020d). `ROADMAP.md`
+> `## Next (planned)` has no open item — this file is the detail register for
+> FEAT ids, not the release schedule.
 
 ### Shipped in `0.211.x`
 
@@ -233,7 +234,7 @@
 ### Phase 29 (shipped in `0.211.6`)
 
 - FEAT-020a/b/c: ECH attr clear, DECOM rect coords, DECSET 45 reverse-wrap.
-- Parked: FEAT-020d unassigned width; cursor thread sync.
+- Parked then: FEAT-020d unassigned width; cursor thread sync.
 
 ### Phase 30 (shipped in `0.211.7`)
 
@@ -264,8 +265,13 @@
 - Grok Build: `grok-setup` (unified agent-host + `/sdcard/.grokdns` patch);
   `cursor-agent-setup` shim; Help/docs `grok.md`; OpenCode Preview path unchanged.
 
+### Phase 36 (FEAT-020d)
+
+- Unassigned/surrogate → U+FFFD in `TerminalRow.setChar`; ATE #145 assertions
+  restored; `WcWidthTest.testUnassignedNotCombining`.
+
 1. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
-   FEAT-020d.
+   cursor thread sync.
 
 ## Appendix — Where to Implement
 
