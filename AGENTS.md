@@ -486,9 +486,10 @@ dismissed `tolerable_risk`, revisit at minSdk 26),
 `jdom2:2.0.6.1`, `httpclient:4.5.14`, `commons-lang3:3.22.0`,
 `bcprov-jdk18on:1.87`, `bcpkix-jdk18on:1.87` (covers AGP's per-module
 `androidLintTool` copies + Robolectric's `bcprov` on the test classpath) and
-`kotlin-gradle-plugin:2.4.21` (stable; lint classpath resolves `2.2.10`
-transitively; Dependabot `#19` dismissed `tolerable_risk` before the stable
-fix shipped). Guava force keeps `-android` modules on `33.8.0-android`
+`kotlin-gradle-plugin:2.5.0` (build-classpath pin; lint classpath resolves
+`2.2.10` transitively; earlier Dependabot `#19` on 2.4.x was dismissed
+`tolerable_risk` before that stable fix shipped). Guava force keeps
+`-android` modules on `33.8.0-android`
 and lint/test on `33.8.0-jre`.
 
 **`terminal-emulator`:** `annotation:1.11.0` only + JNI, `abiFilters` all four.
