@@ -6,6 +6,8 @@
 #   - maintainer scripts (preinst/…) stock shebangs + com.termux → this package id
 #   - *.triggers / *.list / other metadata: strip accidental shebangs, ensure
 #     trailing newlines (dpkg: "too-long line or missing newline in …triggers")
+#   - blank lines in *.list (dpkg: "contains empty filename") — often from a
+#     failed coreutils probe that append-newline'd onto an already-terminated file
 #   - irreparable *.triggers → remove so the next unpack recreates them
 #
 # Compat: invapp-fix-dpkg-scripts is a thin alias to this command.
@@ -27,7 +29,12 @@ TRIGDB="$PREFIX/var/lib/dpkg/triggers"
 FORMAT="$INFO/format"
 mkdir -p "$INFO"
 
-_fmt="$(tr -d '\r' < "$FORMAT" 2>/dev/null || true)"
+# Bash-only CR strip — avoid coreutils (tr) when OpenSSL libs are mid-upgrade.
+_fmt=""
+if [ -f "$FORMAT" ]; then
+    IFS= read -r _fmt < "$FORMAT" 2>/dev/null || _fmt=""
+    _fmt="${_fmt%$'\r'}"
+fi
 if [ ! -f "$FORMAT" ] || [ "$_fmt" != "1" ]; then
     printf '1\n' > "$FORMAT"
     echo "ivx-fix-dpkg-scripts: restored info/format"
@@ -62,32 +69,70 @@ strip_leading_shebang() {
     esac
 }
 
+# Last byte of a non-empty file, or empty on failure. Prefer Android toybox
+# tail so OpenSSL-linked Termux coreutils cannot break the probe.
+_last_byte() {
+    local f="$1"
+    if [ -x /system/bin/tail ]; then
+        /system/bin/tail -c 1 "$f" 2>/dev/null || return 1
+    else
+        tail -c 1 "$f" 2>/dev/null || return 1
+    fi
+}
+
 # Ensure every non-empty file ends with a newline (dpkg fgets requires it).
+# Fail-closed: never append when the last byte cannot be read. Command
+# substitution strips a trailing \\n, so an empty capture means the file
+# already ends with a newline (or the probe failed) — do not append either way.
+# The old tail|od|tr probe failed open when tr could not link and created
+# blank *.list lines (dpkg: "contains empty filename").
 ensure_trailing_newline() {
-    local f="$1" hex
+    local f="$1" last
     [ -s "$f" ] || return 0
-    hex=$(tail -c 1 "$f" 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \n')
-    case "$hex" in
-        *0a*) return 0 ;;
-    esac
+    if ! last="$(_last_byte "$f")"; then
+        return 0
+    fi
+    [ -n "$last" ] || return 0
     printf '\n' >> "$f"
 }
 
+# Drop blank lines from a dpkg *.list (empty path → "contains empty filename").
+# Keep a single trailing newline. Bash-only rewrite.
+strip_empty_list_lines() {
+    local f="$1" tmp line
+    [ -f "$f" ] || return 0
+    tmp="$f.ivx.$$"
+    {
+        while IFS= read -r line || [ -n "$line" ]; do
+            [ -n "$line" ] || continue
+            printf '%s\n' "$line"
+        done < "$f"
+    } > "$tmp" || { rm -f "$tmp"; return 0; }
+    if [ -x /system/bin/mv ]; then
+        /system/bin/mv -f "$tmp" "$f" 2>/dev/null || rm -f "$tmp"
+    else
+        mv -f "$tmp" "$f" 2>/dev/null || rm -f "$tmp"
+    fi
+}
+
 # True when a triggers body looks unreadable to dpkg (still a shebang, or
-# non-empty with zero newline-terminated lines → "too-long line or missing newline").
+# non-empty with no trailing newline → "too-long line or missing newline").
 # Empty files return false here — callers decide whether empty *.triggers should go.
+# Fail closed on probe failure: a dead wc/tr must NOT look like "zero lines".
 triggers_looks_corrupt() {
-    local f="$1" line lines
+    local f="$1" line last
     [ -f "$f" ] || return 1
     [ -s "$f" ] || return 1
-    line="$(head -1 "$f" 2>/dev/null || true)"
+    line=""
+    IFS= read -r line < "$f" || true
     case "$line" in
         '#!'*) return 0 ;;
     esac
-    lines=$(wc -l < "$f" 2>/dev/null | tr -d ' ')
-    if [ "${lines:-0}" = "0" ]; then
-        return 0
+    if ! last="$(_last_byte "$f")"; then
+        return 1
     fi
+    # Non-empty last byte ⇒ file does not end with \\n (command-sub stripped none).
+    [ -n "$last" ] && return 0
     return 1
 }
 
@@ -99,6 +144,11 @@ heal_meta_file() {
     if [ -s "$f" ] && grep -q "$OLD" "$f" 2>/dev/null; then
         sed -i "s|$OLD|$NEW|g" "$f" 2>/dev/null || true
     fi
+    case "$base" in
+        *.list)
+            strip_empty_list_lines "$f"
+            ;;
+    esac
     ensure_trailing_newline "$f"
     case "$base" in
         *.triggers)
@@ -127,7 +177,11 @@ heal_triggers_db() {
         if triggers_looks_corrupt "$f"; then
             # Empty File is OK; corrupt Lock-like names we skip. For named
             # interest files, move aside so dpkg can rebuild.
-            mv -f "$f" "$f.bad.$$" 2>/dev/null || rm -f "$f"
+            if [ -x /system/bin/mv ]; then
+                /system/bin/mv -f "$f" "$f.bad.$$" 2>/dev/null || rm -f "$f"
+            else
+                mv -f "$f" "$f.bad.$$" 2>/dev/null || rm -f "$f"
+            fi
             echo "ivx-fix-dpkg-scripts: quarantined corrupt triggers/$base"
         fi
     done
@@ -168,3 +222,4 @@ heal_triggers_db
 echo "ivx-fix-dpkg-scripts: patched maintainer scripts + healed info/*.triggers|list under tmp.ci and info"
 echo "hint: if pkg upgrade still fails on a named .triggers file, remove it then reinstall:"
 echo "  rm -f \"\$PREFIX/var/lib/dpkg/info/<pkg>.triggers\" && pkg install -f <pkg>"
+echo "hint: dpkg 'contains empty filename' on *.list → blank line; this script strips them."
