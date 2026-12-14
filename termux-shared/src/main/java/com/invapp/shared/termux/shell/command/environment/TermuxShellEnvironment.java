@@ -506,6 +506,11 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
         if (!maint && !genericBody) {
             String stripped = stripAccidentalDpkgShebang(text, prefix);
             boolean lineMeta = isDpkgLineMetaFileName(fileName);
+            boolean isList = fileName.endsWith(".list");
+            // *.list blank lines → dpkg "contains empty filename".
+            if (isList) {
+                stripped = stripEmptyDpkgListLines(stripped);
+            }
             boolean needsNewline = lineMeta
                 && !stripped.isEmpty() && !stripped.endsWith("\n");
             // Irreparable triggers: empty after shebang strip (incl. glued #!).
@@ -558,6 +563,49 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
             return true;
         }
         return text.startsWith("#!");
+    }
+
+    /**
+     * Remove blank lines from a dpkg {@code *.list} body. dpkg treats every
+     * line as a path and aborts with {@code contains empty filename} on an
+     * empty line (often an extra trailing newline from a failed healer probe).
+     * Keeps a single trailing newline when any path remains; empty input stays
+     * empty (do not delete the file — unlike irreparable {@code *.triggers}).
+     */
+    @NonNull
+    public static String stripEmptyDpkgListLines(@NonNull String text) {
+        if (text.isEmpty()) {
+            return text;
+        }
+        String normalized = text.replace("\r\n", "\n").replace('\r', '\n');
+        StringBuilder out = new StringBuilder(normalized.length());
+        int start = 0;
+        int len = normalized.length();
+        boolean wrote = false;
+        while (start <= len) {
+            int nl = normalized.indexOf('\n', start);
+            String line;
+            if (nl < 0) {
+                line = normalized.substring(start);
+                start = len + 1;
+            } else {
+                line = normalized.substring(start, nl);
+                start = nl + 1;
+            }
+            if (line.isEmpty()) {
+                continue;
+            }
+            if (wrote) {
+                out.append('\n');
+            }
+            out.append(line);
+            wrote = true;
+        }
+        if (!wrote) {
+            return "";
+        }
+        out.append('\n');
+        return out.toString();
     }
 
     private static int fixDpkgScriptsInDirectory(@NonNull File dir, @NonNull String prefix) {

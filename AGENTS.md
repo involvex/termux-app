@@ -243,6 +243,15 @@ See `ROADMAP.md`.
   `ivx-fix-dpkg-scripts` strips shebangs, appends newlines, and removes
   irreparable `*.triggers`. If unpack still fails: 
   `rm -f "$PREFIX/var/lib/dpkg/info/<pkg>.triggers" && pkg install -f <pkg>`.
+- `dpkg: … contains empty filename` on `info/<pkg>.list` — blank line in the
+  file list (a failed `tr`-based trailing-newline probe once appended an
+  extra `\n` while OpenSSL libs were mid-upgrade). Reopen the app or run
+  `ivx-fix-dpkg-scripts` (strips empty `*.list` lines). Do not delete the
+  `.list` unless you will `pkg install -f <pkg>` immediately after.
+- `CANNOT LINK … libcrypto.so.3` / `libssl.so.3` after OpenSSL 4 — Termux
+  `openssl` 4.1.1 ships `.so.4`; older `coreutils`/`curl` need the
+  `openssl3` compat package. `dpkg -i openssl3_*.deb` then
+  `apt full-upgrade`; use `/system/bin/*` while Termux coreutils cannot link.
 - `pd run …` / `proot-distro` → `execve("/usr/bin/bash"): No such file or
   directory`, guest `libc.so` missing, or `unknown option '-e'` — stock
   `proot` under the path redirector breaks guest execve. The fork-safe

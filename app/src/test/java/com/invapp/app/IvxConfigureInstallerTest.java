@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -135,6 +136,13 @@ public class IvxConfigureInstallerTest {
         assertTrue(body.contains("ensure_trailing_newline"));
         assertTrue(body.contains("heal_triggers_db")
             || body.contains("triggers_looks_corrupt"));
+        assertTrue("must strip blank *.list lines (dpkg empty filename)",
+            body.contains("strip_empty_list_lines"));
+        int ensureStart = body.indexOf("ensure_trailing_newline()");
+        int ensureEnd = body.indexOf("strip_empty_list_lines()");
+        assertTrue(ensureStart >= 0 && ensureEnd > ensureStart);
+        assertFalse("ensure_trailing_newline must not call tr (OpenSSL mid-upgrade)",
+            body.substring(ensureStart, ensureEnd).contains("tr -d"));
     }
 
     @Test

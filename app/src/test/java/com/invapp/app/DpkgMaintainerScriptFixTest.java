@@ -117,4 +117,31 @@ public class DpkgMaintainerScriptFixTest {
             body, PREFIX, "desktop-file-utils.triggers");
         assertEquals("interest /usr/share/applications\n", out);
     }
+
+    @Test
+    public void list_stripsBlankLinesFromDoubleTrailingNewline() {
+        String damaged = "/data/data/com.termux/files/usr/bin/attr\n\n";
+        String out = TermuxShellEnvironment.patchDpkgMaintainerScriptText(
+            damaged, PREFIX, "attr-glibc.list");
+        assertEquals("/data/data/com.involvex.termux_app/files/usr/bin/attr\n", out);
+        assertFalse(out.contains("\n\n"));
+    }
+
+    @Test
+    public void list_addsSingleTrailingNewlineWithoutBlank() {
+        String body = "/usr/bin/attr";
+        String out = TermuxShellEnvironment.patchDpkgMaintainerScriptText(
+            body, PREFIX, "attr-glibc.list");
+        assertEquals("/usr/bin/attr\n", out);
+        assertFalse(out.contains("\n\n"));
+    }
+
+    @Test
+    public void stripEmptyDpkgListLines_removesInteriorBlanks() {
+        String in = "/a\n\n/b\n\n";
+        assertEquals("/a\n/b\n",
+            TermuxShellEnvironment.stripEmptyDpkgListLines(in));
+        assertEquals("", TermuxShellEnvironment.stripEmptyDpkgListLines("\n\n"));
+        assertEquals("/a\n", TermuxShellEnvironment.stripEmptyDpkgListLines("/a"));
+    }
 }
