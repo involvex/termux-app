@@ -88,6 +88,8 @@ public class ResourceScriptsInstallerTest {
         assertNotNull(body);
         assertTrue(body.contains("opencode-setup"));
         assertTrue(body.contains("opencode-fix-net"));
+        assertTrue(body.contains("opencode-native"));
+        assertTrue(body.contains("opencode-cli"));
         assertTrue(body.contains("td-ai"));
         assertTrue(body.contains("4000"));
         assertTrue(body.contains("grok-setup"));

@@ -1,6 +1,6 @@
 #!@BASH@
 # InVxTermux — td-ai [port]
-# Thin alias → opencode-server (OpenCode V2 background service, default :4000).
+# Thin alias → opencode-server (bundled OpenCode server, default :4000).
 . "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 
 if ! command -v opencode-server >/dev/null 2>&1; then

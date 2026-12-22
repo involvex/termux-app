@@ -379,6 +379,10 @@ public final class AiSessionHelper {
         String[] candidates = {
             bin + "/opencode",
             home + "/.bun/bin/opencode",
+            bin + "/opencode-native",
+            home + "/.bun/bin/opencode-native",
+            bin + "/opencode-cli",
+            home + "/.bun/bin/opencode-cli",
             bin + "/opencode-ai",
             home + "/.bun/bin/opencode-ai"
         };
@@ -396,13 +400,19 @@ public final class AiSessionHelper {
                     if (kid == null) {
                         continue;
                     }
-                    if ("opencode".equals(kid.getName()) && isUsableOpenCodeBinary(kid)) {
+                    if (("opencode".equals(kid.getName())
+                        || "opencode-native".equals(kid.getName()))
+                        && isUsableOpenCodeBinary(kid)) {
                         return kid.getAbsolutePath();
                     }
                     if (kid.isDirectory()) {
                         File nested = new File(kid, "opencode");
                         if (isUsableOpenCodeBinary(nested)) {
                             return nested.getAbsolutePath();
+                        }
+                        File nestedNative = new File(kid, "opencode-native");
+                        if (isUsableOpenCodeBinary(nestedNative)) {
+                            return nestedNative.getAbsolutePath();
                         }
                     }
                 }
@@ -519,6 +529,10 @@ public final class AiSessionHelper {
             // Shell/ld-linux wrappers from opencode-setup are fine.
             if (text.startsWith("#!") && (text.contains("ld-linux")
                 || text.contains("libexec/opencode")
+                || text.contains("opencode-native")
+                || text.contains("opencode-cli")
+                || text.contains("opencode-glibc-exec")
+                || text.contains("invapp-opencode")
                 || text.contains("exec "))) {
                 return false;
             }

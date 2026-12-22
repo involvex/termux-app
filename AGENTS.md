@@ -57,7 +57,7 @@ See `ROADMAP.md`.
 | node shim | `$PREFIX/bin/node` → bun if `nodejs` package not installed |
 | Default cwd | `~/repos` (exec-capable). `~/storage/shared` is browse/sync only (**noexec**) |
 | Preview | Drawer **Preview** → Scan + chips (loopback by default); any `http`/`https` URL in the bar/WebView; **Copy LAN** / **QR LAN** / long-press chip → `http://<wifi-ip>:<port>` when bound on `0.0.0.0` |
-| AI helper | `opencode-setup` / `td-ai` → `opencode-server` → OpenCode V2 on `:4000` (binds **`127.0.0.1`** by default; LAN via `OPENCODE_HOST=0.0.0.0` or AI Doctor). Skips `service start` by default (opt-in `OPENCODE_USE_SERVICE=1`); **foreground `opencode serve`**. Wrapper `$PREFIX/bin/opencode` for TUI attaches with `--server http://127.0.0.1:4000` when healthy, else `--standalone` (avoids broken `service.ensure` / `serve` shared-lib under glibc). Preview uses `127.0.0.1`. Removes legacy `opencode-v2*` shims. Setup downloads official V2 `opencode-linux-*.tar.gz` from `opencode.ai/files/bin` (live lookup, fallback `2.0.6`), then `glibc` + ld-linux wrapper with **`LD_PRELOAD=` empty** and DNS shim via **`ld-linux --preload $PREFIX/lib/libinvapp-opencode-shim.so`**. Drawer **AI** probes missing/installed/ready (`GET /api/info` + Basic auth); **Stop AI** / `opencode-server stop`. On-demand into `$PREFIX`, not baked into APK |
+| AI helper | `opencode-setup` / `td-ai` → `opencode-server` → bundled OpenCode server on `:4000` (binds **`127.0.0.1`** by default; LAN via `OPENCODE_HOST=0.0.0.0` or AI Doctor). Skips `service start` by default (opt-in `OPENCODE_USE_SERVICE=1`); **foreground `opencode-cli serve`**. `$PREFIX/bin/opencode` dispatches CLI verbs to `opencode-cli`; otherwise the Rust TUI (`opencode-native`) attaches with `--server http://127.0.0.1:4000` when healthy, else `--standalone`. Preview uses `127.0.0.1`. Removes legacy `opencode-v2*` shims. Setup downloads official `opencode-native-<ver>-{aarch64,x86_64}-unknown-linux-gnu.tar.gz` from `anomalyco/opencode` `cli-rs-v*` (live lookup, fallback `0.1.0-preview.8`), verifies `SHA256SUMS`, keeps server + TUI together under `$PREFIX/libexec/opencode`, then `glibc` + ld-linux wrappers with **`LD_PRELOAD=` empty**, `OPENCODE_TS_BIN=$PREFIX/bin/opencode-cli`, and DNS shim via **`ld-linux --preload $PREFIX/lib/libinvapp-opencode-shim.so`**. Do **not** run `opencode-native update`. Drawer **AI** probes missing/installed/ready (`GET /api/info` + Basic auth); **Stop AI** / `opencode-server stop`. On-demand into `$PREFIX`, not baked into APK |
 | Kilo CLI | `td-kilo-setup` → official `kilo-linux-{arm64,x64}*.tar.gz` from `Kilo-Org/kilocode` releases (**v7.x** `@kilocode/cli`; never v1.x stubs). Wrapper `$PREFIX/bin/kilo` uses same empty `LD_PRELOAD=` + `ld-linux --preload` DNS shim as OpenCode. Fallback pin `v7.8.32`; stamped v0/v1 forces reinstall. Setup also rewrites `$PREFIX/bin/kilo`/`kilocode` and replaces any raw glibc ELF at `~/.kilo/bin/kilo` (upstream PATH prepend) with a redirect — otherwise bash hits that ELF and fails with `cannot execute: required file not found` |
 | Grok Build | `grok-setup` → official unified `agent-host-*-linux-*` (static musl; **never** rely on `curl\|bash` alone). Byte-patches `/etc/resolv.conf` → `/sdcard/.grokdns` (needs `termux-setup-storage`). Launchers `$PREFIX/bin/{grok,agent,agent-host,gork}` re-patch before exec. Auth: `grok login` or `XAI_API_KEY`. Pin `GROK_VERSION=…`; after `grok update` run `grok-setup --wrap-only`. `cursor-agent-setup` is a deprecated shim. Stack refresh: `td-upgrade` (pkg + opencode + grok rewrap + Bun stamp; no `bun upgrade`) |
 | Dev server | `td-dev [script]` → `bun run` with Preview/LAN hints |
@@ -111,18 +111,20 @@ See `ROADMAP.md`.
   missing. Do not install a competing wrapper at `$PREFIX/bin/hermes`.
   Heal after upgrades: `ivx-fix hermes`.
 - `opencode-setup` / glibc `Permission denied` / `version LIBC not found` /
-  postinstall / SIGSYS on setup — OpenCode V2 is a linux-glibc binary. Setup
-  **downloads the official V2 tarball from `opencode.ai/files/bin`**
-  (live version lookup, fallback `2.0.6`; never `bun install -g opencode-ai`,
-  never pipe `curl … opencode.ai/v2/install | bash` directly — it lacks the
-  glibc wrapper). It installs `glibc` and runs under
+  postinstall / SIGSYS on setup — official `opencode-native` is a linux-glibc
+  pair (server `opencode` + Rust TUI). Setup **downloads the official
+  `cli-rs-v*` linux-gnu tarball** (live lookup, fallback `0.1.0-preview.8`;
+  never `bun install -g opencode-ai`, never `opencode-native update`, never
+  unpack into `~/.opencode/native`). Phones need the **aarch64** asset; the
+  x86_64 tarball is for x86_64 only. It installs `glibc` and runs under
   `ld-linux` with **`LD_PRELOAD=`** (empty). Do not `unset LD_PRELOAD` (the
   path redirector reinjects when the key is absent). Do **not** put the DNS
   shim in `LD_PRELOAD` either — termux-exec will append
   `libinvapp-redirector.so` and you get `version \`LIBC' not found`; use
   `ld-linux --preload …/libinvapp-opencode-shim.so` instead. Never
   `PATH=$PREFIX/glibc/bin:$PATH` (breaks the shell). Never use stock `grun`
-  alone on this package id without path fixups.
+  alone on this package id without path fixups. `OPENCODE_TS_BIN` must stay
+  `$PREFIX/bin/opencode-cli` so the TUI does not exec the raw sibling ELF.
 - Grok Build `couldn't reach a Grok update source` / DNS `Try again` — static
   musl hardcodes `/etc/resolv.conf` (Termux has no usable one; `LD_PRELOAD`
   cannot help). Use `grok-setup` (never rely on
@@ -148,10 +150,10 @@ See `ROADMAP.md`.
   `OPENCODE_HOST=0.0.0.0 td-ai`. Firewall/VPN may block LAN clients;
   Preview defaults to loopback and can open any http(s) URL.
 - `serve: error while loading shared libraries: serve` /
-  `service.ensure` exit 127 — OpenCode V2 `service start` looks for a
+  `service.ensure` exit 127 — OpenCode `service start` looks for a
   native `serve` helper that does not exist under glibc/ld-linux on this
   fork. `opencode-server` / `td-ai` skip `service start` by default and
-  run foreground `opencode serve` (opt in: `OPENCODE_USE_SERVICE=1`).
+  run foreground `opencode-cli serve` (opt in: `OPENCODE_USE_SERVICE=1`).
 - `CANNOT LINK EXECUTABLE "tar": library "libandroid-glob.so"` /
   `libacl.so` / `td-resource-linux: extract failed (no bin/sh)` — host
   `tar` under `proot --link2symlink` inherits the wrapper’s narrow
@@ -162,8 +164,9 @@ See `ROADMAP.md`.
   (hardlink Permission denied on Android is expected / non-fatal if
   `bin/sh` exists).
 - Bare `opencode` TUI → `service.ensure` / `serve: … shared libraries` —
-  re-run `opencode-setup` so the wrapper attaches to `td-ai` on `:4000`
-  (`--server`) or uses `--standalone`. Do not rely on `opencode service start`.
+  re-run `opencode-setup` so `opencode` / `opencode-native` attach to `td-ai`
+  on `:4000` (`--server`) or use `--standalone`. Do not rely on
+  `opencode service start` or `opencode-native update`.
 - Banner missing / duplicated / in the wrong place — the hook is
   `$PREFIX/etc/profile.d/invapp-banner.sh`, the renderer
   `$PREFIX/lib/invapp/banner.sh`, and the art is **pre-rendered** (no figlet,
@@ -395,7 +398,7 @@ ivx-doctor           # read-only health report (--strict, --network)
 ivx-cleanup          # interactive remove: pkg / cargo / bun -g / npm -g / pip / uv
 ivx-disk-analyze     # df/du: prefix, home, guests, large files
 ivx-fix-dpkg-scripts # heal dpkg info/format + maintainer shebangs
-td-ai                # OpenCode service on 127.0.0.1:4000 → Preview; LAN: OPENCODE_HOST=0.0.0.0
+td-ai                # OpenCode server on 127.0.0.1:4000 → Preview; TUI: opencode; LAN: OPENCODE_HOST=0.0.0.0
 # Linux guests (optional, device-only):
 # td-proot-linux                # Ubuntu shell (td-resource-linux)
 # td-proot-linux --gui          # TigerVNC + XFCE/openbox → AVNC on :5902

@@ -37,8 +37,8 @@ https://github.com/involvex/termux-app
 
 ### 3. AI tools (done — bootstrap)
 
-- `opencode-setup` — download official `opencode-linux-*.tar.gz` + glibc wrapper
-- `td-ai [port]` — install if needed, start OpenCode (now `opencode-server` / service, default **4000**)
+- `opencode-setup` — download official `opencode-native` linux-gnu tarball (Rust TUI + bundled server) + glibc wrappers
+- `td-ai [port]` — install if needed, start OpenCode (now `opencode-server` / `opencode-cli serve`, default **4000**)
 - Not baked into the APK; installs into the Termux prefix on demand
 
 ### 4. Workflow UX (done)
@@ -96,10 +96,11 @@ https://github.com/involvex/termux-app
 
 ### 11. OpenCode postinstall + customizable quick bar (done)
 
-- `opencode-setup` downloads official V2 `opencode-linux-*.tar.gz` from
-  `opencode.ai/files/bin` (live version lookup, fallback `2.0.6`; avoids bun
-  SIGSYS + postinstall stub), then `glibc` +
-  ld-linux wrapper (`LD_PRELOAD=` so the path redirector does not reinject)
+- `opencode-setup` downloads official `opencode-native` linux-gnu tarball from
+  `anomalyco/opencode` `cli-rs-v*` (live version lookup, fallback `0.1.0-preview.8`;
+  keeps server + TUI together), then `glibc` +
+  ld-linux wrappers (`LD_PRELOAD=` so the path redirector does not reinject;
+  `OPENCODE_TS_BIN` points at `opencode-cli`)
 - Drawer quick bar: fewer/taller defaults; **⋯** overflow; **Customize bar…**
   picks which actions appear; long-press **AI** stops OpenCode
 

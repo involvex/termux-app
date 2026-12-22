@@ -207,9 +207,9 @@
     <string name="summary_ai_doctor_stop_on_background">Off by default. Only stops OpenCode this app started; skipped while td-agent-worker runs</string>
     <string name="msg_ai_doctor_stop_on_background_saved">Stop-on-background preference saved</string>
     <string name="title_ai_doctor_version" translatable="false">OPENCODE_VERSION pin</string>
-    <string name="summary_ai_doctor_version">Empty = live V2 lookup on Repair</string>
+    <string name="summary_ai_doctor_version">Empty = live opencode-native lookup on Repair</string>
     <string name="summary_ai_doctor_version_pinned">Pinned: %1$s</string>
-    <string name="hint_ai_doctor_version" translatable="false">e.g. 2.0.6</string>
+    <string name="hint_ai_doctor_version" translatable="false">e.g. 0.1.0-preview.8</string>
     <string name="action_ai_doctor_clear_version">Clear</string>
     <string name="title_ai_doctor_hint">Notes</string>
     <string name="summary_ai_doctor_hint">Repair/Start inject into the terminal session. New session after setup. Docs: AI helper.</string>

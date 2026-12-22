@@ -314,14 +314,13 @@ public final class TermuxBunInstaller {
         writeExec(new File(binDir, "bun-upgrade"),
                 assetWithBashShebang(context, "invapp/bin/bun-upgrade", bash));
 
-        // OpenCode V2 bootstrap (optional AI CLI → Preview).
+        // OpenCode native TUI bootstrap (optional AI CLI → Preview).
         // Do NOT bun-install opencode-ai: bare libexec/bun hits SIGSYS (seccomp),
         // and bun's global bin is a JS stub that demands postinstall. Fetch the
-        // official V2 linux-glibc tarball from opencode.ai/files/bin, then wrap
-        // with ld-linux. Version resolves live via
-        // https://opencode.ai/update/api/latest/cli/npm (fallback 2.0.6);
-        // OPENCODE_VERSION / --version pins, 1.x pins still use the old GitHub
-        // anomalyco/opencode releases for rollback. See https://opencode.ai/v2/docs/.
+        // official opencode-native linux-gnu tarball (server + Rust TUI) from
+        // anomalyco/opencode cli-rs releases, then wrap with ld-linux.
+        // Version resolves live via GitHub cli-rs-v* tags (fallback 0.1.0-preview.8);
+        // OPENCODE_VERSION / --version pin the native client, not OpenCode 2.x.
         // glibc lives in glibc-repo (not tur-repo); trusted=yes for apt-key flakes.
         writeExec(new File(binDir, "opencode-setup"),
                 assetWithBashShebang(context, "invapp/bin/opencode-setup", bash));
@@ -344,7 +343,7 @@ public final class TermuxBunInstaller {
 
         // ivx-fix-dpkg-scripts (+ invapp- alias) seeded by IvxConfigureInstaller.
 
-        // OpenCode V2 background service helper (default 0.0.0.0:4000).
+        // Bundled OpenCode server helper (default 127.0.0.1:4000).
         // Replaces legacy opencode-v2-server; td-ai is a thin alias.
         // See assets/invapp/bin/opencode-server + docs/ai.md.
         writeExec(new File(binDir, "opencode-server"),
@@ -821,7 +820,8 @@ public final class TermuxBunInstaller {
             "td-jdk-setup", "invapp-openjdk-recover", "invapp-openjdk-repack-install",
             "jdk-doctor",
             "td-screen-ocr", "termux-screenshot", "termux-api-start", "termux-api-stop",
-            "opencode-setup", "opencode-fix-net", "opencode", "bun-doctor",
+            "opencode-setup", "opencode-fix-net", "opencode", "opencode-cli",
+            "opencode-native", "bun-doctor",
             "bun-version", "bun-upgrade",
             "td-resource", "td-resource-linux", "td-resource-python",
             "td-resource-qemu", "td-resource-bun", "td-resource-ai",

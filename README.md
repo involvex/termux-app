@@ -23,7 +23,7 @@ Package id: `com.involvex.termux_app` · Latest: **v0.211.10** · Docs:
 - **Bun 1.4.5 (Android)** — embedded; `$PREFIX/libexec/bun` + `$PREFIX/bin/bun` shim (seccomp + `--os=android`)
 - **Default cwd** — `~/repos` (executable). Prefer over `~/storage/shared` (**noexec**)
 - **Localhost Preview** — drawer → **Preview** (port scan / chips / Copy LAN)
-- **OpenCode helper** — `opencode-setup` then `td-ai` / `opencode-server` (service on `:4000`) → Preview
+- **OpenCode helper** — `opencode-setup` (native TUI + bundled server) then `td-ai` / `opencode-server` on `:4000` → Preview
 - **Grok Build** — `grok-setup` then `grok login` / `grok` (DNS patch for Termux musl)
 - **Dev tools** — `td-pg` (PostgreSQL), `td-kilo-setup` / `kilo`, `td-cline-setup` / `cline` (on-demand). See [docs/dev-tools.md](docs/dev-tools.md)
 - **Workflow helpers** — `td-scaffold`, `td-dev`, `td-clone`, `td-upgrade`, customizable drawer quick bar
@@ -98,7 +98,7 @@ td-dev                    # then drawer → Preview → Scan
 ```
 
 ```bash
-td-ai                     # OpenCode service on :4000 → Preview
+td-ai                     # OpenCode server on :4000 → Preview; TUI: opencode
 grok-setup                # Grok Build (static musl + DNS patch)
 grok login && grok        # or: export XAI_API_KEY=…
 td-upgrade                # pkg + opencode + agent + bun stamp
