@@ -32,7 +32,9 @@ while [ "$#" -gt 0 ]; do
     -h|--help)
       echo "usage: opencode-setup [--version X] [--binary PATH]"
       echo "  env: OPENCODE_VERSION=X (or VERSION=X); default: live cli-rs lookup"
-      echo "  PATH may be a native tarball, an unpacked dir, or opencode-native"
+      echo "  PATH may be a native tarball, an unpacked dir with both binaries,"
+      echo "  or a single opencode/opencode-native binary (the missing half is"
+      echo "  fetched from the matching cli-rs-v release, checksum-verified)"
       exit 0
       ;;
     -v|--version) OC_ARG_VER="${2:-}"; shift 2 ;;
@@ -137,6 +139,45 @@ install_pair_from_dir() {
   OC_NATIVE="$OC_DIR/opencode-native"
 }
 
+install_single_pair() {
+  local src="$1" role tmp pair srv nat
+  if [ ! -f "$src" ]; then
+    echo "opencode-setup: --binary not a file: $src" >&2
+    return 1
+  fi
+  case "$(basename "$src")" in
+    opencode-native) role=tui ;;
+    *) role=server ;;
+  esac
+  # Seed the single file into the checksum-verified release pair so the
+  # missing half comes from the release instead of a partial install.
+  tmp="$TMPDIR/opencode-native-local.$$"
+  rm -rf "$tmp"
+  mkdir -p "$tmp"
+  download "$OC_URL" "$tmp/$OC_ASSET" || { rm -rf "$tmp"; return 1; }
+  download "${OC_BASE}/SHA256SUMS" "$tmp/SHA256SUMS" || { rm -rf "$tmp"; return 1; }
+  verify_sha256 "$tmp/$OC_ASSET" "$tmp/SHA256SUMS" "$OC_ASSET" || { rm -rf "$tmp"; return 1; }
+  tar -xzf "$tmp/$OC_ASSET" -C "$tmp" || { rm -rf "$tmp"; return 1; }
+  srv=$(find "$tmp" -type f -name opencode 2>/dev/null | head -1)
+  nat=$(find "$tmp" -type f -name opencode-native 2>/dev/null | head -1)
+  if [ -z "$srv" ] || [ -z "$nat" ]; then
+    echo "opencode-setup: tarball had no opencode/opencode-native pair" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  pair="$tmp/pair"
+  mkdir -p "$pair"
+  cp -f "$srv" "$pair/opencode"
+  cp -f "$nat" "$pair/opencode-native"
+  if [ "$role" = server ]; then
+    cp -f "$src" "$pair/opencode"
+  else
+    cp -f "$src" "$pair/opencode-native"
+  fi
+  install_pair_from_dir "$pair" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$tmp"
+}
+
 install_from_local() {
   local src="$1"
   local tmp extract
@@ -163,7 +204,7 @@ install_from_local() {
       ;;
   esac
   echo "opencode-setup: installing from local binary $src…"
-  install_pair_from_dir "$(dirname "$src")"
+  install_single_pair "$src"
 }
 
 if [ -z "$OC_VER" ] && [ -z "$OC_BIN_SRC" ]; then
@@ -387,12 +428,12 @@ case "\${1:-}" in
     echo "opencode-native: do not self-update — re-run opencode-setup so glibc wrappers stay in place" >&2
     exit 1
     ;;
-  serve|service|auth|uninstall|mcp|github|pr|agent|import|export|models|stats|web)
+  serve|service|auth|uninstall|mcp|github|pr|agent|import|export|models|stats|web|plugin|debug|session|run|acp|attach|completion)
     _oc_pass_through=1 ;;
 esac
 for _a in "\$@"; do
   case "\$_a" in
-    --server|--standalone|--help|-h|help|--version|-v) _oc_pass_through=1; break ;;
+    --server|--standalone|--help|-h|help|--version|-v|version) _oc_pass_through=1; break ;;
   esac
 done
 if [ "\$_oc_pass_through" = 0 ]; then

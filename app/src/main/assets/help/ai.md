@@ -43,7 +43,9 @@ Optional pin: `OPENCODE_VERSION=0.1.0-preview.8 opencode-setup` (or AI Doctor â†
 fallback `0.1.0-preview.8`). The pin is the **native client** version, not
 OpenCode 2.x. A leftover `2.0.6` pin is rejected.
 Flags: `opencode-setup --version 0.1.0-preview.8`,
-`opencode-setup --binary /path/to/unpacked-or-tarball`.
+`opencode-setup --binary /path/to/unpacked-or-tarball|single-opencode-binary`.
+A single binary is seeded into the matching `cli-rs-v` release pair,
+so the missing half is still installed (checksum-verified).
 Phones use `aarch64-unknown-linux-gnu`; x86_64 emulators use
 `x86_64-unknown-linux-gnu`.
 
