@@ -1,8 +1,9 @@
 #!@BASH@
 # InVxTermux — opencode-server [port|stop|status]
 #
-# Start/stop the OpenCode V2 *background service* (preferred), with defaults
-# hostname 127.0.0.1 and port 4000. Opt in to LAN with OPENCODE_HOST=0.0.0.0
+# Start/stop the bundled OpenCode server (from the official opencode-native
+# linux-gnu tarball), with defaults hostname 127.0.0.1 and port 4000.
+# Opt in to LAN with OPENCODE_HOST=0.0.0.0
 # (Settings → AI Doctor → uncheck loopback, or drawer AI injects that env).
 # Replaces legacy opencode-v2-server shims that pointed at ~/.opencode/bin
 # (broken under this package id).
@@ -69,24 +70,41 @@ ensure_password() {
     printf '%s' "$pw"
 }
 
+oc_cli() {
+    if command -v opencode-cli >/dev/null 2>&1; then
+        opencode-cli "$@"
+        return $?
+    fi
+    opencode "$@"
+}
+
+native_layout_ready() {
+    [ -x "$PREFIX/bin/opencode-cli" ] \
+        && [ -x "$PREFIX/libexec/opencode/opencode" ] \
+        && [ -x "$PREFIX/libexec/opencode/opencode-native" ]
+}
+
 ensure_opencode() {
-    if [ ! -x "$PREFIX/bin/opencode" ] && [ -x "$HOME/.bun/bin/opencode" ]; then
-        cp -f "$HOME/.bun/bin/opencode" "$PREFIX/bin/opencode" 2>/dev/null || true
-        chmod 700 "$PREFIX/bin/opencode" 2>/dev/null || true
-    fi
-    if [ ! -x "$HOME/.bun/bin/opencode" ] && [ -x "$PREFIX/bin/opencode" ]; then
-        mkdir -p "$HOME/.bun/bin"
-        cp -f "$PREFIX/bin/opencode" "$HOME/.bun/bin/opencode" 2>/dev/null || true
-        chmod 700 "$HOME/.bun/bin/opencode" 2>/dev/null || true
-    fi
-    if ! command -v opencode >/dev/null 2>&1; then
+    local w
+    for w in opencode opencode-cli opencode-native; do
+        if [ ! -x "$PREFIX/bin/$w" ] && [ -x "$HOME/.bun/bin/$w" ]; then
+            cp -f "$HOME/.bun/bin/$w" "$PREFIX/bin/$w" 2>/dev/null || true
+            chmod 700 "$PREFIX/bin/$w" 2>/dev/null || true
+        fi
+        if [ ! -x "$HOME/.bun/bin/$w" ] && [ -x "$PREFIX/bin/$w" ]; then
+            mkdir -p "$HOME/.bun/bin"
+            cp -f "$PREFIX/bin/$w" "$HOME/.bun/bin/$w" 2>/dev/null || true
+            chmod 700 "$HOME/.bun/bin/$w" 2>/dev/null || true
+        fi
+    done
+    if ! native_layout_ready; then
         if [ -x "$PREFIX/bin/opencode-setup" ]; then
-            echo "opencode not found — running opencode-setup…"
+            echo "opencode native layout missing — running opencode-setup…"
             opencode-setup || return $?
             hash -r 2>/dev/null || true
         fi
     fi
-    if ! command -v opencode >/dev/null 2>&1; then
+    if ! command -v opencode-cli >/dev/null 2>&1 && ! command -v opencode >/dev/null 2>&1; then
         echo "opencode-server: opencode still missing (aarch64/x64 only)" >&2
         return 127
     fi
@@ -120,7 +138,11 @@ wait_healthy() {
 do_stop() {
     remove_legacy_v2_shims
     local stopped=0
-    if command -v opencode >/dev/null 2>&1 && opencode service --help >/dev/null 2>&1; then
+    if command -v opencode-cli >/dev/null 2>&1 && oc_cli service --help >/dev/null 2>&1; then
+        if oc_cli service stop 2>/dev/null; then
+            stopped=1
+        fi
+    elif command -v opencode >/dev/null 2>&1 && opencode service --help >/dev/null 2>&1; then
         if opencode service stop 2>/dev/null; then
             stopped=1
         fi
@@ -142,7 +164,9 @@ do_status() {
     local pw auth=""
     pw=$(resolve_password)
     [ -n "$pw" ] && auth="-u opencode:$pw"
-    if command -v opencode >/dev/null 2>&1 && opencode service status >/dev/null 2>&1; then
+    if command -v opencode-cli >/dev/null 2>&1 && oc_cli service status >/dev/null 2>&1; then
+        oc_cli service status || true
+    elif command -v opencode >/dev/null 2>&1 && opencode service status >/dev/null 2>&1; then
         opencode service status || true
     fi
     if api_healthy "$port" "$auth"; then
@@ -202,15 +226,15 @@ do_start() {
     #   shared object file
     # (exit 127 / service.ensure). Foreground `opencode serve` is the reliable
     # path. Opt in: OPENCODE_USE_SERVICE=1.
-    if [ "${OPENCODE_USE_SERVICE:-0}" = "1" ] && opencode service --help >/dev/null 2>&1; then
-        opencode service set hostname "$host" 2>/dev/null || true
-        opencode service set port "$port" 2>/dev/null || true
+    if [ "${OPENCODE_USE_SERVICE:-0}" = "1" ] && oc_cli service --help >/dev/null 2>&1; then
+        oc_cli service set hostname "$host" 2>/dev/null || true
+        oc_cli service set port "$port" 2>/dev/null || true
         if [ -n "$pw" ]; then
-            opencode service set password "$pw" 2>/dev/null \
+            oc_cli service set password "$pw" 2>/dev/null \
                 || export OPENCODE_SERVER_PASSWORD="$pw"
         fi
         set +e
-        opencode service start
+        oc_cli service start
         svc_rc=$?
         set -e
         if [ "$svc_rc" -eq 0 ]; then
@@ -224,15 +248,24 @@ do_start() {
         fi
         echo "opencode-server: service start failed (rc=$svc_rc) — using foreground serve" >&2
     fi
-    if opencode serve --help >/dev/null 2>&1; then
-        echo "opencode-server: foreground opencode serve on $host:$port"
+    if oc_cli serve --help >/dev/null 2>&1; then
+        echo "opencode-server: foreground serve on $host:$port"
+        if command -v opencode-cli >/dev/null 2>&1; then
+            exec opencode-cli serve --port "$port" --hostname "$host" --print-logs
+        fi
         exec opencode serve --port "$port" --hostname "$host" --print-logs
     fi
-    if opencode web --help >/dev/null 2>&1; then
+    if oc_cli web --help >/dev/null 2>&1; then
         echo "opencode-server: 'serve' missing — V1 web fallback" >&2
+        if command -v opencode-cli >/dev/null 2>&1; then
+            exec opencode-cli web --port "$port" --hostname "$host" --print-logs
+        fi
         exec opencode web --port "$port" --hostname "$host" --print-logs
     fi
-    echo "opencode-server: no service/serve/web — try: opencode --help" >&2
+    echo "opencode-server: no service/serve/web — try: opencode-cli --help" >&2
+    if command -v opencode-cli >/dev/null 2>&1; then
+        exec opencode-cli --help
+    fi
     exec opencode --help
 }
 
@@ -245,7 +278,7 @@ usage: opencode-server [port]
        opencode-server stop
        opencode-server status
 
-Starts the OpenCode V2 background service (opencode service start).
+Starts the bundled OpenCode server (opencode-cli serve).
 Defaults: hostname 127.0.0.1, port 4000.
 LAN: OPENCODE_HOST=0.0.0.0 opencode-server
 EOF

@@ -16,7 +16,7 @@ if [ -f "$PREFIX/etc/tls/cert.pem" ]; then
 fi
 rm -rf "$HOME/.cache/opencode" 2>/dev/null || true
 echo "opencode-fix-net: rebuilding shim via opencode-setup (keeps binary if present)…"
-if [ ! -x "$PREFIX/bin/opencode" ]; then
+if [ ! -x "$PREFIX/bin/opencode" ] && [ ! -x "$PREFIX/bin/opencode-cli" ]; then
   echo "opencode missing — run opencode-setup first" >&2
   exit 1
 fi

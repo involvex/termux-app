@@ -416,9 +416,11 @@ public final class ResourceScriptsInstaller {
         return header(ID_AI)
             + "echo \"== opencode ==\"\n"
             + "OC_BIN=$(find \"$PREFIX/libexec/opencode\" -type f -name opencode 2>/dev/null | head -1)\n"
-            + "echo \"binary:  ${OC_BIN:-missing (run opencode-setup)}\"\n"
-            + "echo \"wrapper: $PREFIX/bin/opencode\"\n"
-            + "ls -la \"$PREFIX/bin/opencode\" 2>&1 || true\n"
+            + "OC_NATIVE=$(find \"$PREFIX/libexec/opencode\" -type f -name opencode-native 2>/dev/null | head -1)\n"
+            + "echo \"server:  ${OC_BIN:-missing (run opencode-setup)}\"\n"
+            + "echo \"native:  ${OC_NATIVE:-missing (run opencode-setup)}\"\n"
+            + "echo \"wrapper: $PREFIX/bin/opencode  (TUI)  $PREFIX/bin/opencode-cli  (server)\"\n"
+            + "ls -la \"$PREFIX/bin/opencode\" \"$PREFIX/bin/opencode-cli\" \"$PREFIX/bin/opencode-native\" 2>&1 || true\n"
             + "ARCH_LD=\"ld-linux-aarch64.so.1\"\n"
             + "case \"$(uname -m)\" in x86_64|amd64) ARCH_LD=\"ld-linux-x86-64.so.2\" ;; esac\n"
             + "echo \"ld:      $PREFIX/glibc/lib/$ARCH_LD\"\n"
@@ -434,9 +436,11 @@ public final class ResourceScriptsInstaller {
             + "echo \"\"\n"
             + "echo \"Fixes: opencode-fix-net   # DNS/CA + shim rebuild\"\n"
             + "echo \"Serve: td-ai / opencode-server   # foreground serve :4000; Preview → http://127.0.0.1:4000/\"\n"
-            + "echo \"TUI:   opencode   # wrapper attaches to :4000 or uses --standalone (no service.ensure)\"\n"
+            + "echo \"TUI:   opencode / opencode-native   # attach to :4000 or --standalone\"\n"
+            + "echo \"CLI:   opencode-cli   # serve / auth / --version\"\n"
             + "echo \"Grok:  grok-setup && grok login && grok   # after update: grok-setup --wrap-only\"\n"
-            + "echo \"Chat API fail ('typo in the url or port'): rm -rf ~/.cache/opencode && opencode-fix-net && td-ai\"\n";
+            + "echo \"Chat API fail ('typo in the url or port'): rm -rf ~/.cache/opencode && opencode-fix-net && td-ai\"\n"
+            + "echo \"Refresh: opencode-setup   # do not run opencode-native update\"\n";
     }
 
     /**

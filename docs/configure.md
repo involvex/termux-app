@@ -9,7 +9,7 @@ the network on purpose.
 
 ```bash
 ivx-configure            # interactive menu (appearance / packages / network / …)
-ivx-setup                # components: bun / opencode / kilo / agent / hermes / linux
+ivx-setup                # components: bun / opencode (native TUI) / kilo / agent / hermes / linux
 ivx-fix                   # heal: dpkg / dns / opencode-net / kilo / hermes / paths
 ivx-doctor               # health report (+ PATH / ~/.bashrc dead entries)
 ivx-backup [--secrets]   # zip ~/.termux + shortcuts + repos manifest

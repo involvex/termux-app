@@ -1896,7 +1896,7 @@ cmd_ai() {
     case "$_ivx_sub" in
         status)
             if command -v opencode >/dev/null 2>&1; then
-                ok "opencode installed -- start with: td-ai; TUI: opencode"
+                ok "opencode installed -- start with: td-ai; TUI: opencode / opencode-native"
             else
                 dim "opencode not installed -- run: opencode-setup  (or: ivx-setup opencode)"
             fi
@@ -1928,6 +1928,8 @@ cmd_ai() {
         opencode)
             if command -v opencode >/dev/null 2>&1; then
                 ok "opencode: $(command -v opencode)"
+                command -v opencode-native >/dev/null 2>&1 && ok "opencode-native: $(command -v opencode-native)"
+                command -v opencode-cli >/dev/null 2>&1 && ok "opencode-cli: $(command -v opencode-cli)"
             else
                 info "install: opencode-setup   then: td-ai"
             fi
@@ -1959,7 +1961,7 @@ cmd_setup() {
                 hr
                 printf '   1) Packages          essentials / quality / build / network\n'
                 printf '   2) Bun               status (APK pin; reopen app to restore)\n'
-                printf '   3) OpenCode          opencode-setup\n'
+                printf '   3) OpenCode          opencode-setup (native TUI)\n'
                 printf '   4) Kilo CLI          td-kilo-setup\n'
                 printf '   5) Grok Build        grok-setup\n'
                 printf '   6) Hermes Agent      ivx-hermes-setup (aarch64 canary)\n'
@@ -2052,7 +2054,7 @@ ivx-setup / ivx-configure setup — install / refresh components
 
   ivx-setup                 interactive component menu
   ivx-setup bun             show APK Bun pin / doctor hints
-  ivx-setup opencode        run opencode-setup
+  ivx-setup opencode        run opencode-setup (native TUI + bundled server)
   ivx-setup kilo            run td-kilo-setup --reinstall
   ivx-setup grok|agent      run grok-setup (Grok Build; DNS patch)
   ivx-setup hermes-agent    run ivx-hermes-setup (aarch64 canary apt + heal)
@@ -2354,7 +2356,7 @@ ai_menu() {
         case "${IVX_REPLY:-}" in
             1) cmd_ai status; pause ;;
             2)
-                info "OpenCode: opencode-setup   then: td-ai"
+                info "OpenCode: opencode-setup   then: td-ai; TUI: opencode"
                 info "Grok:     grok-setup   then: grok login && grok"
                 pause
                 ;;

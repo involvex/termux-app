@@ -128,7 +128,25 @@ public class AiSessionHelperTest {
         try {
             try (FileWriter w = new FileWriter(wrap)) {
                 w.write("#!/data/data/com.involvex.termux_app/files/usr/bin/bash\n");
-                w.write("exec ld-linux --preload ... \"$PREFIX/libexec/opencode/opencode\" \"$@\"\n");
+                w.write("exec \"$PREFIX/lib/invapp/opencode-glibc-exec\" \"$PREFIX/libexec/opencode/opencode-native\" \"$@\"\n");
+            }
+            assertTrue(wrap.setExecutable(true));
+            assertTrue(!AiSessionHelper.isLikelyOpenCodeStub(wrap));
+            assertTrue(AiSessionHelper.isUsableOpenCodeBinary(wrap));
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            wrap.delete();
+        }
+    }
+
+    @Test
+    public void isLikelyOpenCodeStub_allowsNativeDispatcher() throws Exception {
+        File wrap = File.createTempFile("opencode-dispatch", ".sh");
+        try {
+            try (FileWriter w = new FileWriter(wrap)) {
+                w.write("#!/data/data/com.involvex.termux_app/files/usr/bin/bash\n");
+                w.write("# invapp-opencode-dispatcher — CLI/server verbs → opencode-cli\n");
+                w.write("exec \"$PREFIX/bin/opencode-native\" \"$@\"\n");
             }
             assertTrue(wrap.setExecutable(true));
             assertTrue(!AiSessionHelper.isLikelyOpenCodeStub(wrap));

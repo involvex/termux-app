@@ -1,5 +1,7 @@
 #!@BASH@
-# InVxTermux — opencode-setup (OpenCode V2 + glibc ld-linux wrapper).
+# InVxTermux — opencode-setup (official opencode-native linux-gnu + glibc wrappers).
+# Downloads the bundled server `opencode` and Rust TUI `opencode-native` together.
+# OPENCODE_VERSION / --version pin the native client (e.g. 0.1.0-preview.8).
 set -e
 . "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 INVAPP_FILES_DIR="${PREFIX%/usr}"
@@ -8,85 +10,204 @@ _stock_pkg="$(printf '%s' 'Y29tLnRlcm11eA==' | base64 -d 2>/dev/null || true)"
 REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
 [ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
 
+OC_FALLBACK="0.1.0-preview.8"
+OC_UA="InVxTermux-opencode-setup"
+
 rm -f "$PREFIX/bin/opencode" "$HOME/.bun/bin/opencode" 2>/dev/null || true
 rm -f "$PREFIX/bin/opencode-v2" "$PREFIX/bin/opencode-v2-server" \
   "$HOME/.bun/bin/opencode-v2" "$HOME/.bun/bin/opencode-v2-server" \
   "$HOME/.local/bin/opencode-v2" "$HOME/.local/bin/opencode-v2-server" 2>/dev/null || true
 case "$(uname -m)" in
-  aarch64|arm64) OC_ASSET=opencode-linux-arm64.tar.gz; OC_LD=ld-linux-aarch64.so.1 ;;
-  x86_64|amd64)  OC_ASSET=opencode-linux-x64.tar.gz;  OC_LD=ld-linux-x86-64.so.2 ;;
-  *)             OC_ASSET=opencode-linux-arm64.tar.gz; OC_LD=ld-linux-aarch64.so.1 ;;
+  aarch64|arm64) OC_TRIPLE=aarch64-unknown-linux-gnu; OC_LD=ld-linux-aarch64.so.1 ;;
+  x86_64|amd64)  OC_TRIPLE=x86_64-unknown-linux-gnu;  OC_LD=ld-linux-x86-64.so.2 ;;
+  *)             OC_TRIPLE=aarch64-unknown-linux-gnu; OC_LD=ld-linux-aarch64.so.1 ;;
 esac
 OC_DIR="$PREFIX/libexec/opencode"
 OC_BIN="$OC_DIR/opencode"
-# V2 flags mirror https://opencode.ai/v2/install (--version/-v, --binary/-b).
+OC_NATIVE="$OC_DIR/opencode-native"
 OC_ARG_VER=""
 OC_BIN_SRC=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    -h|--help) echo "usage: opencode-setup [--version X] [--binary PATH]"; echo "  env: OPENCODE_VERSION=X (or VERSION=X); default: live V2 lookup"; exit 0 ;;
+    -h|--help)
+      echo "usage: opencode-setup [--version X] [--binary PATH]"
+      echo "  env: OPENCODE_VERSION=X (or VERSION=X); default: live cli-rs lookup"
+      echo "  PATH may be a native tarball, an unpacked dir, or opencode-native"
+      exit 0
+      ;;
     -v|--version) OC_ARG_VER="${2:-}"; shift 2 ;;
     -b|--binary) OC_BIN_SRC="${2:-}"; shift 2 ;;
     *) break ;;
   esac
 done
 OC_VER="${OC_ARG_VER:-${OPENCODE_VERSION:-${VERSION:-}}}"
+OC_VER="${OC_VER#cli-rs-v}"
 OC_VER="${OC_VER#v}"
-if [ -z "$OC_VER" ]; then
-  echo "opencode-setup: resolving latest V2 version…"
-  OC_META=$(curl -fsSL --max-time 20 https://opencode.ai/update/api/latest/cli/npm 2>/dev/null || true)
-  OC_VER=$(printf '%s' "$OC_META" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' | head -1)
-  OC_VER="${OC_VER#v}"
-  if [ -z "$OC_VER" ]; then
-    OC_VER="2.0.6"
-    echo "opencode-setup: version lookup failed — using fallback v$OC_VER" >&2
+case "$OC_VER" in
+  2.*)
+    echo "opencode-setup: OPENCODE_VERSION now pins opencode-native (e.g. $OC_FALLBACK), not OpenCode 2.x" >&2
+    echo "  Clear the AI Doctor pin, or: opencode-setup --version $OC_FALLBACK" >&2
+    exit 2
+    ;;
+esac
+
+download() {
+  local url="$1" dest="$2"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL --retry 3 --retry-delay 2 -A "$OC_UA" -o "$dest" "$url"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -O "$dest" "$url"
   else
-    echo "opencode-setup: latest V2 is v$OC_VER"
+    echo "opencode-setup: need curl or wget" >&2
+    return 127
+  fi
+}
+
+resolve_native_version() {
+  local meta tag
+  echo "opencode-setup: resolving latest opencode-native release…" >&2
+  meta=$(curl -fsSL --max-time 20 -A "$OC_UA" \
+    -H "Accept: application/vnd.github+json" \
+    "https://api.github.com/repos/anomalyco/opencode/releases?per_page=30" 2>/dev/null || true)
+  tag=$(printf '%s' "$meta" | grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"cli-rs-v[^"]+"' | head -1 \
+    | sed 's/.*"\(cli-rs-v[^"]*\)".*/\1/')
+  tag="${tag#cli-rs-v}"
+  if [ -z "$tag" ]; then
+    echo "$OC_FALLBACK"
+    return 1
+  fi
+  echo "$tag"
+  return 0
+}
+
+sha256_file() {
+  local f="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$f" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 "$f" | awk '{print $NF}'
+  else
+    return 1
+  fi
+}
+
+verify_sha256() {
+  local file="$1" sums="$2" name="$3"
+  local expected actual
+  expected=$(awk -v f="$name" '{ sub(/^\*/, "", $2) } $2 == f { print $1; exit }' "$sums" 2>/dev/null || true)
+  if [ -z "$expected" ]; then
+    echo "opencode-setup: SHA256SUMS has no entry for $name" >&2
+    return 1
+  fi
+  actual=$(sha256_file "$file") || {
+    echo "opencode-setup: need sha256sum or openssl to verify the download" >&2
+    return 1
+  }
+  if [ "$expected" != "$actual" ]; then
+    echo "opencode-setup: checksum mismatch for $name" >&2
+    echo "  expected: $expected" >&2
+    echo "  actual:   $actual" >&2
+    return 1
+  fi
+  echo "opencode-setup: checksum OK ($name)"
+}
+
+install_pair_from_dir() {
+  local src="$1"
+  local native srv bindir
+  native=$(find "$src" -type f -name opencode-native 2>/dev/null | head -1)
+  srv=$(find "$src" -type f -name opencode 2>/dev/null | head -1)
+  if [ -z "$native" ] || [ ! -f "$native" ] || [ -z "$srv" ] || [ ! -f "$srv" ]; then
+    echo "opencode-setup: need both opencode and opencode-native in $src" >&2
+    return 1
+  fi
+  bindir=$(dirname "$native")
+  if [ ! -f "$bindir/opencode" ]; then
+    echo "opencode-setup: opencode and opencode-native must stay in the same directory" >&2
+    return 1
+  fi
+  # Stage beside the extract dir so a tarball unpacked into OC_DIR.new is not deleted first.
+  rm -rf "$OC_DIR.stage"
+  mkdir -p "$OC_DIR.stage"
+  cp -a "$bindir"/. "$OC_DIR.stage/"
+  chmod +x "$OC_DIR.stage/opencode" "$OC_DIR.stage/opencode-native" 2>/dev/null || true
+  rm -rf "$OC_DIR" "$OC_DIR.new"
+  mv "$OC_DIR.stage" "$OC_DIR"
+  OC_BIN="$OC_DIR/opencode"
+  OC_NATIVE="$OC_DIR/opencode-native"
+}
+
+install_from_local() {
+  local src="$1"
+  local tmp extract
+  if [ -d "$src" ]; then
+    echo "opencode-setup: installing from local dir $src…"
+    install_pair_from_dir "$src"
+    return $?
+  fi
+  if [ ! -e "$src" ]; then
+    echo "opencode-setup: --binary path missing: $src" >&2
+    return 1
+  fi
+  case "$src" in
+    *.tar.gz|*.tgz)
+      echo "opencode-setup: installing from local tarball $src…"
+      tmp="$TMPDIR/opencode-native-local.$$"
+      rm -rf "$tmp"
+      mkdir -p "$tmp"
+      tar -xzf "$src" -C "$tmp"
+      install_pair_from_dir "$tmp"
+      extract=$?
+      rm -rf "$tmp"
+      return $extract
+      ;;
+  esac
+  echo "opencode-setup: installing from local binary $src…"
+  install_pair_from_dir "$(dirname "$src")"
+}
+
+if [ -z "$OC_VER" ] && [ -z "$OC_BIN_SRC" ]; then
+  if OC_VER=$(resolve_native_version); then
+    echo "opencode-setup: latest native is $OC_VER"
+  else
+    OC_VER="$OC_FALLBACK"
+    echo "opencode-setup: version lookup failed — using fallback $OC_VER" >&2
   fi
 fi
-case "$OC_VER" in 1.*|0.*) OC_URL="https://github.com/anomalyco/opencode/releases/download/v$OC_VER/$OC_ASSET" ;;
-  *) OC_URL="https://opencode.ai/files/bin/$OC_VER/$OC_ASSET" ;;
-esac
+if [ -z "$OC_VER" ]; then
+  OC_VER="$OC_FALLBACK"
+fi
+
+OC_ASSET="opencode-native-${OC_VER}-${OC_TRIPLE}.tar.gz"
+OC_TAG="cli-rs-v${OC_VER}"
+OC_BASE="https://github.com/anomalyco/opencode/releases/download/${OC_TAG}"
+OC_URL="${OC_BASE}/${OC_ASSET}"
+
 if [ -n "$OC_BIN_SRC" ]; then
-  echo "opencode-setup: installing from local binary $OC_BIN_SRC…"
+  install_from_local "$OC_BIN_SRC" || exit 1
+else
+  echo "Downloading $OC_ASSET (official opencode-native linux-gnu; no bun install)…"
+  echo "  $OC_URL"
+  mkdir -p "$OC_DIR" "$TMPDIR"
+  OC_TAR="$TMPDIR/$OC_ASSET"
+  OC_SUMS="$TMPDIR/opencode-native-${OC_VER}-SHA256SUMS"
+  download "$OC_URL" "$OC_TAR"
+  download "${OC_BASE}/SHA256SUMS" "$OC_SUMS"
+  verify_sha256 "$OC_TAR" "$OC_SUMS" "$OC_ASSET" || {
+    rm -f "$OC_TAR" "$OC_SUMS"
+    exit 1
+  }
   rm -rf "$OC_DIR.new"
   mkdir -p "$OC_DIR.new"
-  cp -f "$OC_BIN_SRC" "$OC_DIR.new/opencode"
-  chmod +x "$OC_DIR.new/opencode"
-  rm -rf "$OC_DIR"
-  mv "$OC_DIR.new" "$OC_DIR"
-  OC_BIN=$(find "$OC_DIR" -type f -name opencode 2>/dev/null | head -1)
+  tar -xzf "$OC_TAR" -C "$OC_DIR.new"
+  rm -f "$OC_TAR" "$OC_SUMS"
+  install_pair_from_dir "$OC_DIR.new" || {
+    rm -rf "$OC_DIR.new"
+    exit 1
+  }
 fi
-if [ -z "$OC_BIN_SRC" ]; then
-echo "Downloading $OC_ASSET (official V2 linux binary; no bun install)…"
-echo "  $OC_URL"
-mkdir -p "$OC_DIR" "$TMPDIR"
-OC_TAR="$TMPDIR/$OC_ASSET"
-if command -v curl >/dev/null 2>&1; then
-  curl -fL --retry 3 --retry-delay 2 -o "$OC_TAR" "$OC_URL"
-elif command -v wget >/dev/null 2>&1; then
-  wget -O "$OC_TAR" "$OC_URL"
-else
-  echo "opencode-setup: need curl or wget" >&2
-  exit 127
-fi
-rm -rf "$OC_DIR.new"
-mkdir -p "$OC_DIR.new"
-tar -xzf "$OC_TAR" -C "$OC_DIR.new"
-rm -f "$OC_TAR"
-FOUND=$(find "$OC_DIR.new" -type f -name opencode 2>/dev/null | head -1)
-if [ -z "$FOUND" ] || [ ! -f "$FOUND" ]; then
-  echo "opencode-setup: tarball had no opencode binary" >&2
-  rm -rf "$OC_DIR.new"
-  exit 1
-fi
-chmod +x "$FOUND"
-rm -rf "$OC_DIR"
-mv "$OC_DIR.new" "$OC_DIR"
-OC_BIN=$(find "$OC_DIR" -type f -name opencode 2>/dev/null | head -1)
-fi
-if [ -z "$OC_BIN" ] || [ ! -x "$OC_BIN" ]; then
-  echo "opencode-setup: install failed (binary missing)" >&2
+if [ -z "$OC_BIN" ] || [ ! -x "$OC_BIN" ] || [ -z "$OC_NATIVE" ] || [ ! -x "$OC_NATIVE" ]; then
+  echo "opencode-setup: install failed (server or native TUI missing)" >&2
   exit 1
 fi
 fixup_glibc_paths() {
@@ -167,19 +288,21 @@ if ! ensure_glibc; then
   echo "Then re-run: opencode-setup" >&2
   exit 1
 fi
-WRAPPER="$PREFIX/bin/opencode"
-rm -f "$WRAPPER" "$HOME/.bun/bin/opencode" 2>/dev/null || true
-cat > "$WRAPPER" <<EOF
+
+GLIBC_EXEC="$PREFIX/lib/invapp/opencode-glibc-exec"
+mkdir -p "$PREFIX/lib/invapp" "$PREFIX/bin"
+cat > "$GLIBC_EXEC" <<EOF
 #!$PREFIX/bin/bash
-# invapp-opencode-wrapper — OpenCode linux binary via glibc ld-linux
-OC_BIN="$OC_BIN"
+# invapp-opencode-glibc-exec — run a linux-gnu OpenCode ELF under ld-linux
+OC_ELF="\${1:-}"
+shift || true
 PREFIX="$PREFIX"
 OC_LD="$OC_LD"
 LD="\$PREFIX/glibc/lib/\$OC_LD"
 LIB="\$PREFIX/glibc/lib"
 export TMPDIR="\${TMPDIR:-\$PREFIX/tmp}"
 mkdir -p "\$TMPDIR" 2>/dev/null || true
-if [ ! -x "\$OC_BIN" ]; then
+if [ -z "\$OC_ELF" ] || [ ! -x "\$OC_ELF" ]; then
   echo "opencode: binary missing — run opencode-setup" >&2
   exit 127
 fi
@@ -188,6 +311,7 @@ if [ ! -x "\$LD" ]; then
   exit 127
 fi
 export LD_PRELOAD=
+export OPENCODE_TS_BIN="\${OPENCODE_TS_BIN:-\$PREFIX/bin/opencode-cli}"
 OC_SHIM="\$PREFIX/lib/libinvapp-opencode-shim.so"
 OC_PRELOAD_ARGS=
 if [ -f "\$OC_SHIM" ]; then
@@ -213,11 +337,43 @@ if [ -f "\$PREFIX/etc/tls/cert.pem" ]; then
   export SSL_CERT_DIR="\$PREFIX/etc/tls/certs"
 fi
 export PATH="\$PREFIX/bin:\$PATH"
-# V2 CLI defaults to \`opencode service start\` (service.ensure). Under
-# glibc/ld-linux that looks for a native \`serve\` helper and dies with:
-#   serve: error while loading shared libraries: serve: …
-# Prefer an already-running foreground server (td-ai / opencode-server on
-# :4000), else --standalone (private server, no shared service).
+# shellcheck disable=SC2086
+exec "\$LD" --library-path "\$LIB" \$OC_PRELOAD_ARGS "\$OC_ELF" "\$@"
+EOF
+chmod 700 "$GLIBC_EXEC"
+
+CLI_WRAPPER="$PREFIX/bin/opencode-cli"
+cat > "$CLI_WRAPPER" <<EOF
+#!$PREFIX/bin/bash
+# invapp-opencode-cli-wrapper — bundled OpenCode server/CLI via glibc
+PREFIX="$PREFIX"
+OC_BIN="$OC_BIN"
+export OPENCODE_TS_BIN="\$PREFIX/bin/opencode-cli"
+if [ ! -x "\$OC_BIN" ]; then
+  echo "opencode-cli: binary missing — run opencode-setup" >&2
+  exit 127
+fi
+case "\${1:-}" in
+  update|upgrade)
+    echo "opencode-cli: do not self-update — re-run opencode-setup so glibc wrappers stay in place" >&2
+    exit 1
+    ;;
+esac
+exec "\$PREFIX/lib/invapp/opencode-glibc-exec" "\$OC_BIN" "\$@"
+EOF
+chmod 700 "$CLI_WRAPPER"
+
+NATIVE_WRAPPER="$PREFIX/bin/opencode-native"
+cat > "$NATIVE_WRAPPER" <<EOF
+#!$PREFIX/bin/bash
+# invapp-opencode-native-wrapper — Rust TUI via glibc; attach to :4000 or --standalone
+PREFIX="$PREFIX"
+OC_NATIVE="$OC_NATIVE"
+export OPENCODE_TS_BIN="\$PREFIX/bin/opencode-cli"
+if [ ! -x "\$OC_NATIVE" ]; then
+  echo "opencode-native: binary missing — run opencode-setup" >&2
+  exit 127
+fi
 _oc_pw_file="\$PREFIX/var/lib/invapp/opencode-password"
 _oc_port="\${OPENCODE_PORT:-4000}"
 _oc_url="http://127.0.0.1:\$_oc_port"
@@ -227,12 +383,16 @@ if [ -z "\$_oc_pw" ] && [ -s "\$_oc_pw_file" ]; then
 fi
 _oc_pass_through=0
 case "\${1:-}" in
-  serve|service|auth|upgrade|uninstall|mcp|github|pr|agent|import|export|models|stats|web)
+  update|upgrade)
+    echo "opencode-native: do not self-update — re-run opencode-setup so glibc wrappers stay in place" >&2
+    exit 1
+    ;;
+  serve|service|auth|uninstall|mcp|github|pr|agent|import|export|models|stats|web)
     _oc_pass_through=1 ;;
 esac
 for _a in "\$@"; do
   case "\$_a" in
-    --server|--standalone|--help|-h|help) _oc_pass_through=1; break ;;
+    --server|--standalone|--help|-h|help|--version|-v) _oc_pass_through=1; break ;;
   esac
 done
 if [ "\$_oc_pass_through" = 0 ]; then
@@ -246,16 +406,34 @@ if [ "\$_oc_pass_through" = 0 ]; then
     [ -n "\$_oc_pw" ] && export OPENCODE_PASSWORD="\$_oc_pw" OPENCODE_SERVER_PASSWORD="\$_oc_pw"
     set -- --server "\$_oc_url" "\$@"
   else
-    echo "opencode: no healthy server on :\$_oc_port — using --standalone" >&2
-    echo "  (shared service is broken under glibc; prefer: td-ai then opencode)" >&2
+    echo "opencode-native: no healthy server on :\$_oc_port — using --standalone" >&2
+    echo "  (prefer: td-ai then opencode)" >&2
     set -- --standalone "\$@"
   fi
 fi
-# shellcheck disable=SC2086
-exec "\$LD" --library-path "\$LIB" \$OC_PRELOAD_ARGS "\$OC_BIN" "\$@"
+exec "\$PREFIX/lib/invapp/opencode-glibc-exec" "\$OC_NATIVE" "\$@"
+EOF
+chmod 700 "$NATIVE_WRAPPER"
+
+WRAPPER="$PREFIX/bin/opencode"
+cat > "$WRAPPER" <<EOF
+#!$PREFIX/bin/bash
+# invapp-opencode-dispatcher — CLI/server verbs → opencode-cli; otherwise Rust TUI
+PREFIX="$PREFIX"
+export OPENCODE_TS_BIN="\${OPENCODE_TS_BIN:-\$PREFIX/bin/opencode-cli}"
+case "\${1:-}" in
+  update|upgrade)
+    echo "opencode: do not self-update — re-run opencode-setup so glibc wrappers stay in place" >&2
+    exit 1
+    ;;
+  serve|service|auth|uninstall|mcp|github|pr|agent|import|export|models|stats|web|plugin|debug|session|run|acp|attach|completion|--version|-v|version)
+    exec "\$PREFIX/bin/opencode-cli" "\$@"
+    ;;
+esac
+exec "\$PREFIX/bin/opencode-native" "\$@"
 EOF
 chmod 700 "$WRAPPER"
-mkdir -p "$HOME/.bun/bin" "$PREFIX/lib"
+
 build_opencode_shim() {
   local stub_c="$PREFIX/tmp/invapp-opencode-shim.c"
   local stub_so="$PREFIX/lib/libinvapp-opencode-shim.so"
@@ -449,64 +627,42 @@ STUBMAP
   rm -f "$stub_c" "$stub_map"
 }
 build_opencode_shim
-rm -f "$HOME/.bun/bin/opencode" 2>/dev/null || true
-cp -f "$WRAPPER" "$HOME/.bun/bin/opencode"
-chmod 700 "$HOME/.bun/bin/opencode"
+mkdir -p "$HOME/.bun/bin" "$PREFIX/lib"
+for w in opencode opencode-cli opencode-native; do
+  rm -f "$HOME/.bun/bin/$w" 2>/dev/null || true
+  cp -f "$PREFIX/bin/$w" "$HOME/.bun/bin/$w"
+  chmod 700 "$HOME/.bun/bin/$w"
+done
 hash -r 2>/dev/null || true
 export PATH="$PREFIX/bin:$HOME/.bun/bin:$PATH"
 if ! head -1 "$WRAPPER" | grep -q bash; then
   echo "opencode-setup: wrapper write failed (still a bun symlink?)" >&2
   exit 1
 fi
-if ! command -v opencode >/dev/null 2>&1; then
+if ! command -v opencode >/dev/null 2>&1 || ! command -v opencode-cli >/dev/null 2>&1 \
+    || ! command -v opencode-native >/dev/null 2>&1; then
   echo "opencode-setup: wrapper not on PATH" >&2
   exit 1
 fi
-echo "opencode-setup: probing opencode --version…"
-if opencode --version 2>&1; then
-  rm -rf "$HOME/.cache/opencode" 2>/dev/null || true
-  case "$OC_VER" in 1.*|0.*)
-    for pkg in "$HOME/.config/opencode/package.json" "$HOME/repos"/*/.opencode/package.json; do
-      [ -f "$pkg" ] || continue
-      if grep -q '@opencode-ai/plugin@local\|"@opencode-ai/plugin": "local"' "$pkg" 2>/dev/null; then
-        echo "opencode-setup: fixing plugin@local in $pkg (V1 only)"
-        sed -i 's/@opencode-ai\/plugin@local/@opencode-ai\/plugin@latest/g; s/"@opencode-ai\/plugin": "local"/"@opencode-ai\/plugin": "latest"/g' "$pkg" 2>/dev/null || true
-      fi
-    done
-    ;;
-  esac
-  echo "OK (v$OC_VER)."
-  echo "  Server: td-ai / opencode-server   # foreground serve 127.0.0.1:4000"
-  echo "  TUI:    opencode                 # attaches to :4000, else --standalone"
-  echo "  Preview → http://127.0.0.1:4000/  (LAN: OPENCODE_HOST=0.0.0.0)"
-  OC_PW=$(sed -n 's/.*"password"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$HOME/.config/opencode/service.json" 2>/dev/null | head -1)
-  if [ -n "$OC_PW" ]; then echo "Verify: curl -u opencode:$OC_PW http://127.0.0.1:4000/api/info (JSON, not HTML)"; fi
-  echo "If chat fails with 'typo in the url or port': rm -rf ~/.cache/opencode && opencode-fix-net && td-ai"
-else
-  case "$(uname -m)" in x86_64|amd64)
-    echo "opencode-setup: standard x64 binary failed — trying baseline (no AVX2)…" >&2
-    OC_ASSET_BASE="${OC_ASSET%.tar.gz}-baseline.tar.gz"
-    OC_URL_BASE="https://opencode.ai/files/bin/$OC_VER/$OC_ASSET_BASE"
-    OC_TAR="$TMPDIR/$OC_ASSET_BASE"
-    if curl -fL --retry 2 --retry-delay 2 -o "$OC_TAR" "$OC_URL_BASE" 2>/dev/null; then
-      rm -rf "$OC_DIR.new"; mkdir -p "$OC_DIR.new"
-      if tar -xzf "$OC_TAR" -C "$OC_DIR.new" 2>/dev/null; then
-        FOUND=$(find "$OC_DIR.new" -type f -name opencode 2>/dev/null | head -1)
-        if [ -n "$FOUND" ] && [ -f "$FOUND" ]; then
-          chmod +x "$FOUND"; rm -rf "$OC_DIR"; mv "$OC_DIR.new" "$OC_DIR"
-          OC_BIN=$(find "$OC_DIR" -type f -name opencode 2>/dev/null | head -1)
-          sed -i "s|^OC_BIN=.*|OC_BIN=\"$OC_BIN\"|" "$WRAPPER" 2>/dev/null || true
-          if opencode --version 2>&1; then
-            echo "OK (v$OC_VER baseline). Run: td-ai" 
-            rm -rf "$HOME/.cache/opencode" 2>/dev/null || true
-            exit 0
-          fi
-        fi
-      fi
-    fi
-    ;;
-  esac
-  echo "opencode-setup: wrapper installed but binary failed under glibc" >&2
+echo "opencode-setup: probing opencode-cli --version…"
+if ! opencode-cli --version 2>&1; then
+  echo "opencode-setup: server CLI failed under glibc" >&2
   echo "Binary: $OC_BIN" >&2
   exit 1
 fi
+echo "opencode-setup: probing opencode-native --version…"
+if ! opencode-native --version 2>&1; then
+  echo "opencode-setup: native TUI failed under glibc" >&2
+  echo "Binary: $OC_NATIVE" >&2
+  exit 1
+fi
+rm -rf "$HOME/.cache/opencode" 2>/dev/null || true
+echo "OK (native $OC_VER)."
+echo "  Server: td-ai / opencode-server   # foreground serve 127.0.0.1:4000"
+echo "  TUI:    opencode / opencode-native # attaches to :4000, else --standalone"
+echo "  CLI:    opencode-cli              # serve / auth / --version"
+echo "  Preview → http://127.0.0.1:4000/  (LAN: OPENCODE_HOST=0.0.0.0)"
+OC_PW=$(sed -n 's/.*"password"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$HOME/.config/opencode/service.json" 2>/dev/null | head -1)
+if [ -n "$OC_PW" ]; then echo "Verify: curl -u opencode:$OC_PW http://127.0.0.1:4000/api/info (JSON, not HTML)"; fi
+echo "If chat fails with 'typo in the url or port': rm -rf ~/.cache/opencode && opencode-fix-net && td-ai"
+echo "Do not run opencode-native update — re-run opencode-setup so wrappers stay in place"

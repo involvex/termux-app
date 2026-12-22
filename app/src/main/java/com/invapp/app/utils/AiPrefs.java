@@ -47,7 +47,8 @@ public final class AiPrefs {
     }
 
     /**
-     * Optional pin for {@code OPENCODE_VERSION}; empty means live lookup.
+     * Optional pin for {@code OPENCODE_VERSION} (opencode-native, e.g. 0.1.0-preview.8);
+     * empty means live cli-rs lookup.
      */
     @NonNull
     public static String getOpenCodeVersionPin(@NonNull Context context) {
