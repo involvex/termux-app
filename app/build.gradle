@@ -38,7 +38,7 @@ android {
     dependencies {
         implementation "androidx.activity:activity:1.9.3"
         implementation "androidx.annotation:annotation:1.11.0"
-        implementation "androidx.core:core:1.13.1"
+        implementation "androidx.core:core:1.20.0"
         implementation "androidx.drawerlayout:drawerlayout:1.2.0"
         implementation "androidx.preference:preference:1.2.1"
         implementation "androidx.recyclerview:recyclerview:1.4.0"
@@ -53,7 +53,7 @@ android {
         implementation "io.noties.markwon:recycler:$markwonVersion"
         implementation 'com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava'
         // QR encoder only (Preview LAN share) — no camera / no zxing-android-embedded
-        implementation "com.google.zxing:core:3.5.4"
+        implementation "com.google.zxing:core:3.6.0"
 
         implementation project(":terminal-view")
         implementation project(":termux-shared")
