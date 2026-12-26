@@ -219,8 +219,9 @@
 ## Suggested Next Steps (for maintainers)
 
 > Phases 1–37 are **shipped** (through `v0.211.11`: FEAT-020d + OpenCode
-> Rust TUI). `ROADMAP.md` `## Next (planned)` has no open item — this file
-> is the detail register for FEAT ids, not the release schedule.
+> Rust TUI). Phase 38 (FEAT-013d: `td-pg` / Kilo / Cline seed-tree parity)
+> is the current batch. This file is the detail register for FEAT ids, not
+> the release schedule.
 
 ### Shipped in `0.211.x`
 
@@ -255,6 +256,9 @@
 
 - FEAT-013c: remaining Java-literal helpers → `assets/invapp/`; offline
   `create-vite` cache under `$PREFIX/var/td-cache`.
+- FEAT-013d (Phase 38): `td-pg` / Kilo / Cline top-level assets →
+  `assets/invapp/bin/` so device and container share one seed tree.
+  Leftover: `td-resource-*` Java literals in `ResourceScriptsInstaller`.
 
 ### Phase 34 (shipped in `0.211.9`)
 

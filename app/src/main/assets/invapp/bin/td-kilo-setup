@@ -1,15 +1,10 @@
-#!/data/data/com.involvex.termux_app/files/usr/bin/bash
-# invapp-resource: td-kilo-setup
+#!@BASH@
+# InVxTermux — shared td-kilo-setup (device + container).
 # KiloCode CLI installer for InVxTermux
 # Downloads official linux-arm64 binary from GitHub releases.
 # Uses glibc + DNS shim via ld-linux (mirrors opencode-setup pattern).
 set -e
-PREFIX="${PREFIX:-/data/data/com.involvex.termux_app/files/usr}"
-HOME="${HOME:-/data/data/com.involvex.termux_app/files/home}"
-export PATH="$PREFIX/bin:$PATH"
-export LD_LIBRARY_PATH="$PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
-mkdir -p "$TMPDIR"
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
 [ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
 

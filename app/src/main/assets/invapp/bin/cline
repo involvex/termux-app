@@ -1,9 +1,9 @@
-#!/data/data/com.involvex.termux_app/files/usr/bin/bash
-# invapp-resource: cline
+#!@BASH@
+# InVxTermux — shared cline wrapper (device + container).
 # Runtime wrapper for Cline CLI - glibc ld-linux + DNS shim
 # Note: ELF interpreter was patched to glibc loader during td-cline-setup,
 # so the daemon subprocess re-exec works directly.
-PREFIX="${PREFIX:-/data/data/com.involvex.termux_app/files/usr}"
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 CLINE_BIN="$PREFIX/libexec/cline/cline"
 
 case "$(uname -m)" in

@@ -1,16 +1,11 @@
-#!/data/data/com.involvex.termux_app/files/usr/bin/bash
-# invapp-resource: td-cline-setup
+#!@BASH@
+# InVxTermux — shared td-cline-setup (device + container).
 # Cline CLI installer for InVxTermux
 # Downloads @cline/cli-linux-arm64 from npm registry.
 # Uses glibc + DNS shim via ld-linux (mirrors opencode-setup pattern).
 # IMPORTANT: patches ELF interpreter with patchelf so daemon subprocess works.
 set -e
-PREFIX="${PREFIX:-/data/data/com.involvex.termux_app/files/usr}"
-HOME="${HOME:-/data/data/com.involvex.termux_app/files/home}"
-export PATH="$PREFIX/bin:$PATH"
-export LD_LIBRARY_PATH="$PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
-mkdir -p "$TMPDIR"
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
 [ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
 

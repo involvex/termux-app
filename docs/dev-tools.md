@@ -2,7 +2,8 @@
 
 Optional helpers seeded into `$PREFIX` for local databases and extra AI CLIs.
 They are **on-demand** (not baked into the APK binary blob) — setup downloads
-glibc-wrapped upstream builds the same way as OpenCode.
+glibc-wrapped upstream builds the same way as OpenCode. The same scripts ship
+in the container seed tree (`assets/invapp/bin/`).
 
 Related: [AI (OpenCode)](ai.md) · [Grok Build](grok.md) ·
 [ivx-configure](configure.md)

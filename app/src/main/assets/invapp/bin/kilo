@@ -1,7 +1,7 @@
-#!/data/data/com.involvex.termux_app/files/usr/bin/bash
-# invapp-resource: kilo
+#!@BASH@
+# InVxTermux — shared kilo wrapper (device + container).
 # Runtime wrapper for KiloCode CLI - glibc ld-linux + DNS shim
-PREFIX="${PREFIX:-/data/data/com.involvex.termux_app/files/usr}"
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 KILOCODE_BIN="$PREFIX/libexec/kilocode/kilo"
 
 case "$(uname -m)" in
