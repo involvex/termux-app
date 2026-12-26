@@ -16,9 +16,8 @@ Note: `bin/bun`, `bin/bunx`, `bin/bun-doctor`, `bin/bun-version`,
 `bin/bun-upgrade`, `bin/node`, `td-dev`, `td-ai`, `td-ai-stop`,
 `opencode-server`, `opencode-setup`, `opencode-fix-net`, `grok-setup`,
 `cursor-agent-setup` (shim), `td-agent-worker`, and `td-upgrade` are installed from shared `bin/` assets on
-both device and container. Remaining Java string literals in
-`TermuxBunInstaller.java` are mostly device-only helpers (scaffold / JDK / OCR /
-screenshot) that still need a follow-up unification pass.
+both device and container. Scaffold, clone, JDK, OCR, and screenshot helpers
+also live in `assets/invapp/bin/` (Phase 33 / FEAT-013c).
 
 ## What is in here
 

@@ -416,7 +416,7 @@ https://github.com/involvex/termux-app
   separate on-demand CLI path
 - Docs / offline Help: `docs/grok.md` (replaces `cursor-agent.md`)
 
-### 36. Unassigned character width (done)
+### 36. Unassigned character width (done — v0.211.11)
 
 - **FEAT-020d** — `TerminalRow.setChar` maps `Character.UNASSIGNED` /
   `SURROGATE` to `UNICODE_REPLACEMENT_CHAR` (same as UTF-8 decode) so they
@@ -424,9 +424,19 @@ https://github.com/involvex/termux-app
   assertions in `TerminalRowTest` + `WcWidthTest.testUnassignedNotCombining`
 - Parked (not blocking): cursor thread sync (`:3426`); targetSdk 35; tunnels
 
+### 37. OpenCode official Rust TUI (done — v0.211.11)
+
+- **`opencode-setup`** downloads the official `anomalyco/opencode`
+  `cli-rs-v*` linux-gnu tarball (bundled server + `opencode-native` Rust TUI)
+- `$PREFIX/bin/opencode` dispatches CLI verbs to `opencode-cli`; the TUI
+  attaches to `:4000` or `--standalone`. `--binary` of a single file seeds
+  the checksum-verified pair
+- Docs / offline Help: `docs/ai.md`. Do **not** run `opencode-native update`
+- Also in **v0.211.11**: dpkg healer stops adding blank `*.list` lines
+
 ## Later
 
-- Share draft for Phase 35 / recent releases — see `SHARE.md` (do not post from agents)
+- Share draft for v0.211.11 — see `SHARE.md` (do not post from agents)
 
 ## Non-goals (for now)
 

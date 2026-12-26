@@ -218,9 +218,9 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–36 are **shipped** (through `v0.211.10` + FEAT-020d). `ROADMAP.md`
-> `## Next (planned)` has no open item — this file is the detail register for
-> FEAT ids, not the release schedule.
+> Phases 1–37 are **shipped** (through `v0.211.11`: FEAT-020d + OpenCode
+> Rust TUI). `ROADMAP.md` `## Next (planned)` has no open item — this file
+> is the detail register for FEAT ids, not the release schedule.
 
 ### Shipped in `0.211.x`
 
@@ -265,10 +265,16 @@
 - Grok Build: `grok-setup` (unified agent-host + `/sdcard/.grokdns` patch);
   `cursor-agent-setup` shim; Help/docs `grok.md`; OpenCode Preview path unchanged.
 
-### Phase 36 (FEAT-020d)
+### Phase 36 (shipped in `0.211.11`)
 
 - Unassigned/surrogate → U+FFFD in `TerminalRow.setChar`; ATE #145 assertions
   restored; `WcWidthTest.testUnassignedNotCombining`.
+
+### Phase 37 (shipped in `0.211.11`)
+
+- OpenCode `opencode-setup` uses the official `cli-rs-v*` linux-gnu pair
+  (bundled server + `opencode-native` Rust TUI). Also: dpkg healer no longer
+  writes blank `*.list` lines.
 
 1. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
    cursor thread sync.

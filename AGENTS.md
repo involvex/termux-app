@@ -446,7 +446,7 @@ without testing bootstrap + all ABIs.
 | NDK | `29.0.14206865`, `ndk-build` (`Android.mk` per module) |
 | JDK (build) | `17` (Android Studio Flamingo+) |
 | Java compat | `1.8` + `coreLibraryDesugaring` (`desugar_jdk_libs:2.1.5`) |
-| App version | `versionCode 222`, `versionName 0.211.10` (semver-enforced at build) |
+| App version | `versionCode 223`, `versionName 0.211.11` (semver-enforced at build) |
 | Bootstrap | `2026.02.12-r1+apt.android-7` (aarch64/arm/i686/x86_64, SHA-256 verified); android-5: `2022.04.28-r6` |
 | Bun | Pin + SHA-256 in [`app/bun-versions.json`](app/bun-versions.json) (currently **1.4.5**); Gradle `downloadBunBootstraps` + `BuildConfig.BUNDLED_BUN_VERSION`; `.incbin` into `libinvapp-bun`, extracted by `TermuxBunInstaller` |
 | Editor | 4-space, LF, UTF-8, final newline (`.editorconfig`); 2-space for `*.yaml` |
@@ -483,8 +483,8 @@ all-ABI assemble.
 `preference:1.2.1`, `recyclerview:1.4.0`, `viewpager:1.1.0`,
 `swiperefreshlayout:1.2.0`, `material:1.12.0` (1.14+ needs minSdk 23),
 `guava:33.8.0-android` (+ `listenablefuture:9999.0-empty…`), ZXing
-`core:3.5.4`, Markwon `4.6.2` (`core`, `ext-strikethrough`, `linkify`,
-`recycler`).
+`core:3.6.0`, Markwon `4.6.2` (`core`, `ext-strikethrough`, `linkify`,
+`recycler`). `androidx.core` stays **1.13.1** (1.17+ needs compileSdk 37).
 
 **`termux-shared`:** `appcompat:1.6.1` (1.8+ needs minSdk 23), above
 core/material/guava/markwon, plus `hiddenapibypass:6.1` (6.2 needs
@@ -572,8 +572,8 @@ termux-app/
 - Format `major.minor.patch(-prerelease)(+buildmetadata)`, always with patch:
   `0.200.0`, `0.201.0-beta.1`, never `v0.1`. Tag as `v0.200.0`.
 - `app/build.gradle:validateVersionName()` fails the build on bad versions.
-  - Keep `termux-shared`/`terminal-emulator` versions (`0.211.10`) in
-  sync when cutting releases.
+  - Keep `termux-shared`/`terminal-emulator` versions (`0.211.11`) in
+    sync when cutting releases.
 
 ### Code style / quality
 

@@ -40,6 +40,12 @@ updates:
   # HiddenApiBypass 6.2 requires compileSdk 37; fork is on 36.
   - dependency-name: "org.lsposed.hiddenapibypass:hiddenapibypass"
     versions: [">6.1"]
+  # androidx.core 1.17+ requires compileSdk 37; stay on 1.13.1 until a
+  # quarterly platform refresh (FEAT-019b). PR #60 failed CI on 1.20.0.
+  - dependency-name: "androidx.core:core"
+    versions: [">1.13.1"]
+  - dependency-name: "androidx.core:core-ktx"
+    versions: [">1.13.1"]
   # appcompat 1.8+ / media 1.8+ require minSdk 23; work-runtime 2.12+ requires 24.
   - dependency-name: "androidx.appcompat:appcompat"
     versions: [">=1.8.0"]

@@ -77,7 +77,7 @@ afterEvaluate {
                 from components.default
                 groupId = 'com.invapp'
                 artifactId = 'terminal-emulator'
-                version = '0.211.10'
+                version = '0.211.11'
                 artifact(sourceJar)
             }
         }
