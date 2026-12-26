@@ -1,17 +1,12 @@
-#!/data/data/com.termux/files/usr/bin/bash
-# invapp-resource: td-pg
+#!@BASH@
+# InVxTermux — shared td-pg (device + container).
 # Td PostgreSQL Manager — ported from core-termux pg.sh
 # Manages PostgreSQL lifecycle: init, start, stop, restart, status, create, drop, list, shell
 
 set -e
-PREFIX="${PREFIX:-/data/data/com.involvex.termux_app/files/usr}"
-export PREFIX
-export PATH="$PREFIX/bin:$PATH"
-export LD_LIBRARY_PATH="$PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
 REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
 [ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
-export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
-mkdir -p "$TMPDIR"
 
 # Source the commons library if available, otherwise use fallbacks
 if [ -f "$PREFIX/lib/invapp/bootstrap.sh" ] && [ -f "$PREFIX/lib/invapp/commons.sh" ]; then

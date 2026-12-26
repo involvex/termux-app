@@ -41,25 +41,16 @@ public final class ShellLibraryInstaller {
 
     private static final String STAMP_PATH = "var/lib/invapp/invapp-commons.version";
 
-    /** Script assets to seed into $PREFIX/bin. */
-    private static final String[] SCRIPT_ASSETS = {
-        "td-pg.sh",
-        "td-kilo-setup",
-        "td-cline-setup",
-        "kilo",
-        "cline"
-    };
-
-
     /** Library version — bump to force refresh on upgrade. */
     public static final String LIBRARY_VERSION = "1.8.7";
 
     private ShellLibraryInstaller() {}
 
     /**
-     * Install/refresh the commons library, profile.d hook, and executable
-     * scripts. Safe to call on every app start; version stamps avoid
-     * redundant writes.
+     * Install/refresh the commons library and profile.d hook. Safe to call
+     * on every app start; a version stamp avoids redundant writes.
+     * {@code td-pg} / Kilo / Cline helpers now live in {@code assets/invapp/bin/}
+     * and are seeded by {@link TermuxBunInstaller}.
      */
     public static void installIfNeeded(@NonNull Context context) {
         File prefix = new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH);
@@ -79,9 +70,6 @@ public final class ShellLibraryInstaller {
         if (!LIBRARY_VERSION.equals(current)) {
             needRefresh = true;
         }
-
-        // Always check scripts — they have independent stamps.
-        installScripts(context, prefix);
 
         if (!needRefresh) {
             return;
@@ -139,30 +127,6 @@ public final class ShellLibraryInstaller {
                 writeTextFile(stamp, LIBRARY_VERSION + "\n");
             } catch (Exception e) {
                 Logger.logWarn(LOG_TAG, "Could not write version stamp: " + e.getMessage());
-            }
-        }
-    }
-
-    /**
-     * Seed executable scripts from assets into $PREFIX/bin. Each script is
-     * stamped individually so it can be refreshed on library version change.
-     */
-    private static void installScripts(@NonNull Context context, @NonNull File prefix) {
-        for (String asset : SCRIPT_ASSETS) {
-            String binName = asset.replace(".sh", "");
-            File dest = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, binName);
-            File scriptStamp = new File(prefix, "var/lib/invapp/" + binName + ".version");
-            String scriptVer = "";
-            try {
-                scriptVer = scriptStamp.isFile() ? readStamp(scriptStamp) : "";
-            } catch (Exception ignored) {}
-            // Refresh if missing or version changed
-            if (dest.isFile() && LIBRARY_VERSION.equals(scriptVer)) {
-                continue;
-            }
-            if (writeAssetToFile(context, asset, dest, 0700)) {
-                Logger.logInfo(LOG_TAG, "Installed " + binName);
-                writeTextFile(scriptStamp, LIBRARY_VERSION + "\n");
             }
         }
     }

@@ -9,15 +9,19 @@ a project moves between phone and container without relearning anything.
 The container installs these assets via `seed.sh`, which rewrites the
 `#!@BASH@` shebangs at install time — easier to lint and test in CI than Java
 string literals. On device, the same asset files are installed with
-`writeExecutableAsset` (`ShellLibraryInstaller`, `ResourceScriptsInstaller`,
-`TermuxHackerThemeInstaller`).
+`assetWithBashShebang` (`TermuxBunInstaller`) and `writeExecutableAsset`
+(`ResourceScriptsInstaller`, `TermuxHackerThemeInstaller`).
+`ShellLibraryInstaller` now seeds only the commons library, `env.sh`, and
+the profile.d hook.
 
 Note: `bin/bun`, `bin/bunx`, `bin/bun-doctor`, `bin/bun-version`,
 `bin/bun-upgrade`, `bin/node`, `td-dev`, `td-ai`, `td-ai-stop`,
 `opencode-server`, `opencode-setup`, `opencode-fix-net`, `grok-setup`,
 `cursor-agent-setup` (shim), `td-agent-worker`, and `td-upgrade` are installed from shared `bin/` assets on
 both device and container. Scaffold, clone, JDK, OCR, and screenshot helpers
-also live in `assets/invapp/bin/` (Phase 33 / FEAT-013c).
+also live in `assets/invapp/bin/` (Phase 33 / FEAT-013c). PostgreSQL, Kilo,
+and Cline helpers (`td-pg`, `td-kilo-setup` / `kilo`, `td-cline-setup` /
+`cline`) joined that tree in Phase 38.
 
 ## What is in here
 
@@ -260,14 +264,14 @@ would report your own healthy server as a foreign listener on `:4000`.
 
 The seed tree now lives in `app/src/main/assets/invapp/` and is the single
 on-disk copy consumed by both `seed.sh` (container) and the app's asset
-installers (`ShellLibraryInstaller`, `ResourceScriptsInstaller`,
+installers (`TermuxBunInstaller`, `ResourceScriptsInstaller`,
 `TermuxHackerThemeInstaller`). When you edit a helper/config/shortcut, edit it
 there and both the image and the APK pick it up on the next build.
 
 Phase 19 moved `opencode-setup`, `opencode-fix-net`, `cursor-agent-setup`,
 `td-agent-worker`, and `td-upgrade` into `assets/invapp/bin/`. Phase 33
-(FEAT-013c) finished the rest (`td-scaffold`, `td-clone`, JDK helpers,
-`termux-api-*`, screenshot/OCR, `invapp-vite-pwa.mjs`) — one seed tree,
+(FEAT-013c) moved scaffold/clone/JDK/OCR. Phase 38 moves `td-pg`,
+`td-kilo-setup` / `kilo`, and `td-cline-setup` / `cline` — one seed tree,
 `INVAPP_ON_DEVICE` for UX / Android-only stubs.
 
 Parity checks worth running after a change:

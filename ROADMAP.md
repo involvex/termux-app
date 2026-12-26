@@ -172,10 +172,10 @@ https://github.com/involvex/termux-app
   even in a container) and the Termux `glibc` + `ld-linux` wrappers
 - `arm` / `i686` images are base-only — bun publishes no 32-bit build, same as
   the APK. Docs: [`docs/docker.md`](docs/docker.md) · `docker/README.md`
-- Follow-up (partial): AI stack helpers (`opencode-setup`, `cursor-agent-setup`,
-  `td-upgrade`, …) live under `app/src/main/assets/invapp/` (Phase 19). Some
-  device-only scripts remain in `TermuxBunInstaller` (scaffold/JDK/OCR) —
-  further unification is a maintainer batch
+- Follow-up: AI stack helpers (`opencode-setup`, `cursor-agent-setup`,
+  `td-upgrade`, …) live under `app/src/main/assets/invapp/` (Phase 19).
+  Scaffold/JDK/OCR moved in Phase 33; `td-pg` / Kilo / Cline moved in Phase 38.
+  Remaining: `td-resource-*` Java literals in `ResourceScriptsInstaller`
 
 ### 16. First-run setup + login banner (done)
 
@@ -434,9 +434,21 @@ https://github.com/involvex/termux-app
 - Docs / offline Help: `docs/ai.md`. Do **not** run `opencode-native update`
 - Also in **v0.211.11**: dpkg healer stops adding blank `*.list` lines
 
+### 38. Seed-tree parity for PostgreSQL / Kilo / Cline (in progress)
+
+- **FEAT-013d** — Move `td-pg`, `td-kilo-setup` / `kilo`, and
+  `td-cline-setup` / `cline` from top-level APK assets into
+  `assets/invapp/bin/`; install via `assetWithBashShebang`; container
+  `seed.sh` copies the same files. Portable `#!@BASH@` + `env.sh`.
+  Keep Kilo/Cline `LD_PRELOAD=` empty + `ld-linux --preload` DNS shim.
+  `td-kilo-setup` still rewrites `$PREFIX/bin/kilo` after install.
+- Gate: `TermuxBunInstallerFeat013dTest` + `shell_lint.yml`
+
 ## Later
 
 - Share draft for v0.211.11 — see `SHARE.md` (do not post from agents)
+- Move `td-resource-*` Java literals out of `ResourceScriptsInstaller`
+  into `assets/invapp/bin/` (device-only proot / LiteRT)
 
 ## Non-goals (for now)
 

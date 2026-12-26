@@ -443,6 +443,18 @@ public final class TermuxBunInstaller {
         writeExec(new File(binDir, "td-screen-ocr"),
                 assetWithBashShebang(context, "invapp/bin/td-screen-ocr", bash));
 
+        // PostgreSQL / Kilo / Cline helpers (Phase 38: shared invapp/bin assets).
+        // Previously seeded from top-level APK assets by ShellLibraryInstaller.
+        writeExec(new File(binDir, "td-pg"),
+                assetWithBashShebang(context, "invapp/bin/td-pg", bash));
+        writeExec(new File(binDir, "td-kilo-setup"),
+                assetWithBashShebang(context, "invapp/bin/td-kilo-setup", bash));
+        writeExec(new File(binDir, "kilo"),
+                assetWithBashShebang(context, "invapp/bin/kilo", bash));
+        writeExec(new File(binDir, "td-cline-setup"),
+                assetWithBashShebang(context, "invapp/bin/td-cline-setup", bash));
+        writeExec(new File(binDir, "cline"),
+                assetWithBashShebang(context, "invapp/bin/cline", bash));
 
         installBashCompletions(prefix);
         ensureWorkspaceDirs();
@@ -820,6 +832,7 @@ public final class TermuxBunInstaller {
             "td-jdk-setup", "invapp-openjdk-recover", "invapp-openjdk-repack-install",
             "jdk-doctor",
             "td-screen-ocr", "termux-screenshot", "termux-api-start", "termux-api-stop",
+            "td-pg", "td-kilo-setup", "kilo", "kilocode", "td-cline-setup", "cline",
             "opencode-setup", "opencode-fix-net", "opencode", "opencode-cli",
             "opencode-native", "bun-doctor",
             "bun-version", "bun-upgrade",
