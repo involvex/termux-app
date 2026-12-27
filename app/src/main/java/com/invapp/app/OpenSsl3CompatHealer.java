@@ -114,8 +114,8 @@ public final class OpenSsl3CompatHealer {
                 if (entry.isDirectory() || !isOpenSsl3LibZipEntry(name)) {
                     continue;
                 }
-                File dest = new File(prefix, name);
-                if (dest.exists()) {
+                File dest = safeDest(prefix, name);
+                if (dest == null || dest.exists()) {
                     continue;
                 }
                 File parent = dest.getParentFile();
@@ -452,8 +452,8 @@ public final class OpenSsl3CompatHealer {
                     if (!isOpenSsl3LibZipEntry(linkPath)) {
                         continue;
                     }
-                    File dest = new File(prefix, linkPath);
-                    if (dest.exists()) {
+                    File dest = safeDest(prefix, linkPath);
+                    if (dest == null || dest.exists()) {
                         continue;
                     }
                     String target = parts[0].replace("/com.termux/",

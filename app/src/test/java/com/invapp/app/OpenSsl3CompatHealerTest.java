@@ -63,6 +63,20 @@ public class OpenSsl3CompatHealerTest {
     }
 
     @Test
+    public void restoreFromBootstrapZip_rejectsZipSlipEntries() throws Exception {
+        File prefix = tempFolder.newFolder("usr-zip-safe");
+        File outside = tempFolder.newFolder("outside");
+        ByteArrayOutputStream zipBytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(zipBytes)) {
+            zip.putNextEntry(new ZipEntry("lib/../../outside/pwned"));
+            zip.write("pwn".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        OpenSsl3CompatHealer.restoreFromBootstrapZip(prefix, zipBytes.toByteArray());
+        assertFalse(new File(outside, "pwned").exists());
+    }
+
+    @Test
     public void restoreFromGzipDeb_extractsUsrLibSonames() throws Exception {
         File prefix = tempFolder.newFolder("usr-deb");
         File work = tempFolder.newFolder("deb-work");
