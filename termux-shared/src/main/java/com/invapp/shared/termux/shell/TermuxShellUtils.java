@@ -48,17 +48,13 @@ public class TermuxShellUtils {
                         StringBuilder builder = new StringBuilder();
                         for (int i = 2; i < bytesRead; i++) {
                             char c = (char) buffer[i];
-                            if (c == ' ' || c == '\n') {
+                            if (c == ' ' || c == '\n' || c == '\r') {
                                 if (builder.length() == 0) {
                                     // Skip whitespace after shebang.
                                 } else {
                                     // End of shebang.
                                     String shebangExecutable = builder.toString();
-                                    if (shebangExecutable.startsWith("/usr") || shebangExecutable.startsWith("/bin")) {
-                                        String[] parts = shebangExecutable.split("/");
-                                        String binary = parts[parts.length - 1];
-                                        interpreter = TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/" + binary;
-                                    }
+                                    interpreter = resolveScriptInterpreter(shebangExecutable);
                                     break;
                                 }
                             } else {
@@ -80,6 +76,157 @@ public class TermuxShellUtils {
         result.add(executable);
         if (arguments != null) Collections.addAll(result, arguments);
         return result.toArray(new String[0]);
+    }
+
+    /**
+     * Map a shebang interpreter onto this prefix. Kernel shebang lookup ignores
+     * {@code LD_PRELOAD}, so a stock {@code com.termux} path or a missing
+     * interpreter must run as {@code $PREFIX/bin/sh} with the script as argv.
+     *
+     * @return interpreter to prefix, or {@code null} to exec the file directly
+     */
+    @Nullable
+    public static String resolveScriptInterpreter(@NonNull String shebangExecutable) {
+        if (shebangExecutable.startsWith("/usr") || shebangExecutable.startsWith("/bin")) {
+            String[] parts = shebangExecutable.split("/");
+            String binary = parts[parts.length - 1];
+            return TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/" + binary;
+        }
+        if (shebangPointsAtStockTermux(shebangExecutable)
+            || !new File(shebangExecutable).exists()
+            || isGuestLinuxElf(new File(shebangExecutable))) {
+            return hostPrefixShell();
+        }
+        return null;
+    }
+
+    /**
+     * {@code $PREFIX/bin/sh} when it is a host binary, otherwise
+     * {@code /system/bin/sh} so a guest-overwritten prefix can still start.
+     */
+    @NonNull
+    public static String hostPrefixShell() {
+        File prefixSh = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "sh");
+        if (prefixSh.isFile() && isGuestLinuxElf(prefixSh)) {
+            return "/system/bin/sh";
+        }
+        return TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/sh";
+    }
+
+    /**
+     * True for a Linux guest ELF ({@code ld-linux} / {@code ld-musl}).
+     * Termux binaries use the Android linker instead.
+     */
+    public static boolean isGuestLinuxElf(@Nullable File file) {
+        String probe = readFileProbe(file, 4096);
+        if (probe == null || probe.length() < 4) {
+            return false;
+        }
+        if (probe.charAt(0) != 0x7f || probe.charAt(1) != 'E'
+            || probe.charAt(2) != 'L' || probe.charAt(3) != 'F') {
+            return false;
+        }
+        return probe.contains("ld-linux") || probe.contains("ld-musl");
+    }
+
+    /**
+     * True when a shared object was built for glibc or musl rather than Bionic.
+     */
+    public static boolean isGuestLinuxSharedObject(@Nullable File file) {
+        String probe = readFileProbe(file, 16384);
+        if (probe == null) {
+            return false;
+        }
+        return probe.contains("libc.musl") || probe.contains("libc.so.6");
+    }
+
+    /** Executable that the Android kernel can actually start. */
+    public static boolean isHostRunnableFile(@Nullable File file) {
+        return file != null && file.exists() && file.canExecute() && !isGuestLinuxElf(file);
+    }
+
+    @Nullable
+    private static String readFileProbe(@Nullable File file, int maxBytes) {
+        if (file == null || !file.isFile()) {
+            return null;
+        }
+        try (FileInputStream in = new FileInputStream(file)) {
+            byte[] buf = new byte[maxBytes];
+            int n = in.read(buf);
+            if (n <= 0) {
+                return null;
+            }
+            return new String(buf, 0, n, java.nio.charset.StandardCharsets.ISO_8859_1);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** True when the shebang still names the inaccessible stock Termux tree. */
+    public static boolean shebangPointsAtStockTermux(@NonNull String shebangExecutable) {
+        return shebangExecutable.contains("/com.termux/")
+            || shebangExecutable.contains("/com.termux");
+    }
+
+    /**
+     * Whether {@code $PREFIX/bin/login} can start a session. A leftover stock
+     * shebang is usable when the remap target {@code $PREFIX/bin/sh} exists.
+     */
+    public static boolean canStartLoginScript(@NonNull File loginFile) {
+        if (!loginFile.isFile() || !loginFile.canExecute()) {
+            return false;
+        }
+        if (isGuestLinuxElf(loginFile)) {
+            return false;
+        }
+        try (FileInputStream in = new FileInputStream(loginFile)) {
+            byte[] buffer = new byte[256];
+            int bytesRead = in.read(buffer);
+            if (bytesRead >= 4
+                && buffer[0] == 0x7F && buffer[1] == 'E' && buffer[2] == 'L' && buffer[3] == 'F') {
+                return isHostRunnableFile(loginFile);
+            }
+            File prefixSh = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "sh");
+            if (isHostRunnableFile(prefixSh)) {
+                return true;
+            }
+            if (bytesRead > 2 && buffer[0] == '#' && buffer[1] == '!') {
+                StringBuilder builder = new StringBuilder();
+                for (int i = 2; i < bytesRead; i++) {
+                    char c = (char) buffer[i];
+                    if (c == ' ' || c == '\n' || c == '\r') {
+                        if (builder.length() == 0) {
+                            continue;
+                        }
+                        break;
+                    }
+                    builder.append(c);
+                }
+                String shebang = builder.toString();
+                if (!shebang.isEmpty()) {
+                    String mapped = shebang;
+                    if (shebangPointsAtStockTermux(shebang)) {
+                        mapped = shebang.replace("/com.termux/",
+                            "/" + TermuxConstants.TERMUX_PACKAGE_NAME + "/");
+                    }
+                    if (isHostRunnableFile(new File(mapped))
+                        || isHostRunnableFile(new File(shebang))) {
+                        return true;
+                    }
+                    String remapped = resolveScriptInterpreter(shebang);
+                    if (remapped != null && isHostRunnableFile(new File(remapped))) {
+                        return true;
+                    }
+                }
+            } else {
+                // No shebang: setupShellCommandArguments uses $PREFIX/bin/sh.
+                return isHostRunnableFile(prefixSh);
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        File bash = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "bash");
+        return isHostRunnableFile(bash);
     }
 
     /** Clear files under {@link TermuxConstants#TERMUX_TMP_PREFIX_DIR_PATH}. */

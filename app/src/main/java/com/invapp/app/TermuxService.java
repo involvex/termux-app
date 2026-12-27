@@ -594,6 +594,10 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         executionCommand.setShellCommandShellEnvironment = true;
         executionCommand.terminalTranscriptRows = mProperties.getTerminalTranscriptRows();
 
+        // pkg/pd may have unpacked stock login + proot ELF since the last
+        // session. Rewrap before JNI exec so the next shell still starts.
+        TermuxBunInstaller.rewrapProotIfNeeded(this);
+
         if (Logger.getLogLevel() >= Logger.LOG_LEVEL_VERBOSE)
             Logger.logVerboseExtended(LOG_TAG, executionCommand.toString());
 

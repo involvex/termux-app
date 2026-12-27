@@ -16,6 +16,8 @@ import com.invapp.shared.errors.Errno;
 import com.invapp.shared.logger.Logger;
 import com.invapp.shared.shell.command.environment.IShellEnvironment;
 import com.invapp.shared.shell.ShellUtils;
+import com.invapp.shared.termux.shell.TermuxShellUtils;
+import com.invapp.shared.termux.shell.command.environment.TermuxShellEnvironment;
 import com.invapp.terminal.TerminalSession;
 import com.invapp.terminal.TerminalSessionClient;
 
@@ -93,12 +95,25 @@ public class TermuxSession {
         boolean isLoginShell = false;
         if (executionCommand.executable == null) {
             if (!executionCommand.isFailsafe) {
+                // Repair stock login shebang before canExecute() picks it.
+                TermuxShellEnvironment.healLoginScriptStockPackagePaths();
                 for (String shellBinary : UnixShellEnvironment.LOGIN_SHELL_BINARIES) {
                     File shellFile = new File(defaultBinPath, shellBinary);
-                    if (shellFile.canExecute()) {
-                        executionCommand.executable = shellFile.getAbsolutePath();
-                        break;
+                    if (!shellFile.canExecute()) {
+                        continue;
                     }
+                    if ("login".equals(shellBinary)
+                        && !TermuxShellUtils.canStartLoginScript(shellFile)) {
+                        Logger.logWarn(LOG_TAG, "Skipping unusable login shell: " + shellFile);
+                        continue;
+                    }
+                    if (!"login".equals(shellBinary)
+                        && TermuxShellUtils.isGuestLinuxElf(shellFile)) {
+                        Logger.logWarn(LOG_TAG, "Skipping guest-overwritten shell: " + shellFile);
+                        continue;
+                    }
+                    executionCommand.executable = shellFile.getAbsolutePath();
+                    break;
                 }
             }
 

@@ -51,6 +51,26 @@ static const char* NEW_KEEPALIVE_COMPONENT =
 
 static char* replace_all_alloc(const char* src, const char* from, const char* to);
 
+/*
+ * True if colon-separated path list contains dir as a full element.
+ * "…/usr/libexec/proot-libs" must not count as "…/usr/lib".
+ */
+static int path_list_has_dir(const char* list, const char* dir) {
+    if (!list || !dir || !dir[0]) return 0;
+    size_t dlen = strlen(dir);
+    const char* p = list;
+    while (*p) {
+        if (strncmp(p, dir, dlen) == 0) {
+            char n = p[dlen];
+            if (n == '\0' || n == ':') return 1;
+        }
+        const char* colon = strchr(p, ':');
+        if (!colon) break;
+        p = colon + 1;
+    }
+    return 0;
+}
+
 /* Derived paths for SSH/login sessions (sshd clears LD_* in the child env). */
 static const char* NEW_HOME = "/data/data/com.involvex.termux_app/files/home";
 static const char* NEW_USR = "/data/data/com.involvex.termux_app/files/usr";
@@ -630,7 +650,7 @@ static char** rewrite_envp_for_exec(const char* filename, char* const envp[]) {
                 out[oi++] = (char*)entry;
                 continue;
             }
-            int has_new = strstr(rewritten, NEW_LIB) != NULL;
+            int has_new = path_list_has_dir(rewritten, NEW_LIB);
             size_t nlen = strlen(NEW_LIB) + 1 + strlen(rewritten) + 1
                 + strlen("LD_LIBRARY_PATH=");
             char* merged = (char*)malloc(nlen + 8);

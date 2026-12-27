@@ -266,6 +266,14 @@ See `ROADMAP.md`.
   maps filesystem ops). Reopen the app so the Java healer restores the
   libs, or wipe app data, then `apt full-upgrade`. Use `/system/bin/*`
   while Termux coreutils cannot link.
+- `exec(…/bin/login): No such file or directory` after `pd` / `pkg` —
+  app-exec of `$PREFIX/bin/login` uses the kernel shebang, which ignores
+  `LD_PRELOAD`. `pkg` replacing `termux-tools` restores the stock
+  `#!/data/data/com.termux/…/sh` line. New sessions rewrite leftover
+  `com.termux` paths in `login` and remap a missing/stock interpreter to
+  `$PREFIX/bin/sh`. Failsafe (`/system/bin/sh`) still works. Do not treat
+  a seeded `$PREFIX/bin/proot` wrapper as installed proot unless
+  `$PREFIX/libexec/proot-bin` exists.
 - `pd run …` / `proot-distro` → `execve("/usr/bin/bash"): No such file or
   directory`, guest `libc.so` missing, or `unknown option '-e'` — stock
   `proot` under the path redirector breaks guest execve. The fork-safe
@@ -277,8 +285,8 @@ See `ROADMAP.md`.
   missing); empty path breaks host `proot-bin` (DT_RUNPATH still points at
   stock `com.termux`, redirector is cleared). Termux proot has no `-e/--env`.
   Host shell may still export `$PREFIX/lib` for bash. After `pkg reinstall
-  proot`, reopen or run a helper that calls `td_udocker_ensure_proot`
-  (ELF lands on `bin/proot` again — must move back to libexec). Incomplete
+  proot`, reopen or start a new session (rewrappers relocate the ELF) or
+  run a helper that calls `td_udocker_ensure_proot`. Incomplete
   rootfs: `pd reset <distro> && pd install <distro>`. Prefer
   `td-resource-linux` for Ubuntu/Debian and `td-nethunter*` for Kali.
 - `td-resource-linux --run bash` → `cannot execute binary file`,
@@ -287,6 +295,16 @@ See `ROADMAP.md`.
   `env LD_LIBRARY_PATH= proot` with a bash-shebang wrapper. Reopen the app;
   `--run` rewrites `run.sh` (maps bare `bash`/`sh` → `/bin/bash --login`,
   calls `proot-bin` under cleared lib path).
+- `CANNOT LINK` `libc.musl-*` / `libc.so.6` on host `rm`, `id`/`find` missing,
+  `bad interpreter` on bash, then `exec(…/login)` ENOENT after
+  `td-resource-linux` / `ivx-setup linux` — LXC rootfs tarballs ship absolute
+  usrmerge symlinks (`/lib` → `/usr/lib`). Host `tar` follows them; with
+  `LD_PRELOAD` set the redirector maps `/usr` onto `$PREFIX`, so guest
+  bash/coreutils/openssl overwrite the host prefix. Extract now binds those
+  guest dirs back into the rootfs and fallback tar uses `LD_PRELOAD=`.
+  Reopen the app so `PrefixClobberHealer` restores bootstrap host files,
+  then `pkg install -f coreutils bash openssl`. Do not extract a rootfs
+  into `$PREFIX`.
 - `litert-lm` → `cannot locate symbol "_ZN7android18egl_get_connectionEv"` /
   `egl_*` — every Android `litert-lm-api` wheel (0.14 → 0.18) hard-links
   `libEGL/libGLESv2/libGLESv3`, and the system `libGLESv3.so` needs a

@@ -461,7 +461,7 @@ public final class TermuxInstaller {
      * prefix. ELF binaries keep stock paths and rely on the LD_PRELOAD
      * redirector at runtime.
      */
-    private static byte[] rewriteEmbeddedPackageName(byte[] fileBytes) {
+    static byte[] rewriteEmbeddedPackageName(byte[] fileBytes) {
         byte[] oldPackageBytes = "com.termux".getBytes(StandardCharsets.UTF_8);
         byte[] newPackageBytes = TermuxConstants.TERMUX_PACKAGE_NAME.getBytes(StandardCharsets.UTF_8);
 
