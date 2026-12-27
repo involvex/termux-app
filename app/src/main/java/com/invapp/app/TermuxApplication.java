@@ -64,6 +64,9 @@ public class TermuxApplication extends Application {
         if (isTermuxFilesDirectoryAccessible) {
             Logger.logInfo(LOG_TAG, "Termux files directory is accessible");
 
+            // Restore libcrypto.so.3 before helpers that might exec Termux rm/id.
+            OpenSsl3CompatHealer.healIfNeeded();
+
             error = TermuxFileUtils.isAppsTermuxAppDirectoryAccessible(true, true);
             if (error != null) {
                 Logger.logErrorExtended(LOG_TAG, "Create apps/termux-app directory failed\n" + error);

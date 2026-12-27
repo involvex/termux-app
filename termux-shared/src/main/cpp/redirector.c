@@ -80,6 +80,17 @@ static const char* redirect_path(const char* path, char* buffer, size_t bufsize)
         snprintf(buffer, bufsize, "%s%s", NEW_PREFIX, p + OLD_USER_PREFIX_LEN);
         return buffer;
     }
+    /* apt/dpkg and termux-exec still mention FHS /usr paths. Map them onto
+     * $PREFIX so /usr/bin/ischroot (and com.termux rewrites of it) land in
+     * the real prefix. Do not map /usrfoo. */
+    if (strcmp(p, "usr") == 0) {
+        snprintf(buffer, bufsize, "%s", NEW_USR);
+        return buffer;
+    }
+    if (strncmp(p, "usr/", 4) == 0) {
+        snprintf(buffer, bufsize, "%s%s", NEW_USR, p + 3);
+        return buffer;
+    }
     return path;
 }
 

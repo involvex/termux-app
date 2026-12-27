@@ -41,6 +41,8 @@ import java.nio.charset.StandardCharsets;
  *       login banner hook (no {@code ~/.bashrc} edits)</li>
  *   <li>{@code $PREFIX/etc/profile.d/invapp-network.sh} — optional
  *       HTTP(S)/SOCKS/GOPROXY exports from user config</li>
+ *   <li>{@code $PREFIX/etc/profile.d/invapp.sh} — restore prefix lib path and
+ *       re-inject the path redirector after stock login</li>
  *   <li>{@code $PREFIX/etc/bash_completion.d/invapp-ivx.bash} — completions
  *       for the new commands</li>
  * </ul>
@@ -54,7 +56,7 @@ public final class IvxConfigureInstaller {
     private static final String LOG_TAG = "IvxConfigureInstaller";
 
     /** Bumped when the seeded shell assets change in a user-visible way. */
-    public static final String VERSION = "1.4.4";
+    public static final String VERSION = "1.4.5";
 
     public static final String ASSET_CONFIGURE = "invapp/bin/ivx-configure";
     public static final String ASSET_SETUP = "invapp/bin/ivx-setup";
@@ -70,6 +72,7 @@ public final class IvxConfigureInstaller {
     public static final String ASSET_BANNER = "invapp/banner.sh";
     public static final String ASSET_HOOK = "invapp/config/profile.d/invapp-banner.sh";
     public static final String ASSET_NETWORK_HOOK = "invapp/config/profile.d/invapp-network.sh";
+    public static final String ASSET_ENV_HOOK = "invapp/config/profile.d/invapp.sh";
     public static final String ASSET_COMPLETION = "invapp/config/bash_completion.d/invapp-ivx.bash";
 
     public static final String BIN_CONFIGURE = "ivx-configure";
@@ -87,6 +90,7 @@ public final class IvxConfigureInstaller {
     private static final String LIB_BANNER_REL = "lib/invapp/banner.sh";
     private static final String HOOK_REL = "etc/profile.d/invapp-banner.sh";
     private static final String NETWORK_HOOK_REL = "etc/profile.d/invapp-network.sh";
+    private static final String ENV_HOOK_REL = "etc/profile.d/invapp.sh";
     private static final String COMPLETION_REL = "etc/bash_completion.d/invapp-ivx.bash";
     private static final String STAMP_REL = "var/lib/invapp/ivx.version";
 
@@ -168,6 +172,11 @@ public final class IvxConfigureInstaller {
     }
 
     @NonNull
+    public static File envHookFile() {
+        return new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH, ENV_HOOK_REL);
+    }
+
+    @NonNull
     public static File completionFile() {
         return new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH, COMPLETION_REL);
     }
@@ -220,6 +229,7 @@ public final class IvxConfigureInstaller {
         ok &= ShellLibraryInstaller.writeAssetToFile(context, ASSET_BANNER, bannerFile());
         ok &= ShellLibraryInstaller.writeAssetToFile(context, ASSET_HOOK, hookFile());
         ok &= ShellLibraryInstaller.writeAssetToFile(context, ASSET_NETWORK_HOOK, networkHookFile());
+        ok &= ShellLibraryInstaller.writeAssetToFile(context, ASSET_ENV_HOOK, envHookFile());
         ok &= ShellLibraryInstaller.writeAssetToFile(context, ASSET_COMPLETION, completionFile());
 
         if (!ok) {

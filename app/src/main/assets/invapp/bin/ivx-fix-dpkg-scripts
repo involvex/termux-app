@@ -4,6 +4,8 @@
 # Fixes:
 #   - info/format must be exactly "1\n" (older helpers prepended a shebang)
 #   - maintainer scripts (preinst/…) stock shebangs + com.termux → this package id
+#   - *.triggers / *.list / conffiles / md5sums / status: keep stock com.termux
+#     paths so dpkg Replaces matches new debs; rewrite this package id back
 #   - *.triggers / *.list / other metadata: strip accidental shebangs, ensure
 #     trailing newlines (dpkg: "too-long line or missing newline in …triggers")
 #   - blank lines in *.list (dpkg: "contains empty filename") — often from a
@@ -136,14 +138,20 @@ triggers_looks_corrupt() {
     return 1
 }
 
+# dpkg Replaces compares path strings. New debs write stock com.termux paths;
+# keep lists/status on that namespace (redirector maps filesystem ops).
+normalize_meta_to_stock() {
+    local f="$1"
+    [ -s "$f" ] || return 0
+    if grep -q "$NEW" "$f" 2>/dev/null; then
+        sed -i "s|$NEW|$OLD|g" "$f" 2>/dev/null || true
+    fi
+}
+
 heal_meta_file() {
     local f="$1" base="$2"
     strip_leading_shebang "$f"
-    # Path rewrite can leave stock package id in .list paths — safe for redirects,
-    # but keep .triggers free of accidental shebang-only debris.
-    if [ -s "$f" ] && grep -q "$OLD" "$f" 2>/dev/null; then
-        sed -i "s|$OLD|$NEW|g" "$f" 2>/dev/null || true
-    fi
+    normalize_meta_to_stock "$f"
     case "$base" in
         *.list)
             strip_empty_list_lines "$f"
@@ -219,6 +227,14 @@ fixdir() {
 fixdir "$PREFIX/var/lib/dpkg/tmp.ci"
 fixdir "$INFO"
 heal_triggers_db
+normalize_meta_to_stock "$PREFIX/var/lib/dpkg/status"
+normalize_meta_to_stock "$PREFIX/var/lib/dpkg/available"
+if [ -d "$TRIGDB" ]; then
+    for _tf in "$TRIGDB"/*; do
+        [ -f "$_tf" ] || continue
+        normalize_meta_to_stock "$_tf"
+    done
+fi
 echo "ivx-fix-dpkg-scripts: patched maintainer scripts + healed info/*.triggers|list under tmp.ci and info"
 echo "hint: if pkg upgrade still fails on a named .triggers file, remove it then reinstall:"
 echo "  rm -f \"\$PREFIX/var/lib/dpkg/info/<pkg>.triggers\" && pkg install -f <pkg>"

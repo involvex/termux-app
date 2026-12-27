@@ -75,7 +75,7 @@ public class DpkgMaintainerScriptFixTest {
         String out = TermuxShellEnvironment.patchDpkgMaintainerScriptText(
             damaged, PREFIX, "foo.list");
         assertFalse(out.startsWith("#!"));
-        assertTrue(out.startsWith("/data/data/com.involvex.termux_app/files/usr/bin/foo\n"));
+        assertTrue(out.startsWith("/data/data/com.termux/files/usr/bin/foo\n"));
     }
 
     @Test
@@ -95,8 +95,8 @@ public class DpkgMaintainerScriptFixTest {
             damaged, PREFIX, "desktop-file-utils.triggers");
         assertFalse(out.startsWith("#!"));
         assertTrue(out.endsWith("\n"));
-        assertTrue(out.contains("com.involvex.termux_app"));
-        assertFalse(out.contains("com.termux/"));
+        assertTrue(out.contains("com.termux/"));
+        assertFalse(out.contains("com.involvex.termux_app"));
     }
 
     @Test
@@ -123,8 +123,38 @@ public class DpkgMaintainerScriptFixTest {
         String damaged = "/data/data/com.termux/files/usr/bin/attr\n\n";
         String out = TermuxShellEnvironment.patchDpkgMaintainerScriptText(
             damaged, PREFIX, "attr-glibc.list");
-        assertEquals("/data/data/com.involvex.termux_app/files/usr/bin/attr\n", out);
+        assertEquals("/data/data/com.termux/files/usr/bin/attr\n", out);
         assertFalse(out.contains("\n\n"));
+    }
+
+    @Test
+    public void list_normalizesInVxPathsBackToStock() {
+        String damaged = "/data/data/com.involvex.termux_app/files/usr/lib/libcrypto.so.3\n";
+        String out = TermuxShellEnvironment.patchDpkgMaintainerScriptText(
+            damaged, PREFIX, "openssl.list");
+        assertEquals("/data/data/com.termux/files/usr/lib/libcrypto.so.3\n", out);
+        assertEquals("/data/data/com.termux/files/usr/etc/tls/openssl.cnf",
+            TermuxShellEnvironment.normalizeDpkgPathMetadataToStock(
+                "/data/data/com.involvex.termux_app/files/usr/etc/tls/openssl.cnf"));
+    }
+
+    @Test
+    public void conffiles_keepStockPaths() {
+        String body = "/data/data/com.termux/files/usr/etc/tls/openssl.cnf\n";
+        String out = TermuxShellEnvironment.patchDpkgMaintainerScriptText(
+            body, PREFIX, "openssl.conffiles");
+        assertEquals(body, out);
+        assertTrue(TermuxShellEnvironment.isDpkgStockPathMetaFileName("openssl.conffiles"));
+        assertTrue(TermuxShellEnvironment.isDpkgStockPathMetaFileName("status"));
+    }
+
+    @Test
+    public void aptPrefixOverride_setsIschrootUnderPrefix() {
+        String conf = TermuxShellEnvironment.buildAptPrefixOverrideConf(
+            PREFIX, "/data/data/com.involvex.termux_app/cache/apt", PREFIX + "/var/log/apt");
+        assertTrue(conf.contains("Dir::Bin::ischroot \"" + PREFIX + "/bin/ischroot\";"));
+        assertTrue(conf.contains("Dir::Bin::dpkg \"" + PREFIX + "/bin/dpkg\";"));
+        assertFalse(conf.contains("Dir::Bin::ischroot \"/usr/bin/ischroot\";"));
     }
 
     @Test

@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -86,5 +87,20 @@ public class TermuxInstallerTest {
         } catch (IOException expected) {
             // expected
         }
+    }
+
+    @Test
+    public void bootstrapRewrite_skipsDpkgPathMetadata() {
+        assertFalse(TermuxInstaller.shouldRewriteBootstrapZipEntry("var/lib/dpkg/status"));
+        assertFalse(TermuxInstaller.shouldRewriteBootstrapZipEntry("var/lib/dpkg/info/openssl.list"));
+        assertFalse(TermuxInstaller.shouldRewriteBootstrapZipEntry(
+            "var/lib/dpkg/info/openssl.conffiles"));
+        assertFalse(TermuxInstaller.shouldRewriteBootstrapZipEntry(
+            "var/lib/dpkg/info/openssl.md5sums"));
+        assertFalse(TermuxInstaller.shouldRewriteBootstrapZipEntry("./var/lib/dpkg/info/openssl.list"));
+        assertTrue(TermuxInstaller.shouldRewriteBootstrapZipEntry(
+            "var/lib/dpkg/info/openssl.postinst"));
+        assertTrue(TermuxInstaller.shouldRewriteBootstrapZipEntry("bin/login"));
+        assertTrue(TermuxInstaller.shouldRewriteBootstrapZipEntry("etc/tls/openssl.cnf"));
     }
 }
