@@ -10,6 +10,8 @@ import android.system.Os;
 import android.util.Pair;
 import android.view.WindowManager;
 
+import androidx.annotation.Nullable;
+
 import com.invapp.R;
 import com.invapp.shared.file.FileUtils;
 import com.invapp.shared.termux.crash.TermuxCrashUtils;
@@ -212,7 +214,11 @@ public final class TermuxInstaller {
                                     // Unequal length: expand/replace in non-ELF files only (shebangs,
                                     // scripts, configs). ELF RUNPATH still relies on LD_PRELOAD
                                     // redirector — kernel shebang lookup does not.
-                                    fileBytes = rewriteEmbeddedPackageName(fileBytes);
+                                    // dpkg status/list/conffiles stay on stock com.termux paths so
+                                    // Replaces takeover matches new debs (openssl3 → libcrypto.so.3).
+                                    if (shouldRewriteBootstrapZipEntry(zipEntryName)) {
+                                        fileBytes = rewriteEmbeddedPackageName(fileBytes);
+                                    }
 
                                     try (FileOutputStream outStream = new FileOutputStream(targetFile)) {
                                         outStream.write(fileBytes);
@@ -241,6 +247,8 @@ public final class TermuxInstaller {
                     }
 
                     Logger.logInfo(LOG_TAG, "Bootstrap packages installed successfully.");
+
+                    OpenSsl3CompatHealer.healIfNeeded();
 
                     // Ship official Android Bun into $PREFIX/bin after a fresh prefix.
                     TermuxBunInstaller.installIfNeeded(activity);
@@ -408,6 +416,39 @@ public final class TermuxInstaller {
 
     private static Error ensureDirectoryExists(File directory) {
         return FileUtils.createDirectoryFile(directory.getAbsolutePath());
+    }
+
+    /**
+     * {@code false} for dpkg database metadata that must stay on the stock
+     * {@code com.termux} path namespace. New repo debs write those same strings;
+     * rewriting bootstrap lists to this fork's package id makes {@code Replaces}
+     * compare two different keys for the same file and OpenSSL 4 unpack then
+     * deletes {@code libcrypto.so.3}. Maintainer scripts still rewrite so
+     * shebangs resolve without relying on the redirector.
+     */
+    static boolean shouldRewriteBootstrapZipEntry(@Nullable String zipEntryName) {
+        if (zipEntryName == null || zipEntryName.isEmpty()) {
+            return true;
+        }
+        String name = zipEntryName;
+        if (name.startsWith("./")) {
+            name = name.substring(2);
+        }
+        if ("var/lib/dpkg/status".equals(name)
+            || "var/lib/dpkg/available".equals(name)
+            || "var/lib/dpkg/diversions".equals(name)
+            || "var/lib/dpkg/statoverride".equals(name)) {
+            return false;
+        }
+        if (name.startsWith("var/lib/dpkg/triggers/")
+            || name.startsWith("var/lib/dpkg/updates/")) {
+            return false;
+        }
+        if (name.startsWith("var/lib/dpkg/info/")) {
+            String base = name.substring(name.lastIndexOf('/') + 1);
+            return TermuxShellEnvironment.isDpkgMaintainerScriptFileName(base);
+        }
+        return true;
     }
 
     /**

@@ -46,6 +46,8 @@ public class IvxConfigureInstallerTest {
         assertTrue(rel(IvxConfigureInstaller.hookFile()).endsWith("etc/profile.d/invapp-banner.sh"));
         assertTrue(rel(IvxConfigureInstaller.networkHookFile())
             .endsWith("etc/profile.d/invapp-network.sh"));
+        assertTrue(rel(IvxConfigureInstaller.envHookFile())
+            .endsWith("etc/profile.d/invapp.sh"));
         assertTrue(rel(IvxConfigureInstaller.completionFile())
             .endsWith("etc/bash_completion.d/invapp-ivx.bash"));
     }
@@ -138,6 +140,8 @@ public class IvxConfigureInstallerTest {
             || body.contains("triggers_looks_corrupt"));
         assertTrue("must strip blank *.list lines (dpkg empty filename)",
             body.contains("strip_empty_list_lines"));
+        assertTrue("must keep dpkg lists/status on stock com.termux paths",
+            body.contains("normalize_meta_to_stock") && body.contains("s|$NEW|$OLD|g"));
         int ensureStart = body.indexOf("ensure_trailing_newline()");
         int ensureEnd = body.indexOf("strip_empty_list_lines()");
         assertTrue(ensureStart >= 0 && ensureEnd > ensureStart);
@@ -168,6 +172,14 @@ public class IvxConfigureInstallerTest {
         assertTrue("must not scrape free proxy lists",
             !hook.contains("proxy-list") && !hook.contains("proxifly"));
         assertTrue("must source user config", hook.contains("invapp/config"));
+    }
+
+    @Test
+    public void envHook_reinjectsRedirectorAfterLogin() {
+        String hook = read("invapp/config/profile.d/invapp.sh");
+        assertTrue(hook.contains("libinvapp-redirector.so"));
+        assertTrue(hook.contains("LD_PRELOAD"));
+        assertTrue(hook.contains("LD_LIBRARY_PATH"));
     }
 
     @Test
@@ -225,6 +237,7 @@ public class IvxConfigureInstallerTest {
             "invapp/banner.sh",
             "invapp/config/profile.d/invapp-banner.sh",
             "invapp/config/profile.d/invapp-network.sh",
+            "invapp/config/profile.d/invapp.sh",
             "invapp/config/bash_completion.d/invapp-ivx.bash",
         };
         for (String asset : assets) {

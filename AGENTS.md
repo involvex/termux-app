@@ -251,10 +251,21 @@ See `ROADMAP.md`.
   extra `\n` while OpenSSL libs were mid-upgrade). Reopen the app or run
   `ivx-fix-dpkg-scripts` (strips empty `*.list` lines). Do not delete the
   `.list` unless you will `pkg install -f <pkg>` immediately after.
+- `unable to open file /data/data/com.termux/files/usr/bin/ischroot` —
+  apt probes `Dir::Bin::ischroot` (`/usr/bin/ischroot`); termux-exec
+  rewrites that to the stock prefix. `00invapp-prefix` now sets
+  `Dir::Bin::ischroot` to `$PREFIX/bin/ischroot`, the redirector maps
+  `/usr/…`, and `profile.d/invapp.sh` re-injects `LD_PRELOAD` after login.
 - `CANNOT LINK … libcrypto.so.3` / `libssl.so.3` after OpenSSL 4 — Termux
   `openssl` 4.1.1 ships `.so.4`; older `coreutils`/`curl` need the
-  `openssl3` compat package. `dpkg -i openssl3_*.deb` then
-  `apt full-upgrade`; use `/system/bin/*` while Termux coreutils cannot link.
+  `openssl3` compat package. On this fork `openssl3` can set up and still
+  lose `.so.3`: bootstrap dpkg lists used to be rewritten to InVx paths
+  while new debs write stock `com.termux` paths, so `Replaces` never
+  takes over and OpenSSL 4 unpack deletes the SONAMEs. Keep
+  `status`/`*.list`/`*.conffiles`/`*.md5sums` on stock paths (redirector
+  maps filesystem ops). Reopen the app so the Java healer restores the
+  libs, or wipe app data, then `apt full-upgrade`. Use `/system/bin/*`
+  while Termux coreutils cannot link.
 - `pd run …` / `proot-distro` → `execve("/usr/bin/bash"): No such file or
   directory`, guest `libc.so` missing, or `unknown option '-e'` — stock
   `proot` under the path redirector breaks guest execve. The fork-safe
@@ -447,7 +458,7 @@ without testing bootstrap + all ABIs.
 | JDK (build) | `17` (Android Studio Flamingo+) |
 | Java compat | `1.8` + `coreLibraryDesugaring` (`desugar_jdk_libs:2.1.5`) |
 | App version | `versionCode 223`, `versionName 0.211.11` (semver-enforced at build) |
-| Bootstrap | `2026.02.12-r1+apt.android-7` (aarch64/arm/i686/x86_64, SHA-256 verified); android-5: `2022.04.28-r6` |
+| Bootstrap | `2026.12.27-r1+apt.android-7` (aarch64/arm/i686/x86_64, SHA-256 verified); android-5: `2022.04.28-r6` |
 | Bun | Pin + SHA-256 in [`app/bun-versions.json`](app/bun-versions.json) (currently **1.4.5**); Gradle `downloadBunBootstraps` + `BuildConfig.BUNDLED_BUN_VERSION`; `.incbin` into `libinvapp-bun`, extracted by `TermuxBunInstaller` |
 | Editor | 4-space, LF, UTF-8, final newline (`.editorconfig`); 2-space for `*.yaml` |
 

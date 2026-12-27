@@ -162,26 +162,7 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
         FileUtils.createDirectoryFile(prefix + "/var/lib/apt/lists/partial");
         FileUtils.createDirectoryFile(logApt);
 
-        String aptConf = ""
-            + "// Managed by termux-app fork — override compiled-in com.termux paths\n"
-            + "Dir::State \"" + prefix + "/var/lib/apt\";\n"
-            + "Dir::State::status \"" + prefix + "/var/lib/dpkg/status\";\n"
-            + "Dir::Cache \"" + cacheApt + "\";\n"
-            + "Dir::Etc \"" + prefix + "/etc/apt\";\n"
-            + "Dir::Log \"" + logApt + "\";\n"
-            + "Dir::Bin::methods \"" + prefix + "/lib/apt/methods\";\n"
-            + "Dir::Bin::solvers:: \"" + prefix + "/lib/apt/solvers\";\n"
-            + "Dir::Bin::planners:: \"" + prefix + "/lib/apt/planners\";\n"
-            + "Dir::Bin::dpkg \"" + prefix + "/bin/dpkg\";\n"
-            + "Dir::Bin::apt-key \"" + prefix + "/bin/apt-key\";\n"
-            + "Dir::Bin::gpgv \"" + prefix + "/bin/gpgv\";\n"
-            + "Dir::Bin::gzip \"" + prefix + "/bin/gzip\";\n"
-            + "Dir::Bin::bzip2 \"" + prefix + "/bin/bzip2\";\n"
-            + "Dir::Bin::xz \"" + prefix + "/bin/xz\";\n"
-            + "Dir::Bin::lz4 \"" + prefix + "/bin/lz4\";\n"
-            + "Dir::Bin::zstd \"" + prefix + "/bin/zstd\";\n"
-            + "Dir::Bin::lzma \"" + prefix + "/bin/xz\";\n"
-            + "DPkg::Path \"" + prefix + "/bin\";\n";
+        String aptConf = buildAptPrefixOverrideConf(prefix, cacheApt, logApt);
 
         String aptConfPath = aptConfDir + "/00invapp-prefix";
         Error aptErr = FileUtils.writeTextToFile("apt.conf.d/00invapp-prefix", aptConfPath,
@@ -219,6 +200,7 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
         patchBinaryWrapperForRedirector(prefix + "/bin/sshd", false);
 
         fixDpkgMaintainerScripts(prefix);
+        normalizeDpkgDatabaseToStockPaths(prefix);
         fixStockTermuxPathsInPrefixConfigs(prefix);
         installSshSessionEnvOverrides(prefix);
         repairTermuxAmLauncher(prefix);
@@ -392,6 +374,55 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
     }
 
     /**
+     * Existing prefixes may already have InVx paths in {@code status} / lists.
+     * Put those strings back on {@code com.termux} so the next {@code Replaces}
+     * upgrade can take over {@code libcrypto.so.3}.
+     */
+    private synchronized static void normalizeDpkgDatabaseToStockPaths(@NonNull String prefix) {
+        int fixed = 0;
+        fixed += normalizeDpkgMetadataFile(new File(prefix + "/var/lib/dpkg/status"));
+        fixed += normalizeDpkgMetadataFile(new File(prefix + "/var/lib/dpkg/available"));
+        File triggers = new File(prefix + "/var/lib/dpkg/triggers");
+        File[] triggerFiles = triggers.listFiles();
+        if (triggerFiles != null) {
+            for (File file : triggerFiles) {
+                if (file.isFile()) {
+                    fixed += normalizeDpkgMetadataFile(file);
+                }
+            }
+        }
+        if (fixed > 0) {
+            Logger.logInfo(LOG_TAG, "Normalized " + fixed
+                + " dpkg database file(s) back to stock com.termux paths");
+        }
+    }
+
+    private static int normalizeDpkgMetadataFile(@NonNull File file) {
+        if (!file.isFile()) {
+            return 0;
+        }
+        StringBuilder contents = new StringBuilder();
+        Error readError = FileUtils.readTextFromFile(file.getName(), file.getAbsolutePath(),
+            Charset.defaultCharset(), contents, true);
+        if (readError != null) {
+            return 0;
+        }
+        String text = contents.toString();
+        String patched = normalizeDpkgPathMetadataToStock(text);
+        if (patched.equals(text)) {
+            return 0;
+        }
+        Error writeError = FileUtils.writeTextToFile(file.getName(), file.getAbsolutePath(),
+            Charset.defaultCharset(), patched, false);
+        if (writeError != null) {
+            Logger.logErrorExtended(LOG_TAG, "Failed to normalize " + file.getName()
+                + "\n" + writeError);
+            return 0;
+        }
+        return 1;
+    }
+
+    /**
      * Restore {@code $PREFIX/var/lib/dpkg/info/format} when missing or corrupted
      * (e.g. older helpers prepended a shebang). dpkg expects exactly {@code 1}
      * plus a newline. Prefer {@code ivx-fix-dpkg-scripts} on device.
@@ -471,6 +502,61 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
     }
 
     /**
+     * Path-bearing dpkg metadata that must stay on the stock {@code com.termux}
+     * namespace so {@code Replaces} takeover matches new repo debs.
+     */
+    public static boolean isDpkgStockPathMetaFileName(@NonNull String fileName) {
+        return isDpkgLineMetaFileName(fileName)
+            || "status".equals(fileName)
+            || "available".equals(fileName);
+    }
+
+    /**
+     * apt drop-in that points compiled-in {@code /usr} helpers at this prefix.
+     * Includes {@code Dir::Bin::ischroot} so apt does not exec
+     * {@code /usr/bin/ischroot} (termux-exec rewrites that to the stock prefix).
+     */
+    @NonNull
+    public static String buildAptPrefixOverrideConf(@NonNull String prefix,
+            @NonNull String cacheApt, @NonNull String logApt) {
+        return ""
+            + "// Managed by termux-app fork — override compiled-in com.termux paths\n"
+            + "Dir::State \"" + prefix + "/var/lib/apt\";\n"
+            + "Dir::State::status \"" + prefix + "/var/lib/dpkg/status\";\n"
+            + "Dir::Cache \"" + cacheApt + "\";\n"
+            + "Dir::Etc \"" + prefix + "/etc/apt\";\n"
+            + "Dir::Log \"" + logApt + "\";\n"
+            + "Dir::Bin::methods \"" + prefix + "/lib/apt/methods\";\n"
+            + "Dir::Bin::solvers:: \"" + prefix + "/lib/apt/solvers\";\n"
+            + "Dir::Bin::planners:: \"" + prefix + "/lib/apt/planners\";\n"
+            + "Dir::Bin::dpkg \"" + prefix + "/bin/dpkg\";\n"
+            + "Dir::Bin::apt-key \"" + prefix + "/bin/apt-key\";\n"
+            + "Dir::Bin::gpgv \"" + prefix + "/bin/gpgv\";\n"
+            + "Dir::Bin::gzip \"" + prefix + "/bin/gzip\";\n"
+            + "Dir::Bin::bzip2 \"" + prefix + "/bin/bzip2\";\n"
+            + "Dir::Bin::xz \"" + prefix + "/bin/xz\";\n"
+            + "Dir::Bin::lz4 \"" + prefix + "/bin/lz4\";\n"
+            + "Dir::Bin::zstd \"" + prefix + "/bin/zstd\";\n"
+            + "Dir::Bin::lzma \"" + prefix + "/bin/xz\";\n"
+            + "Dir::Bin::ischroot \"" + prefix + "/bin/ischroot\";\n"
+            + "DPkg::Path \"" + prefix + "/bin\";\n";
+    }
+
+    /**
+     * Rewrite this fork's package id back to stock {@code com.termux} in dpkg
+     * path metadata. Filesystem ops still land in the real prefix via the
+     * LD_PRELOAD redirector.
+     */
+    @NonNull
+    public static String normalizeDpkgPathMetadataToStock(@NonNull String text) {
+        String newPkg = TermuxConstants.TERMUX_PACKAGE_NAME;
+        if ("com.termux".equals(newPkg) || !text.contains(newPkg)) {
+            return text;
+        }
+        return text.replace(newPkg, "com.termux");
+    }
+
+    /**
      * Patch stock Termux package-id paths in a maintainer script body. Used when
      * rewriting {@code tmp.ci/preinst} before dpkg executes it (redirector may be absent).
      */
@@ -517,11 +603,16 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
             if (fileName.endsWith(".triggers") && isCorruptDpkgTriggersBody(stripped)) {
                 return "";
             }
-            if (!stripped.contains(oldPkg) && !needsNewline && stripped.equals(text)) {
+            // Keep list/conffile/md5sums/triggers on stock com.termux paths so
+            // dpkg Replaces matches new debs. Existing prefixes may already have
+            // this fork's package id — normalize those back to stock.
+            String patched = stripped;
+            if (isDpkgStockPathMetaFileName(fileName) && patched.contains(newPkg)) {
+                patched = patched.replace(newPkg, oldPkg);
+            }
+            if (!needsNewline && patched.equals(text)) {
                 return text;
             }
-            String patched = stripped.contains(oldPkg)
-                ? stripped.replace(oldPkg, newPkg) : stripped;
             if (needsNewline && !patched.endsWith("\n")) {
                 patched = patched + "\n";
             }
