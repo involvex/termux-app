@@ -2,11 +2,17 @@ package com.invapp.app;
 
 import org.junit.Test;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 public class ResourceScriptsInstallerTest {
 
@@ -179,6 +185,9 @@ public class ResourceScriptsInstallerTest {
         assertTrue(body.contains("7f 45 4c 46"));
         assertTrue(body.contains("pip uninstall proot"));
         assertTrue(body.contains("INVAPP_PROOT_WRAPPER=1"));
+        assertTrue("wrapper stub without ELF is not installed proot",
+            body.contains("_proot_ready"));
+        assertTrue(body.contains("libexec/proot-bin"));
     }
 
     @Test
@@ -192,6 +201,16 @@ public class ResourceScriptsInstallerTest {
         assertTrue(body.contains("PROOT_LOADER"));
         assertTrue(body.contains("libexec/proot-bin"));
         assertTrue(body.contains("no bin/sh"));
+        assertTrue("clamp absolute guest /usr into ROOTFS",
+            body.contains("-b $ROOTFS/$_d:/$_d"));
+        assertTrue(body.contains("refusing to extract into PREFIX"));
+        assertTrue("fallback tar must not let the redirector map /usr onto PREFIX",
+            body.contains("env LD_PRELOAD= LD_LIBRARY_PATH="));
+        assertTrue(body.contains("extract overwrote host bash"));
+        String env = readAsset("invapp/env.sh");
+        assertTrue(env.contains("-b $_dest/$_d:/$_d"));
+        assertTrue(env.contains("refusing to extract into PREFIX"));
+        assertTrue(env.contains("env LD_PRELOAD= \"$_tar_bin\""));
         assertTrue(body.contains("write_run_sh"));
         assertTrue("Termux bash shebang for run.sh",
             body.contains("#!$PREFIX/bin/bash"));
@@ -200,5 +219,21 @@ public class ResourceScriptsInstallerTest {
         assertFalse("must not clear host LD_LIBRARY_PATH entirely",
             body.contains("LD_LIBRARY_PATH= PROOT")
                 || body.contains("LD_LIBRARY_PATH=\\ PROOT"));
+    }
+
+    private static String readAsset(String asset) {
+        String[] roots = {"src/main/assets", "app/src/main/assets", "../app/src/main/assets"};
+        for (String root : roots) {
+            File file = new File(root, asset);
+            if (file.isFile()) {
+                try {
+                    return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+                } catch (IOException e) {
+                    fail("cannot read " + file + ": " + e.getMessage());
+                }
+            }
+        }
+        fail("asset not found: " + asset);
+        return null;
     }
 }

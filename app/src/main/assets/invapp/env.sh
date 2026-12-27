@@ -299,18 +299,23 @@ td_udocker_stage_proot_libs() {
 }
 
 # td_udocker_ensure_proot — Termux ELF proot must win over a pip "proot" shim.
-# Accepts the invapp fork-safe wrapper; relocates a fresh pkg ELF automatically.
+# Accepts the invapp fork-safe wrapper only when libexec/proot-bin exists.
+# A wrapper stub with no ELF is not an installed proot — pd/pkg must install it.
 td_udocker_ensure_proot() {
     _p="$PREFIX/bin/proot"
     _real="$PREFIX/libexec/proot-bin"
-    if [ ! -f "$_p" ] && [ ! -f "$_real" ]; then
+    if [ ! -x "$_real" ] && ! td_udocker_is_elf "$_p"; then
         echo "td_udocker_ensure_proot: installing proot" >&2
         pkg install -y proot || return 1
     fi
     if td_udocker_is_elf "$_p"; then
         td_udocker_rewrap_proot || return 1
     elif td_udocker_is_invapp_proot_wrapper "$_p"; then
-        [ -x "$_real" ] || td_udocker_rewrap_proot || return 1
+        if [ ! -x "$_real" ]; then
+            echo "td_udocker_ensure_proot: wrapper has no ELF — installing proot" >&2
+            pkg install -y proot || return 1
+            td_udocker_rewrap_proot || return 1
+        fi
     elif [ -f "$_p" ]; then
         echo "td_udocker_ensure_proot: rogue non-ELF proot shim — reinstalling" >&2
         pkg reinstall -y proot 2>/dev/null \
@@ -470,6 +475,12 @@ td_udocker_extract_rootfs() {
     _archive="$1"
     _dest="$2"
     mkdir -p "$_dest"
+    case "$_dest" in
+        "$PREFIX"|"$PREFIX"/*)
+            echo "td_udocker_extract_rootfs: refusing to extract into PREFIX" >&2
+            return 1
+            ;;
+    esac
     _tar_bin="$(command -v tar)" || {
         echo "td_udocker_extract_rootfs: tar not on PATH" >&2
         return 1
@@ -493,6 +504,13 @@ td_udocker_extract_rootfs() {
             ;;
     esac
     _err="${_dest}.tar.err"
+    # Bind guest /usr,/lib,… into the rootfs so tar cannot follow absolute
+    # usrmerge symlinks onto the host (redirector would map /usr → $PREFIX).
+    _rootfs_binds=""
+    for _d in usr lib lib64 bin sbin etc var opt home root tmp boot srv; do
+        mkdir -p "$_dest/$_d"
+        _rootfs_binds="$_rootfs_binds -b $_dest/$_d:/$_d"
+    done
     _ldr="$(td_udocker_proot_loader)" || _ldr=""
     # Stock Termux proot looks under /data/data/com.termux/.../tmp when
     # LD_PRELOAD is cleared — point it at our prefix temp instead.
@@ -507,7 +525,7 @@ td_udocker_extract_rootfs() {
             PROOT_TMP_DIR="$_ptmp" \
             TMPDIR="$PREFIX/tmp" \
             PROOT_NO_SECCOMP="${PROOT_NO_SECCOMP:-1}" \
-            proot --link2symlink \
+            proot --link2symlink $_rootfs_binds \
             "$_tar_bin" $_tar_flags "$_archive" -C "$_dest" \
             >"$_err" 2>&1 || true
     else
@@ -515,7 +533,7 @@ td_udocker_extract_rootfs() {
             PROOT_TMP_DIR="$_ptmp" \
             TMPDIR="$PREFIX/tmp" \
             PROOT_NO_SECCOMP="${PROOT_NO_SECCOMP:-1}" \
-            proot --link2symlink \
+            proot --link2symlink $_rootfs_binds \
             "$_tar_bin" $_tar_flags "$_archive" -C "$_dest" \
             >"$_err" 2>&1 || true
     fi
@@ -527,8 +545,13 @@ td_udocker_extract_rootfs() {
         [ -s "$_err" ] && tail -8 "$_err" >&2
         rm -rf "$_dest"
         mkdir -p "$_dest"
-        "$_tar_bin" $_tar_flags "$_archive" -C "$_dest" \
+        # Clear LD_PRELOAD so a followed /usr symlink cannot land in $PREFIX.
+        env LD_PRELOAD= "$_tar_bin" $_tar_flags "$_archive" -C "$_dest" \
             >"$_err" 2>&1 || true
+    fi
+    if [ -f "$PREFIX/bin/bash" ] && grep -a -q -e ld-linux -e ld-musl "$PREFIX/bin/bash" 2>/dev/null; then
+        echo "td_udocker_extract_rootfs: extract overwrote host bash — reopen the app to restore" >&2
+        return 1
     fi
 
     if ! td_udocker_find_rootfs_dir "$_dest" >/dev/null; then

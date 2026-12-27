@@ -29,6 +29,8 @@ public class OpenSsl3CompatHealerTest {
         writeFile(new File(lib, "libcrypto.so.3"), "crypto");
         writeFile(new File(lib, "libssl.so.3"), "ssl");
         assertFalse(OpenSsl3CompatHealer.missingCompatLibs(prefix));
+        writeFile(new File(lib, "libcrypto.so.3"), "NEEDED libc.musl-x86_64.so.1");
+        assertTrue(OpenSsl3CompatHealer.missingCompatLibs(prefix));
     }
 
     @Test

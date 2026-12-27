@@ -108,8 +108,89 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
         installNativeLibIntoPrefix(context, BUN_SECCOMP_LIB_NAME, BUN_SECCOMP_PREFIX_LIB_PATH,
             "invapp-bun-seccomp");
 
+        // Kernel shebang lookup ignores LD_PRELOAD. pkg/dpkg can restore the
+        // stock com.termux login script; rewrite it before any session exec.
+        healLoginScriptStockPackagePaths();
         patchLoginScriptToPreserveRedirector();
         installPackageManagerPathOverrides();
+    }
+
+    /**
+     * Rewrite leftover {@code com.termux} package-id paths to
+     * {@link TermuxConstants#TERMUX_PACKAGE_NAME}. Keeps the stock TermuxAm
+     * Java package {@code com.termux.termuxam} intact, matching bootstrap extract.
+     */
+    @NonNull
+    public static String rewriteStockTermuxPackagePaths(@NonNull String text) {
+        String oldPkg = "com.termux";
+        String newPkg = TermuxConstants.TERMUX_PACKAGE_NAME;
+        if (oldPkg.equals(newPkg) || !text.contains(oldPkg)) {
+            return text;
+        }
+        String marker = "\0INVAPP_TERMUXAM\0";
+        return text.replace(oldPkg + ".termuxam", marker)
+            .replace(oldPkg, newPkg)
+            .replace(marker, oldPkg + ".termuxam");
+    }
+
+    /**
+     * Repair {@code $PREFIX/bin/login} after {@code pkg}/{@code dpkg} writes the
+     * stock script. Safe to call on every session env setup.
+     */
+    public synchronized static void healLoginScriptStockPackagePaths() {
+        if ("com.termux".equals(TermuxConstants.TERMUX_PACKAGE_NAME)) {
+            return;
+        }
+        healLoginScriptFile(new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/login"));
+    }
+
+    /**
+     * @return {@code true} when the file was rewritten
+     */
+    public static boolean healLoginScriptFile(@NonNull File loginFile) {
+        if (!loginFile.isFile()) {
+            return false;
+        }
+        try (java.io.FileInputStream in = new java.io.FileInputStream(loginFile)) {
+            byte[] magic = new byte[4];
+            int n = in.read(magic);
+            if (n == 4 && magic[0] == 0x7f && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F') {
+                return false;
+            }
+        } catch (Exception e) {
+            return false;
+        }
+
+        // Plain IO so session heal stays hermetic in unit tests (no android.util.Log).
+        String original;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(loginFile);
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) >= 0) {
+                out.write(buf, 0, n);
+            }
+            original = new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return false;
+        }
+
+        String rewritten = rewriteStockTermuxPackagePaths(original);
+        if (rewritten.equals(original)) {
+            return false;
+        }
+
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(loginFile)) {
+            out.write(rewritten.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return false;
+        }
+        try {
+            //noinspection OctalInteger
+            Os.chmod(loginFile.getAbsolutePath(), 0700);
+        } catch (Exception ignored) {
+        }
+        return true;
     }
 
     /** Copy an APK {@code jniLibs} shared object into {@code $PREFIX/lib}. */
@@ -171,9 +252,12 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
             Logger.logErrorExtended(LOG_TAG, "Failed to write apt path overrides\n" + aptErr);
         }
 
+        installPkgHealScript(prefix);
+
         String dpkgConf = ""
             + "# Managed by termux-app fork — override compiled-in com.termux admindir\n"
-            + "admindir " + prefix + "/var/lib/dpkg\n";
+            + "admindir " + prefix + "/var/lib/dpkg\n"
+            + "post-invoke /system/bin/sh \"" + prefix + "/libexec/invapp-pkg-heal\"\n";
         String dpkgConfPath = dpkgCfgDir + "/00invapp-prefix";
         Error dpkgErr = FileUtils.writeTextToFile("dpkg.cfg.d/00invapp-prefix", dpkgConfPath,
             Charset.defaultCharset(), dpkgConf, false);
@@ -204,6 +288,81 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
         fixStockTermuxPathsInPrefixConfigs(prefix);
         installSshSessionEnvOverrides(prefix);
         repairTermuxAmLauncher(prefix);
+    }
+
+    /**
+     * Same-session heal after {@code dpkg} unpacks stock {@code login} or the
+     * proot ELF. Uses {@code /system/bin/sh} so a mid-upgrade Termux bash is
+     * not required. Must not embed the stock package id as plain ASCII: the
+     * path redirector rewrites that token even inside scripts.
+     */
+    @NonNull
+    public static String buildPkgHealScript(@NonNull String prefix) {
+        return "#!/system/bin/sh\n"
+            + "# Managed by termux-app fork — rewrap proot and heal login after pkg/dpkg\n"
+            + "PREFIX=\"" + prefix + "\"\n"
+            + "LOGIN=\"$PREFIX/bin/login\"\n"
+            + "if [ -f \"$LOGIN\" ]; then\n"
+            + "  IFS= read -r _line < \"$LOGIN\" || true\n"
+            + "  case \"$_line\" in\n"
+            + "    '#!'*)\n"
+            + "      _interp=${_line#\\#!}\n"
+            + "      _interp=${_interp%% *}\n"
+            + "      if [ ! -x \"$_interp\" ]; then\n"
+            + "        _tmp=\"$LOGIN.invapp-heal\"\n"
+            + "        {\n"
+            + "          printf '%s\\n' \"#!$PREFIX/bin/sh\"\n"
+            + "          _first=1\n"
+            + "          while IFS= read -r _l || [ -n \"$_l\" ]; do\n"
+            + "            if [ \"$_first\" = 1 ]; then _first=0; continue; fi\n"
+            + "            printf '%s\\n' \"$_l\"\n"
+            + "          done\n"
+            + "        } < \"$LOGIN\" > \"$_tmp\" && cat \"$_tmp\" > \"$LOGIN\" && rm -f \"$_tmp\"\n"
+            + "        chmod 700 \"$LOGIN\" 2>/dev/null || true\n"
+            + "      fi\n"
+            + "      ;;\n"
+            + "  esac\n"
+            + "fi\n"
+            + "_p=\"$PREFIX/bin/proot\"\n"
+            + "_real=\"$PREFIX/libexec/proot-bin\"\n"
+            + "_wrap=\"$PREFIX/libexec/invapp-proot-wrapper\"\n"
+            + "mkdir -p \"$PREFIX/libexec\" \"$PREFIX/tmp/proot\" 2>/dev/null || true\n"
+            + "if [ -f \"$_p\" ]; then\n"
+            + "  IFS= read -r _pline < \"$_p\" || true\n"
+            + "  case \"$_pline\" in\n"
+            + "    '#!'*) ;;\n"
+            + "    *)\n"
+            + "      mv -f \"$_p\" \"$_real\" 2>/dev/null || cp -f \"$_p\" \"$_real\" || true\n"
+            + "      ;;\n"
+            + "  esac\n"
+            + "fi\n"
+            + "if [ -x \"$_real\" ] && [ -f \"$_wrap\" ]; then\n"
+            + "  cp -f \"$_wrap\" \"$_p\" && chmod 700 \"$_p\" 2>/dev/null || true\n"
+            + "elif [ -f \"$_p\" ]; then\n"
+            + "  _body=$(cat \"$_p\" 2>/dev/null)\n"
+            + "  case \"$_body\" in\n"
+            + "    *INVAPP_PROOT_WRAPPER=1*)\n"
+            + "      rm -f \"$_p\" 2>/dev/null || true\n"
+            + "      ;;\n"
+            + "  esac\n"
+            + "fi\n"
+            + "exit 0\n";
+    }
+
+    private synchronized static void installPkgHealScript(String prefix) {
+        FileUtils.createDirectoryFile(prefix + "/libexec");
+        String path = prefix + "/libexec/invapp-pkg-heal";
+        Error err = FileUtils.writeTextToFile("libexec/invapp-pkg-heal", path,
+            Charset.defaultCharset(), buildPkgHealScript(prefix), false);
+        if (err != null) {
+            Logger.logErrorExtended(LOG_TAG, "Failed to write pkg heal script\n" + err);
+            return;
+        }
+        try {
+            //noinspection OctalInteger
+            Os.chmod(path, 0700);
+        } catch (Exception ignored) {
+        }
     }
 
     /**

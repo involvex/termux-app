@@ -64,7 +64,9 @@ public class TermuxApplication extends Application {
         if (isTermuxFilesDirectoryAccessible) {
             Logger.logInfo(LOG_TAG, "Termux files directory is accessible");
 
-            // Restore libcrypto.so.3 before helpers that might exec Termux rm/id.
+            // Restore host bash/libs if a guest extract overwrote $PREFIX, then
+            // libcrypto.so.3, before helpers that might exec Termux rm/id.
+            PrefixClobberHealer.healIfNeeded();
             OpenSsl3CompatHealer.healIfNeeded();
 
             error = TermuxFileUtils.isAppsTermuxAppDirectoryAccessible(true, true);

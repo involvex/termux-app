@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 
 import com.invapp.shared.logger.Logger;
 import com.invapp.shared.termux.TermuxConstants;
+import com.invapp.shared.termux.shell.TermuxShellUtils;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -58,8 +59,11 @@ public final class OpenSsl3CompatHealer {
     }
 
     static boolean missingCompatLibs(@NonNull File prefix) {
-        return !new File(prefix, "lib/libcrypto.so.3").exists()
-            || !new File(prefix, "lib/libssl.so.3").exists();
+        File crypto = new File(prefix, "lib/libcrypto.so.3");
+        File ssl = new File(prefix, "lib/libssl.so.3");
+        return !crypto.exists() || !ssl.exists()
+            || TermuxShellUtils.isGuestLinuxSharedObject(crypto)
+            || TermuxShellUtils.isGuestLinuxSharedObject(ssl);
     }
 
     static boolean restoreFromCachedDeb(@NonNull File prefix) {
@@ -115,7 +119,14 @@ public final class OpenSsl3CompatHealer {
                     continue;
                 }
                 File dest = safeDest(prefix, name);
-                if (dest == null || dest.exists()) {
+                if (dest == null) {
+                    continue;
+                }
+                if (dest.exists()
+                    && !TermuxShellUtils.isGuestLinuxSharedObject(dest)) {
+                    continue;
+                }
+                if (dest.exists() && !dest.delete()) {
                     continue;
                 }
                 File parent = dest.getParentFile();
@@ -371,7 +382,11 @@ public final class OpenSsl3CompatHealer {
                 continue;
             }
             File dest = new File(destLib, name);
-            if (dest.exists()) {
+            if (dest.exists()
+                && !TermuxShellUtils.isGuestLinuxSharedObject(dest)) {
+                continue;
+            }
+            if (dest.exists() && !dest.delete()) {
                 continue;
             }
             try {

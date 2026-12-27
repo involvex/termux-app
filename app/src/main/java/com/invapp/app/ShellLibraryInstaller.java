@@ -42,7 +42,7 @@ public final class ShellLibraryInstaller {
     private static final String STAMP_PATH = "var/lib/invapp/invapp-commons.version";
 
     /** Library version — bump to force refresh on upgrade. */
-    public static final String LIBRARY_VERSION = "1.8.7";
+    public static final String LIBRARY_VERSION = "1.8.9";
 
     private ShellLibraryInstaller() {}
 

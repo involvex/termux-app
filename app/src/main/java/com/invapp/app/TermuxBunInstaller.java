@@ -664,6 +664,19 @@ public final class TermuxBunInstaller {
     }
 
     /**
+     * Relocate a freshly unpacked proot ELF and restore the fork-safe wrapper.
+     * Safe to call on every session start; does not reinstall Bun.
+     */
+    public static void rewrapProotIfNeeded(@NonNull Context context) {
+        File binDir = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH);
+        if (!binDir.isDirectory()) {
+            return;
+        }
+        String prefix = TermuxConstants.TERMUX_PREFIX_DIR_PATH;
+        ensureProotWrapper(context, prefix + "/bin/bash");
+    }
+
+    /**
      * Keep a fork-safe {@code $PREFIX/bin/proot} wrapper in front of the Termux
      * ELF. Stock {@code proot} under the path redirector fails guest
      * {@code execve("/usr/bin/bash")} for proot-distro and friends.
@@ -672,8 +685,9 @@ public final class TermuxBunInstaller {
      * move it to {@code libexec/proot-bin}; symlink host-only deps
      * ({@code libtalloc}, {@code libandroid-shmem}, …) into
      * {@code libexec/proot-libs} (narrow LD_LIBRARY_PATH for the host ELF);
-     * always rewrite the wrapper and a copy at
-     * {@code libexec/invapp-proot-wrapper} for shell-side rewrap.
+     * rewrite the wrapper at {@code libexec/invapp-proot-wrapper}. The
+     * {@code bin/proot} wrapper is installed only when a real ELF exists, so
+     * {@code pd} can still {@code pkg install proot}.
      */
     private static void ensureProotWrapper(@NonNull Context context, @NonNull String bash) {
         String prefix = TermuxConstants.TERMUX_PREFIX_DIR_PATH;
@@ -684,12 +698,30 @@ public final class TermuxBunInstaller {
         ensureDir(libexecDir);
         ensureProotLibs(prefix);
 
+        relocateProotElfIfNeeded(binProot, realProot, prefix);
+
+        String wrapper = assetWithBashShebang(context, "invapp/bin/proot", bash);
+        writeExec(wrapperTemplate, wrapper);
+        if (hasRealProotElf(realProot)) {
+            writeExec(binProot, wrapper);
+        } else {
+            removeProotStubIfNoElf(binProot, realProot);
+        }
+    }
+
+    /**
+     * If {@code bin/proot} is an ELF, move it to {@code libexec/proot-bin}.
+     * When the real ELF is still missing, copy from known package locations.
+     *
+     * @return {@code true} when {@code realProot} is an ELF afterwards
+     */
+    static boolean relocateProotElfIfNeeded(@NonNull File binProot, @NonNull File realProot,
+            @NonNull String prefix) {
         if (binProot.isFile() && isElfFile(binProot)) {
             if (!moveOrCopyFile(binProot, realProot)) {
                 Logger.logWarn(LOG_TAG, "Could not relocate proot ELF to " + realProot);
             }
-        } else if (!realProot.isFile()) {
-            // Prefer packaged locations if libexec/proot-bin is still empty.
+        } else if (!hasRealProotElf(realProot)) {
             File[] candidates = {
                 new File(prefix, "libexec/proot/proot"),
                 new File(prefix, "lib/proot/proot"),
@@ -700,10 +732,43 @@ public final class TermuxBunInstaller {
                 }
             }
         }
+        return hasRealProotElf(realProot);
+    }
 
-        String wrapper = assetWithBashShebang(context, "invapp/bin/proot", bash);
-        writeExec(wrapperTemplate, wrapper);
-        writeExec(binProot, wrapper);
+    static boolean hasRealProotElf(@NonNull File realProot) {
+        return realProot.isFile() && isElfFile(realProot);
+    }
+
+    /**
+     * Drop a seeded wrapper that has no ELF so {@code command -v proot} is
+     * false until {@code pkg install proot}.
+     */
+    static boolean removeProotStubIfNoElf(@NonNull File binProot, @NonNull File realProot) {
+        if (hasRealProotElf(realProot) || !binProot.isFile()) {
+            return false;
+        }
+        if (isElfFile(binProot)) {
+            return false;
+        }
+        if (!isInvappProotWrapper(binProot)) {
+            return false;
+        }
+        //noinspection ResultOfMethodCallIgnored
+        return binProot.delete();
+    }
+
+    static boolean isInvappProotWrapper(@NonNull File file) {
+        try (FileInputStream in = new FileInputStream(file)) {
+            byte[] buf = new byte[512];
+            int n = in.read(buf);
+            if (n <= 0) {
+                return false;
+            }
+            String head = new String(buf, 0, n, java.nio.charset.StandardCharsets.UTF_8);
+            return head.contains("INVAPP_PROOT_WRAPPER=1");
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**
