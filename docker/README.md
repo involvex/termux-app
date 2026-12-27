@@ -9,8 +9,8 @@ a project moves between phone and container without relearning anything.
 The container installs these assets via `seed.sh`, which rewrites the
 `#!@BASH@` shebangs at install time — easier to lint and test in CI than Java
 string literals. On device, the same asset files are installed with
-`assetWithBashShebang` (`TermuxBunInstaller`) and `writeExecutableAsset`
-(`ResourceScriptsInstaller`, `TermuxHackerThemeInstaller`).
+`assetWithBashShebang` (`TermuxBunInstaller`, `ResourceScriptsInstaller`)
+and `writeExecutableAsset` (`TermuxHackerThemeInstaller`).
 `ShellLibraryInstaller` now seeds only the commons library, `env.sh`, and
 the profile.d hook.
 
@@ -21,7 +21,8 @@ Note: `bin/bun`, `bin/bunx`, `bin/bun-doctor`, `bin/bun-version`,
 both device and container. Scaffold, clone, JDK, OCR, and screenshot helpers
 also live in `assets/invapp/bin/` (Phase 33 / FEAT-013c). PostgreSQL, Kilo,
 and Cline helpers (`td-pg`, `td-kilo-setup` / `kilo`, `td-cline-setup` /
-`cline`) joined that tree in Phase 38.
+`cline`) joined that tree in Phase 38. `td-resource-*` helpers live in the
+same tree (Phase 39) but `seed.sh` skips them — they stay device-only.
 
 ## What is in here
 
@@ -105,7 +106,7 @@ WebView has no container equivalent. `td-dev` and `td-scaffold` already bind
 | `~/.termux/*`, completions, `~/.shortcuts` | yes | byte-identical colors asset |
 | `termux-api` CLIs | installed, non-functional | intents need Android |
 | `termux-screenshot`, `td-screen-ocr` | stubs | say why, and suggest X11/`tesseract` |
-| `td-resource-linux` (proot) | dropped | the container already is a Linux rootfs |
+| `td-resource-*` (proot / LiteRT / qemu) | dropped | device-only; `seed.sh` skips them. The container already is a Linux rootfs |
 | `td-udocker*`, `td-nethunter*` (GUI) | dropped (device-only) | udocker + TigerVNC on phone; connect with AVNC/KeX to `127.0.0.1:5901` — not in the container twin |
 | `td-jdk-setup`, `jdk-doctor` | `pkg install openjdk-17` | no SIGSYS/`libandroid-shmem` dance needed in a container |
 
@@ -270,9 +271,10 @@ there and both the image and the APK pick it up on the next build.
 
 Phase 19 moved `opencode-setup`, `opencode-fix-net`, `cursor-agent-setup`,
 `td-agent-worker`, and `td-upgrade` into `assets/invapp/bin/`. Phase 33
-(FEAT-013c) moved scaffold/clone/JDK/OCR. Phase 38 moves `td-pg`,
-`td-kilo-setup` / `kilo`, and `td-cline-setup` / `cline` — one seed tree,
-`INVAPP_ON_DEVICE` for UX / Android-only stubs.
+(FEAT-013c) moved scaffold/clone/JDK/OCR. Phase 38 moved `td-pg`,
+`td-kilo-setup` / `kilo`, and `td-cline-setup` / `cline`. Phase 39 moves
+`td-resource-*` into the same tree; `seed.sh` skips them so the container
+twin stays unchanged.
 
 Parity checks worth running after a change:
 

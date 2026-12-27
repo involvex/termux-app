@@ -128,6 +128,11 @@ install_tree() {
         # 'proot' wrapper is Android-only (path redirector / PROOT_LOADER). The
         # container already has a real ELF at $PREFIX/bin/proot — never replace it.
         [ "$name" = "proot" ] && continue
+        # td-resource-* helpers are device-only (proot guests, Android LiteRT,
+        # qemu pkgs). The container already is a Linux rootfs — do not seed them.
+        case "$name" in
+            td-resource|td-resource-*) continue ;;
+        esac
         # '#!@BASH@' is resolved to this container's shell at install time, so
         # the same file works for any prefix layout.
         sed -e "1s|^#!@BASH@|#!$BASH_BIN|" "$f" > "$dst/$name"

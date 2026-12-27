@@ -175,7 +175,7 @@ https://github.com/involvex/termux-app
 - Follow-up: AI stack helpers (`opencode-setup`, `cursor-agent-setup`,
   `td-upgrade`, …) live under `app/src/main/assets/invapp/` (Phase 19).
   Scaffold/JDK/OCR moved in Phase 33; `td-pg` / Kilo / Cline moved in Phase 38.
-  Remaining: `td-resource-*` Java literals in `ResourceScriptsInstaller`
+  `td-resource-*` moved in Phase 39 (device-only; container `seed.sh` skips them)
 
 ### 16. First-run setup + login banner (done)
 
@@ -434,7 +434,7 @@ https://github.com/involvex/termux-app
 - Docs / offline Help: `docs/ai.md`. Do **not** run `opencode-native update`
 - Also in **v0.211.11**: dpkg healer stops adding blank `*.list` lines
 
-### 38. Seed-tree parity for PostgreSQL / Kilo / Cline (in progress)
+### 38. Seed-tree parity for PostgreSQL / Kilo / Cline (done — v0.211.12)
 
 - **FEAT-013d** — Move `td-pg`, `td-kilo-setup` / `kilo`, and
   `td-cline-setup` / `cline` from top-level APK assets into
@@ -444,11 +444,23 @@ https://github.com/involvex/termux-app
   `td-kilo-setup` still rewrites `$PREFIX/bin/kilo` after install.
 - Gate: `TermuxBunInstallerFeat013dTest` + `shell_lint.yml`
 
+### 39. Seed-tree parity for `td-resource-*` (in progress)
+
+- **FEAT-013e** — Move `td-resource`, `td-resource-linux`,
+  `td-resource-python`, `td-resource-qemu`, `td-resource-bun`,
+  `td-resource-ai`, and `td-resource-litert-lm` from
+  `ResourceScriptsInstaller` Java literals into `assets/invapp/bin/`.
+  Portable `#!@BASH@` + `env.sh`; device install via
+  `assetWithBashShebang`. Keep linux extract binds, empty
+  `LD_PRELOAD=` fallback tar, and LiteRT GL stub / `os.link` shim.
+- Container `seed.sh` skips `td-resource-*` (same as `proot`): the
+  image already is a Linux rootfs and has no Android LiteRT path.
+- Gate: `ResourceScriptsInstallerTest` + `TermuxBunInstallerFeat013eTest`
+  + `shell_lint.yml`
+
 ## Later
 
-- Share draft for v0.211.11 — see `SHARE.md` (do not post from agents)
-- Move `td-resource-*` Java literals out of `ResourceScriptsInstaller`
-  into `assets/invapp/bin/` (device-only proot / LiteRT)
+- Share draft for the next release — see `SHARE.md` (do not post from agents)
 
 ## Non-goals (for now)
 

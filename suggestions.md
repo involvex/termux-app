@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-13 (Phase 36 / FEAT-020d) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-27 (Phase 39 / FEAT-013e) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -218,10 +218,10 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–37 are **shipped** (through `v0.211.11`: FEAT-020d + OpenCode
-> Rust TUI). Phase 38 (FEAT-013d: `td-pg` / Kilo / Cline seed-tree parity)
-> is the current batch. This file is the detail register for FEAT ids, not
-> the release schedule.
+> Phases 1–38 are **shipped** (through `v0.211.12`: FEAT-013d seed-tree
+> parity plus OpenSSL 4 / fresh-install pkg fixes). Phase 39 (FEAT-013e:
+> `td-resource-*` seed-tree parity) is the current batch. This file is the
+> detail register for FEAT ids, not the release schedule.
 
 ### Shipped in `0.211.x`
 
@@ -258,7 +258,9 @@
   `create-vite` cache under `$PREFIX/var/td-cache`.
 - FEAT-013d (Phase 38): `td-pg` / Kilo / Cline top-level assets →
   `assets/invapp/bin/` so device and container share one seed tree.
-  Leftover: `td-resource-*` Java literals in `ResourceScriptsInstaller`.
+- FEAT-013e (Phase 39): `td-resource-*` Java literals →
+  `assets/invapp/bin/`. Device install via `ResourceScriptsInstaller`;
+  container `seed.sh` skips them.
 
 ### Phase 34 (shipped in `0.211.9`)
 

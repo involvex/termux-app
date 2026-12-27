@@ -1,0 +1,18 @@
+#!@BASH@
+# InVxTermux — device-only td-resource-qemu (Android / proot / LiteRT). Not seeded in the container.
+# invapp-resource: td-resource-qemu (Ultra-inspired, InVx-adapted; no tmux)
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+if [ "${1-}" = "-h" ] || [ "${1-}" = "--help" ]; then
+  echo "usage: td-resource-qemu" >&2
+  echo "  installs native qemu pkgs (no VM image download). Bring your own qcow2/iso." >&2
+  exit 0
+fi
+echo "td-resource-qemu: installing native qemu packages…"
+pkg install -y unstable-repo x11-repo 2>/dev/null || true
+pkg install -y qemu-system-aarch64 qemu-utils genisoimage python curl wget openssh termux-api || exit 1
+echo "OK: $(qemu-system-aarch64 --version 2>/dev/null | head -1)"
+echo "Next (manual): qemu-img create -f qcow2 ~/qemu-vm/disk.qcow2 20G"
+echo "VNC view: use an external AVNC app or a web VNC in ~/repos + drawer Preview."

@@ -1,0 +1,15 @@
+#!@BASH@
+# InVxTermux — device-only td-resource (Android / proot / LiteRT). Not seeded in the container.
+# invapp-resource: td-resource (Ultra-inspired, InVx-adapted; no tmux)
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+echo "InVxTermux resources (Ultra-inspired, no tmux):"
+for h in td-resource-linux td-proot-linux td-proot-nethunter td-resource-python td-resource-qemu td-resource-bun td-resource-ai td-resource-litert-lm; do
+  if command -v "$h" >/dev/null 2>&1; then st="ready"; else st="missing (reopen app)"; fi
+  printf '  %-24s %s\n' "$h" "$st"
+done
+echo "Usage: <helper> --help"
+echo "Linux GUI: td-proot-linux --gui  (VNC 127.0.0.1:5902)"
+echo "Kali GUI:  td-proot-nethunter setup && td-proot-nethunter  (VNC :5901)"

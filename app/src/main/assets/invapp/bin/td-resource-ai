@@ -1,0 +1,34 @@
+#!@BASH@
+# InVxTermux — device-only td-resource-ai (Android / proot / LiteRT). Not seeded in the container.
+# invapp-resource: td-resource-ai (Ultra-inspired, InVx-adapted; no tmux)
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+echo "== opencode =="
+OC_BIN=$(find "$PREFIX/libexec/opencode" -type f -name opencode 2>/dev/null | head -1)
+OC_NATIVE=$(find "$PREFIX/libexec/opencode" -type f -name opencode-native 2>/dev/null | head -1)
+echo "server:  ${OC_BIN:-missing (run opencode-setup)}"
+echo "native:  ${OC_NATIVE:-missing (run opencode-setup)}"
+echo "wrapper: $PREFIX/bin/opencode  (TUI)  $PREFIX/bin/opencode-cli  (server)"
+ls -la "$PREFIX/bin/opencode" "$PREFIX/bin/opencode-cli" "$PREFIX/bin/opencode-native" 2>&1 || true
+ARCH_LD="ld-linux-aarch64.so.1"
+case "$(uname -m)" in x86_64|amd64) ARCH_LD="ld-linux-x86-64.so.2" ;; esac
+echo "ld:      $PREFIX/glibc/lib/$ARCH_LD"
+[ -x "$PREFIX/glibc/lib/$ARCH_LD" ] || echo "glibc missing — run opencode-setup" >&2
+echo "shim:    $PREFIX/lib/libinvapp-opencode-shim.so"
+[ -f "$PREFIX/lib/libinvapp-opencode-shim.so" ] || echo "shim missing — reopen app or run opencode-setup" >&2
+echo ""
+echo "== grok build =="
+echo "binary:  $HOME/.grok/bin/agent-host (run grok-setup)"
+ls -la "$PREFIX/bin/grok" "$HOME/.grok/bin/agent-host" 2>&1 || true
+echo "dns:     /sdcard/.grokdns (musl patch; termux-setup-storage)"
+[ -s /sdcard/.grokdns ] && grep -E '^nameserver' /sdcard/.grokdns || echo "dns file missing — run grok-setup" >&2
+echo ""
+echo "Fixes: opencode-fix-net   # DNS/CA + shim rebuild"
+echo "Serve: td-ai / opencode-server   # foreground serve :4000; Preview → http://127.0.0.1:4000/"
+echo "TUI:   opencode / opencode-native   # attach to :4000 or --standalone"
+echo "CLI:   opencode-cli   # serve / auth / --version"
+echo "Grok:  grok-setup && grok login && grok   # after update: grok-setup --wrap-only"
+echo "Chat API fail ('typo in the url or port'): rm -rf ~/.cache/opencode && opencode-fix-net && td-ai"
+echo "Refresh: opencode-setup   # do not run opencode-native update"

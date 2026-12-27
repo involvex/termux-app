@@ -1,0 +1,163 @@
+#!@BASH@
+# InVxTermux — device-only td-resource-litert-lm (Android / proot / LiteRT). Not seeded in the container.
+# invapp-resource: td-resource-litert-lm (Ultra-inspired, InVx-adapted; no tmux)
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+VENV="$HOME/litert-lm.venv"
+GL_DIR="$PREFIX/lib/litert-lm-gl"
+usage() {
+  echo "usage: td-resource-litert-lm [--reinstall] [litert-lm ARGS...]" >&2
+  echo "  no args: install/refresh the LiteRT-LM CLI + native engine" >&2
+  echo "  ARGS: passthrough to litert-lm (e.g. run --help)" >&2
+  echo "  GPU is unsupported: the Android engine is run with --backend=cpu" >&2
+  exit 0
+}
+if [ "${1-}" = "-h" ] || [ "${1-}" = "--help" ]; then usage; fi
+if [ "${1-}" = "--reinstall" ]; then rm -rf "$VENV"; shift; fi
+export HF_HUB_DISABLE_XET=1
+if [ $# -gt 0 ]; then
+  [ -x "$PREFIX/bin/litert-lm" ] || { echo "not installed yet — run without args first" >&2; exit 1; }
+  exec "$PREFIX/bin/litert-lm" "$@"
+fi
+if [ ! -f "$GL_DIR/libEGL.so" ] || [ ! -f "$GL_DIR/libGLESv2.so" ] \
+   || [ ! -f "$GL_DIR/libGLESv3.so" ]; then
+  echo "td-resource-litert-lm: GL stubs missing in $GL_DIR" >&2
+  echo "  they ship in the APK — swipe InVxTermux away and reopen it, then re-run this" >&2
+  exit 1
+fi
+PY=python3
+if ! command -v "$PY" >/dev/null 2>&1; then
+  echo "td-resource-litert-lm: pkg install python…"
+  pkg install -y python || { echo "pkg install failed" >&2; exit 1; }
+  PY=python3
+fi
+if [ ! -x "$VENV/bin/python" ]; then
+  echo "td-resource-litert-lm: creating venv $VENV"
+  "$PY" -m venv --without-pip --system-site-packages "$VENV" || true
+  [ -x "$VENV/bin/python" ] || { echo "venv creation failed" >&2; exit 1; }
+fi
+PY_VENV="$VENV/bin/python"
+if ! "$PY_VENV" -m pip --version >/dev/null 2>&1; then
+  echo "td-resource-litert-lm: pip missing — installing python-pip, recreating the venv"
+  pkg install -y python-pip >/dev/null 2>&1 || pkg install -y pip >/dev/null 2>&1 || true
+  rm -rf "$VENV"
+  "$PY" -m venv --without-pip --system-site-packages "$VENV" || true
+  [ -x "$PY_VENV" ] || { echo "venv recreation failed" >&2; exit 1; }
+  "$PY_VENV" -m pip --version >/dev/null 2>&1 \
+    || { echo "pip still missing — run: pkg install python-pip" >&2; exit 1; }
+fi
+PY="$PY_VENV"
+"$PY" -m pip install -q -U pip || true
+"$PY" -m pip install -q --no-deps litert-lm
+if ! "$PY" -m pip install -q -U click prompt_toolkit questionary typing-extensions huggingface_hub; then
+  echo "(huggingface_hub install failed — hf-xet has no Android (bionic) wheel; installing hub without it — downloads use plain HTTP)"
+  "$PY" -m pip install -q -U --no-deps huggingface_hub
+  "$PY" -m pip install -q -U click prompt_toolkit questionary typing-extensions filelock fsspec packaging pyyaml requests tqdm
+  "$PY" -m pip install -q -U httpx2 || "$PY" -m pip install -q -U httpx || true
+fi
+"$PY" -m pip install -q litert-lm-builder
+echo "td-resource-litert-lm: resolving native engine wheel (android_23/$(uname -m))"
+"$PY" <<'PYEOF' || { echo "native engine setup failed — paste the output above back" >&2; exit 1; }
+import json, os, re, sys, tempfile, urllib.request, zipfile, sysconfig
+site = sysconfig.get_paths()["purelib"]
+print("site-packages: " + site)
+arch = "android_23_arm64_v8a" if os.uname().machine == "aarch64" else "android_23_x86_64"
+data = json.load(urllib.request.urlopen("https://pypi.org/pypi/litert-lm-api/json"))
+def ver_key(v):
+    return [int(x) for x in re.findall(r"\d+", v)]
+url = None
+for v in sorted(data["releases"], key=ver_key, reverse=True):
+    hit = [f for f in data["releases"][v] if arch in f["filename"] and f.get("url")]
+    if hit:
+        url = hit[0]["url"]
+        print("native engine: litert-lm-api " + v)
+        break
+if not url:
+    sys.exit("no " + arch + " wheel for litert-lm-api on PyPI")
+tmp = os.path.join(tempfile.gettempdir(), os.path.basename(url))
+urllib.request.urlretrieve(url, tmp)
+with zipfile.ZipFile(tmp) as z:
+    for info in z.infolist():
+        z.extract(info, site)
+        mode = info.external_attr >> 16
+        if mode:
+            os.chmod(os.path.join(site, info.filename), mode)
+os.remove(tmp)
+import litert_lm
+print("native engine import OK: " + litert_lm.__file__)
+PYEOF
+SITE="$("$PY" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+cat > "$SITE/invapp_android_compat.py" <<'PYCOMPAT'
+# InVxTermux: Android python builds ship without os.link, but
+# `litert-lm import` hardlinks a model into place. Provide os.link()
+# via libc linkat(), falling back to a copy (slow but correct).
+import errno
+import os
+
+if not hasattr(os, "link"):
+    def _invapp_link(src, dst, *, src_dir_fd=None, dst_dir_fd=None,
+                     follow_symlinks=True):
+        if isinstance(src, int) or isinstance(dst, int):
+            raise NotImplementedError("os.link() with file descriptors")
+        if src_dir_fd is not None or dst_dir_fd is not None:
+            raise NotImplementedError("os.link() with dir_fd")
+        err = 0
+        try:
+            import ctypes
+            libc = ctypes.CDLL("libc.so", use_errno=True)
+            linkat = libc.linkat
+            linkat.restype = ctypes.c_int
+            linkat.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int,
+                               ctypes.c_char_p, ctypes.c_int]
+            if linkat(-100, os.fsencode(src), -100, os.fsencode(dst), 0) == 0:
+                return
+            err = ctypes.get_errno()
+        except Exception:
+            err = 0
+        # Same contract as the real call: an existing target is an error,
+        # everything else falls back to a copy (EXDEV/EPERM/no linkat()).
+        if err == errno.EEXIST:
+            raise FileExistsError(err, os.strerror(err), dst)
+        import shutil
+        shutil.copyfile(src, dst, follow_symlinks=follow_symlinks)
+        shutil.copystat(src, dst, follow_symlinks=follow_symlinks)
+
+    os.link = _invapp_link
+PYCOMPAT
+printf 'import invapp_android_compat\n' > "$SITE/invapp-android.pth"
+if [ -e "$PREFIX/bin/litert-lm" ] && [ ! -L "$PREFIX/bin/litert-lm" ] \
+   && ! grep -q 'generated by td-resource-litert-lm' "$PREFIX/bin/litert-lm" 2>/dev/null; then
+  echo "td-resource-litert-lm: $PREFIX/bin/litert-lm exists and is not ours — not clobbering" >&2
+else
+  cat > "$PREFIX/bin/litert-lm.new" <<WRAP
+#!/system/bin/sh
+# generated by td-resource-litert-lm — preloads no-op Android GL stubs so
+# the native engine (liblitert-lm.so) can be dlopen()ed. See --help.
+GL_DIR="$GL_DIR"
+if [ -f "\$GL_DIR/libEGL.so" ]; then
+  LD_PRELOAD="\$GL_DIR/libEGL.so:\$GL_DIR/libGLESv2.so:\$GL_DIR/libGLESv3.so\${LD_PRELOAD:+:\$LD_PRELOAD}"
+  export LD_PRELOAD
+fi
+exec "$VENV/bin/litert-lm" "\$@"
+WRAP
+  chmod 0700 "$PREFIX/bin/litert-lm.new"
+  mv -f "$PREFIX/bin/litert-lm.new" "$PREFIX/bin/litert-lm"
+fi
+if ! "$PY" -c 'import os, sys; sys.exit(0 if hasattr(os, "link") else 1)' >/dev/null 2>&1; then
+  echo "warning: os.link shim inactive — 'litert-lm import' would fail" >&2
+fi
+if ! "$PREFIX/bin/litert-lm" --help >/dev/null 2>&1; then
+  echo "litert-lm CLI failed to start — output:" >&2
+  "$PREFIX/bin/litert-lm" --help 2>&1 | tail -20 >&2
+  echo "  if this names a GL/EGL symbol, the stubs in $GL_DIR are stale — reopen the app" >&2
+  exit 1
+fi
+echo "OK: LiteRT-LM ready — no uv, no proot: the engine is the native Android wheel."
+echo "Chat one-shot (CPU):"
+echo "  litert-lm run --from-huggingface-repo=litert-community/gemma-4-E4B-it-litert-lm gemma-4-E4B-it.litertlm --backend=cpu --prompt='What is 2+2?'"
+echo "  (models download multi-GB — check free space; --backend=gpu is unsupported: no GL driver here)"
+echo "Import a downloaded model (os.link shim installed):"
+echo "  litert-lm import <file>.litertlm"
+echo "Also: litert-lm run <model> (chat) | litert-lm serve <model> (OpenAI-style)"

@@ -10,7 +10,6 @@ import java.nio.file.Files;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -27,23 +26,21 @@ public class ResourceScriptsInstallerTest {
     @Test
     public void scriptBodies_haveShebangMarkerPathAndRedirector() {
         for (String id : ResourceScriptsInstaller.allScriptIds()) {
-            String body = ResourceScriptsInstaller.scriptBody(id);
+            String body = readHelper(id);
             assertNotNull(id, body);
             assertTrue(id, body.startsWith("#!"));
             assertTrue(id, body.contains("# invapp-resource: " + id));
-            assertTrue(id, body.contains("export PATH="));
+            assertTrue(id, body.contains("env.sh"));
             assertTrue(id, body.contains("libinvapp-redirector.so"));
             assertFalse(id, body.contains("/data/data/com.termux"));
             assertFalse(id, body.contains("tmux new"));
             assertFalse(id, body.contains("pkg install tmux"));
         }
-        assertNull(ResourceScriptsInstaller.scriptBody("not-a-resource"));
     }
 
     @Test
     public void linuxBody_prootContainerWithoutTopLevelUnset() {
-        String body = ResourceScriptsInstaller.scriptBody(
-            ResourceScriptsInstaller.ID_LINUX);
+        String body = readHelper(ResourceScriptsInstaller.ID_LINUX);
         assertNotNull(body);
         assertTrue(body.contains("proot"));
         assertTrue(body.contains("images.linuxcontainers.org"));
@@ -57,8 +54,7 @@ public class ResourceScriptsInstallerTest {
 
     @Test
     public void pythonBody_pkgPythonAndVenv() {
-        String body = ResourceScriptsInstaller.scriptBody(
-            ResourceScriptsInstaller.ID_PYTHON);
+        String body = readHelper(ResourceScriptsInstaller.ID_PYTHON);
         assertNotNull(body);
         assertTrue(body.contains("pkg install -y python"));
         assertTrue(body.contains("python -m pip"));
@@ -67,8 +63,7 @@ public class ResourceScriptsInstallerTest {
 
     @Test
     public void qemuBody_nativePkgsOnlyNoImageDownload() {
-        String body = ResourceScriptsInstaller.scriptBody(
-            ResourceScriptsInstaller.ID_QEMU);
+        String body = readHelper(ResourceScriptsInstaller.ID_QEMU);
         assertNotNull(body);
         assertTrue(body.contains("qemu-system-aarch64"));
         assertTrue(body.contains("qemu-utils"));
@@ -78,8 +73,7 @@ public class ResourceScriptsInstallerTest {
 
     @Test
     public void bunBody_androidFilters() {
-        String body = ResourceScriptsInstaller.scriptBody(
-            ResourceScriptsInstaller.ID_BUN);
+        String body = readHelper(ResourceScriptsInstaller.ID_BUN);
         assertNotNull(body);
         assertTrue(body.contains("libexec/bun"));
         assertTrue(body.contains("--version"));
@@ -89,8 +83,7 @@ public class ResourceScriptsInstallerTest {
 
     @Test
     public void aiBody_healthHints() {
-        String body = ResourceScriptsInstaller.scriptBody(
-            ResourceScriptsInstaller.ID_AI);
+        String body = readHelper(ResourceScriptsInstaller.ID_AI);
         assertNotNull(body);
         assertTrue(body.contains("opencode-setup"));
         assertTrue(body.contains("opencode-fix-net"));
@@ -104,8 +97,7 @@ public class ResourceScriptsInstallerTest {
 
     @Test
     public void litertBody_nativeAndroidWheelNoUvNoProot() {
-        String body = ResourceScriptsInstaller.scriptBody(
-            ResourceScriptsInstaller.ID_LITERT);
+        String body = readHelper(ResourceScriptsInstaller.ID_LITERT);
         assertNotNull(body);
         assertTrue(body.contains("litert-lm-api"));
         assertTrue(body.contains("android_23_arm64_v8a"));
@@ -154,33 +146,41 @@ public class ResourceScriptsInstallerTest {
     }
 
     @Test
+    public void resourceAsset_isUnderInvappBin() {
+        assertEquals("invapp/bin/td-resource-linux",
+            ResourceScriptsInstaller.resourceAsset(ResourceScriptsInstaller.ID_LINUX));
+        assertEquals("invapp/bin/td-resource",
+            ResourceScriptsInstaller.resourceAsset(ResourceScriptsInstaller.ID_CATALOG));
+    }
+
+    @Test
     public void linuxBody_resolvesBuildFromSimplestreamsIndex() {
-        String body = ResourceScriptsInstaller.linuxBody();
+        String body = readHelper(ResourceScriptsInstaller.ID_LINUX);
         assertTrue(body.contains("streams/v1/images.json"));
     }
 
     @Test
     public void linuxBody_imageUrlContainsReleaseSegment() {
-        String body = ResourceScriptsInstaller.linuxBody();
+        String body = readHelper(ResourceScriptsInstaller.ID_LINUX);
         assertTrue(body.contains("$rel/$IMG_ARCH"));
     }
 
     @Test
     public void linuxBody_doesNotGuessTodaysDate() {
-        String body = ResourceScriptsInstaller.linuxBody();
+        String body = readHelper(ResourceScriptsInstaller.ID_LINUX);
         assertFalse(body.contains("DATE=$(date"));
         assertFalse(body.contains("$IMG_ARCH/default/$DATE"));
     }
 
     @Test
     public void linuxBody_aptSourcesFollowWinningRelease() {
-        String body = ResourceScriptsInstaller.linuxBody();
+        String body = readHelper(ResourceScriptsInstaller.ID_LINUX);
         assertTrue(body.contains("\"deb $MIRROR $rel main universe\""));
     }
 
     @Test
     public void linuxBody_guardsAgainstPipProotShim() {
-        String body = ResourceScriptsInstaller.linuxBody();
+        String body = readHelper(ResourceScriptsInstaller.ID_LINUX);
         assertTrue(body.contains("reinstalling proot"));
         assertTrue(body.contains("7f 45 4c 46"));
         assertTrue(body.contains("pip uninstall proot"));
@@ -192,7 +192,7 @@ public class ResourceScriptsInstallerTest {
 
     @Test
     public void linuxBody_forkSafeExtractAndRun() {
-        String body = ResourceScriptsInstaller.linuxBody();
+        String body = readHelper(ResourceScriptsInstaller.ID_LINUX);
         assertTrue(body.contains("LD_PRELOAD="));
         assertTrue("host bash needs Termux libs (preserve existing path)",
             body.contains("LD_LIBRARY_PATH=\"$PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\""));
@@ -219,6 +219,10 @@ public class ResourceScriptsInstallerTest {
         assertFalse("must not clear host LD_LIBRARY_PATH entirely",
             body.contains("LD_LIBRARY_PATH= PROOT")
                 || body.contains("LD_LIBRARY_PATH=\\ PROOT"));
+    }
+
+    private static String readHelper(String id) {
+        return readAsset(ResourceScriptsInstaller.resourceAsset(id));
     }
 
     private static String readAsset(String asset) {
