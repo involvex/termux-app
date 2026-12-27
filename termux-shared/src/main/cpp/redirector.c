@@ -904,6 +904,13 @@ static char** rewrite_argv_for_exec(char* const argv[]) {
     return out;
 }
 
+/*
+ * mode_t is unsigned short on 32-bit Android ABIs. Variadic calls promote it
+ * to int, so va_arg(..., mode_t) is undefined. Read the promoted type instead
+ * (same pattern as glibc/gnulib open wrappers).
+ */
+typedef __typeof__(+(mode_t)0) promoted_mode_t;
+
 int open(const char* path, int flags, ...) {
     char buf[4096];
     const char* redirected = redirect_path(path, buf, sizeof(buf));
@@ -913,7 +920,7 @@ int open(const char* path, int flags, ...) {
     if (flags & O_CREAT) {
         va_list args;
         va_start(args, flags);
-        mode_t mode = va_arg(args, mode_t);
+        mode_t mode = (mode_t)va_arg(args, promoted_mode_t);
         va_end(args);
         return orig_open(redirected, flags, mode);
     }
@@ -929,7 +936,7 @@ int openat(int dirfd, const char* path, int flags, ...) {
     if (flags & O_CREAT) {
         va_list args;
         va_start(args, flags);
-        mode_t mode = va_arg(args, mode_t);
+        mode_t mode = (mode_t)va_arg(args, promoted_mode_t);
         va_end(args);
         return orig_openat(dirfd, redirected, flags, mode);
     }
