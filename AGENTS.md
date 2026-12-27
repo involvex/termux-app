@@ -760,6 +760,8 @@ Manual:
 
 ## Current work
 
-Phase 38 / FEAT-013d: move `td-pg`, Kilo, and Cline helpers into
-`app/src/main/assets/invapp/bin/`. See [ROADMAP.md](ROADMAP.md). Do not tag
-v0.211.11 from this batch.
+Phase 39 / FEAT-013e: move `td-resource-*` helpers into
+`app/src/main/assets/invapp/bin/`. Device install stays in
+`ResourceScriptsInstaller`; container `seed.sh` skips them (device-only
+proot / LiteRT). See [ROADMAP.md](ROADMAP.md). Do not tag v0.211.13 from
+this batch.

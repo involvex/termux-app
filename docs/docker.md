@@ -59,7 +59,7 @@ cd termux-app && docker compose up -d && docker compose exec invtermux bash
 | `termux-api` CLIs (`termux-sensor`, `termux-battery`, …) | ⚠️ installed, but every call broadcasts an Android intent, so they fail |
 | `termux-screenshot`, `td-screen-ocr` | ⚠️ stubs that explain the Android-only requirement |
 | OpenJDK 17 | ✅ `pkg install openjdk-17` or `td-install-extras openjdk-17` — no `libandroid-shmem` dance needed |
-| `td-resource-linux` (proot) | ❌ omitted on purpose — the container already is a Linux rootfs |
+| `td-resource-*` (proot / LiteRT / qemu) | ❌ omitted on purpose — device-only; `seed.sh` skips them. The container already is a Linux rootfs |
 
 !!! note "bun and 32-bit"
     Bun publishes `x64` and `aarch64` Linux builds only — no `armv7`, no `386`.

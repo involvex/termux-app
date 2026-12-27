@@ -1,31 +1,33 @@
-# Share draft — InVxTermux v0.211.11
+# Share draft — InVxTermux next release
 
 Do **not** post publicly from the agent. Edit and publish yourself if you want.
 
 ## One-liner
 
-InVxTermux v0.211.11 seeds the official OpenCode Rust TUI (`opencode-native`)
-with the bundled server, maps unassigned terminal code points to U+FFFD, and
-stops the dpkg healer from writing blank `*.list` lines.
+InVxTermux next release stops linux guest extracts from clobbering the host
+prefix, hardens the path redirector, and seeds `td-resource-*` from the shared
+asset tree (device-only; the container still omits them).
 
 ## Short post
 
-InVxTermux (unofficial Termux fork) is preparing **v0.211.11**:
+InVxTermux (unofficial Termux fork) is preparing the next release after
+**v0.211.12**:
 
-- `opencode-setup` — official `cli-rs-v*` linux-gnu pair (server + Rust TUI);
-  `$PREFIX/bin/opencode` dispatches CLI verbs to `opencode-cli`
-- Terminal: unassigned / surrogate code points occupy one column as U+FFFD
-- dpkg healer: no more empty filenames in `info/<pkg>.list` after a mid-upgrade
-- Re-run `opencode-setup` or `td-upgrade` after updating; do **not** run
-  `opencode-native update`
+- Linux guest extract binds guest `/usr` (and sibling dirs) back into the
+  rootfs so usrmerge symlinks cannot overwrite host bash / coreutils / OpenSSL
+- Path redirector: avoid undefined `mode_t` reads from variadic args
+- `td-resource-*` helpers now live in `assets/invapp/bin/` (same seed tree as
+  the other `td-*` tools). Reopen the app to reseed. Container images still
+  skip these Android / proot helpers
 
-Read: https://involvex.github.io/termux-app/ai/
+Read: https://involvex.github.io/termux-app/troubleshooting/
 Repo: https://github.com/involvex/termux-app
 
 ## Notes
 
-- Preview / drawer **AI** stay on `127.0.0.1:4000` (`td-ai`).
-- After upgrade, existing OpenCode installs need `opencode-setup` (or AI Doctor
-  Repair) so the wrapped Rust TUI pair is on disk.
-- Check [Releases](https://github.com/involvex/termux-app/releases) for **v0.211.11**
-  before linking an APK.
+- If a previous `td-resource-linux` run already clobbered the prefix, reopen
+  the app so `PrefixClobberHealer` restores bootstrap host files, then
+  `pkg install -f coreutils bash openssl`.
+- Check [Releases](https://github.com/involvex/termux-app/releases) for the
+  next tag before linking an APK.
+- Do not post this draft from an agent.

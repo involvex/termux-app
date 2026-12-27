@@ -1,0 +1,24 @@
+#!@BASH@
+# InVxTermux — device-only td-resource-bun (Android / proot / LiteRT). Not seeded in the container.
+# invapp-resource: td-resource-bun (Ultra-inspired, InVx-adapted; no tmux)
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+REAL="$PREFIX/libexec/bun"
+echo "real:    $REAL"
+echo "wrapper: $PREFIX/bin/bun"
+ls -la "$PREFIX/bin/bun" "$REAL" "$PREFIX/bin/bunx" "$PREFIX/bin/node" 2>&1 || true
+if [ ! -x "$REAL" ]; then
+  echo "bun: missing Android binary — reopen the app to reinstall" >&2
+  exit 127
+fi
+"$PREFIX/bin/bun" --version
+echo "node → $(command -v node 2>/dev/null || echo missing)"
+echo "npm_config_os=${npm_config_os:-unset} npm_config_cpu=${npm_config_cpu:-unset}"
+echo "Tip: bun install adds --os=android --cpu=arm64|x64 automatically via wrapper."
+echo "If a Windows lockfile pinned linux-* natives: rm -rf node_modules <lockfile> && bun i"
+echo "Pin: APK-bundled Android Bun only — reopen the app to restore; never curl|bash bun.sh."
+echo "     td-resource-bun is read-only health (does not install or downgrade)."
+echo "     bun-upgrade --check compares stamp; use a newer APK for upgrades."
+echo "Doctor: bun-doctor · ivx-doctor"

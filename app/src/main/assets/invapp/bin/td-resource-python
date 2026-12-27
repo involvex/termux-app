@@ -1,0 +1,34 @@
+#!@BASH@
+# InVxTermux — device-only td-resource-python (Android / proot / LiteRT). Not seeded in the container.
+# invapp-resource: td-resource-python (Ultra-inspired, InVx-adapted; no tmux)
+set -e
+. "${INVAPP_LIB_DIR:-$PREFIX/lib/invapp}/env.sh"
+REDIRECTOR_SO="$PREFIX/lib/libinvapp-redirector.so"
+[ -f "$REDIRECTOR_SO" ] && export LD_PRELOAD="$REDIRECTOR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+if [ "${1-}" = "-h" ] || [ "${1-}" = "--help" ]; then
+  echo "usage: td-resource-python [--venv NAME]" >&2
+  echo "  installs pkg python, ensures pip, optional venv under ~/repos" >&2
+  exit 0
+fi
+VENV="${2-}"
+if [ "${1-}" = "--venv" ] && [ -z "$VENV" ]; then echo "td-resource-python: --venv needs a name" >&2; exit 2; fi
+if ! command -v python >/dev/null 2>&1; then
+  echo "td-resource-python: pkg install python…"
+  pkg install -y python || exit 1
+fi
+python --version
+if ! python -m pip --version >/dev/null 2>&1; then
+  echo "pip missing — pkg install python should include it; trying ensurepip…" >&2
+  python -m ensurepip --upgrade || true
+fi
+python -m pip --version || true
+if [ "${1-}" = "--venv" ]; then
+  mkdir -p "$HOME/repos"
+  DEST="$HOME/repos/$VENV/.venv"
+  if [ -e "$DEST" ]; then echo "venv exists: $DEST"; exit 0; fi
+  echo "Creating venv: $DEST"
+  python -m venv "$DEST"
+  echo "Activate: source $DEST/bin/activate"
+  exit 0
+fi
+echo "OK. Next: python -m pip install <pkg>   or: td-resource-python --venv myapp"
