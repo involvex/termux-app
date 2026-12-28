@@ -53,4 +53,15 @@
         <item name="extraKeysButtonActiveBackgroundColor">@color/hacker_muted</item>
     </style>
 
+    <style name="Theme.LauncherHome" parent="Theme.TermuxApp.DayNight.NoActionBar">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="colorPrimary">@color/hacker_green</item>
+        <item name="colorSecondary">@color/hacker_green_dim</item>
+    </style>
+
 </resources>

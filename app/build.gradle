@@ -178,7 +178,7 @@ task copyHelpAssets(type: Copy) {
         include "index.md", "about.md", "install.md", "workflow.md", "ai.md",
             "troubleshooting.md", "configure.md", "openjdk.md", "grok.md",
             "run-command.md", "litert.md", "nethunter.md", "docker.md",
-            "dev-tools.md"
+            "dev-tools.md", "launcher.md"
     }
     into("$projectDir/src/main/assets/help")
 }

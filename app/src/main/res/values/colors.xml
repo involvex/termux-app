@@ -7,5 +7,7 @@
     <color name="hacker_black">#FF000000</color>
     <color name="hacker_panel">#FF0A0F0A</color>
     <color name="hacker_panel_selected">#FF003B14</color>
+    <color name="launcher_dock_scrim">#CC000000</color>
+    <color name="launcher_drawer_scrim">#F2000000</color>
     <color name="hacker_muted">#FF1A3D1A</color>
 </resources>

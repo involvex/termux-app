@@ -956,6 +956,12 @@ public final class TermuxConstants {
         /** Termux app FileViewReceiverActivity class name */
         public static final String FILE_VIEW_RECEIVER_ACTIVITY_CLASS_NAME = TERMUX_APP_JAVA_PACKAGE_NAME + ".app.api.file.FileViewReceiverActivity"; // Default: "com.invapp.app.api.file.FileViewReceiverActivity"
 
+        /** Termux app HomeLauncherActivity alias class name (opt-in HOME). */
+        public static final String HOME_LAUNCHER_ACTIVITY_CLASS_NAME = TERMUX_APP_JAVA_PACKAGE_NAME + ".app.HomeLauncherActivity"; // Default: "com.invapp.app.HomeLauncherActivity"
+
+        /** Termux app graphical launcher home activity class name. */
+        public static final String LAUNCHER_HOME_ACTIVITY_CLASS_NAME = TERMUX_APP_JAVA_PACKAGE_NAME + ".app.launcher.LauncherHomeActivity"; // Default: "com.invapp.app.launcher.LauncherHomeActivity"
+
 
         /** Termux app core activity name. */
         public static final String TERMUX_ACTIVITY_NAME = TERMUX_APP_JAVA_PACKAGE_NAME + ".app.TermuxActivity"; // Default: "com.invapp.app.TermuxActivity"

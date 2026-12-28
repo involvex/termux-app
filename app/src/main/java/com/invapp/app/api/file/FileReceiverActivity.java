@@ -21,6 +21,7 @@ import com.invapp.shared.termux.TermuxConstants;
 import com.invapp.shared.termux.TermuxConstants.TERMUX_APP;
 import com.invapp.shared.termux.TermuxConstants.TERMUX_APP.TERMUX_SERVICE;
 import com.invapp.app.TermuxService;
+import com.invapp.app.launcher.LauncherMode;
 import com.invapp.shared.logger.Logger;
 import com.invapp.shared.termux.settings.properties.TermuxAppSharedProperties;
 import com.invapp.shared.termux.settings.properties.TermuxPropertyConstants;
@@ -300,6 +301,8 @@ public class FileReceiverActivity extends AppCompatActivity {
                     state, null, false, false);
                 if (errmsg != null)
                     Logger.logError(LOG_TAG, errmsg);
+
+                LauncherMode.applyComponentState(context);
 
             }
         }.start();
