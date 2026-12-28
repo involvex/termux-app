@@ -31,6 +31,8 @@ Package id: `com.involvex.termux_app` · Latest: **v0.211.12** · Docs:
   completions, optional package groups, `ivx-doctor`. See [docs/configure.md](docs/configure.md)
 - **Widget scripts** — `~/.shortcuts` templates (clipboard / OCR / git / API helpers / `td-ai` / agent-worker); Settings + drawer picker
 - **Hacker theme** — matrix green on black (launcher + terminal)
+- **Phone launcher** — opt-in Home screen with dock, app drawer, and widgets.
+  See [docs/launcher.md](docs/launcher.md)
 - **Docker / Podman container** — the same tooling as an image:
   `app/src/main/assets/invapp/` seeds bun, `td-*` helpers and configs on top of
   [termux-docker](https://github.com/involvex/termux-docker). See [docker/README.md](docker/README.md)

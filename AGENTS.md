@@ -57,6 +57,7 @@ See `ROADMAP.md`.
 | node shim | `$PREFIX/bin/node` → bun if `nodejs` package not installed |
 | Default cwd | `~/repos` (exec-capable). `~/storage/shared` is browse/sync only (**noexec**) |
 | Preview | Drawer **Preview** → Scan + chips (loopback by default); any `http`/`https` URL in the bar/WebView; **Copy LAN** / **QR LAN** / long-press chip → `http://<wifi-ip>:<port>` when bound on `0.0.0.0` |
+| Phone launcher | Opt-in **Settings → Phone launcher**. HOME alias opens graphical home (dock / drawer / widgets). App icon still opens the terminal. Docs: `docs/launcher.md` |
 | AI helper | `opencode-setup` / `td-ai` → `opencode-server` → bundled OpenCode server on `:4000` (binds **`127.0.0.1`** by default; LAN via `OPENCODE_HOST=0.0.0.0` or AI Doctor). Skips `service start` by default (opt-in `OPENCODE_USE_SERVICE=1`); **foreground `opencode-cli serve`**. `$PREFIX/bin/opencode` dispatches CLI verbs to `opencode-cli`; otherwise the Rust TUI (`opencode-native`) attaches with `--server http://127.0.0.1:4000` when healthy, else `--standalone`. Preview uses `127.0.0.1`. Removes legacy `opencode-v2*` shims. Setup downloads official `opencode-native-<ver>-{aarch64,x86_64}-unknown-linux-gnu.tar.gz` from `anomalyco/opencode` `cli-rs-v*` (live lookup, fallback `0.1.0-preview.8`), verifies `SHA256SUMS`, keeps server + TUI together under `$PREFIX/libexec/opencode`, then `glibc` + ld-linux wrappers with **`LD_PRELOAD=` empty**, `OPENCODE_TS_BIN=$PREFIX/bin/opencode-cli`, and DNS shim via **`ld-linux --preload $PREFIX/lib/libinvapp-opencode-shim.so`**. Do **not** run `opencode-native update`. Drawer **AI** probes missing/installed/ready (`GET /api/info` + Basic auth); **Stop AI** / `opencode-server stop`. On-demand into `$PREFIX`, not baked into APK |
 | Kilo CLI | `td-kilo-setup` → official `kilo-linux-{arm64,x64}*.tar.gz` from `Kilo-Org/kilocode` releases (**v7.x** `@kilocode/cli`; never v1.x stubs). Wrapper `$PREFIX/bin/kilo` uses same empty `LD_PRELOAD=` + `ld-linux --preload` DNS shim as OpenCode. Fallback pin `v7.8.32`; stamped v0/v1 forces reinstall. Setup also rewrites `$PREFIX/bin/kilo`/`kilocode` and replaces any raw glibc ELF at `~/.kilo/bin/kilo` (upstream PATH prepend) with a redirect — otherwise bash hits that ELF and fails with `cannot execute: required file not found`. Helpers live in `assets/invapp/bin/` (Phase 38) |
 | Grok Build | `grok-setup` → official unified `agent-host-*-linux-*` (static musl; **never** rely on `curl\|bash` alone). Byte-patches `/etc/resolv.conf` → `/sdcard/.grokdns` (needs `termux-setup-storage`). Launchers `$PREFIX/bin/{grok,agent,agent-host,gork}` re-patch before exec. Auth: `grok login` or `XAI_API_KEY`. Pin `GROK_VERSION=…`; after `grok update` run `grok-setup --wrap-only`. `cursor-agent-setup` is a deprecated shim. Stack refresh: `td-upgrade` (pkg + opencode + grok rewrap + Bun stamp; no `bun upgrade`) |
@@ -760,7 +761,10 @@ Manual:
 
 ## Current work
 
-Phase 39 / FEAT-013e: move `td-resource-*` helpers into
+Phase 40: opt-in graphical phone launcher (`docs/launcher.md`) — HOME alias,
+dock, app drawer, widgets. App icon still opens the terminal.
+
+Phase 39 / FEAT-013e remains: move `td-resource-*` helpers into
 `app/src/main/assets/invapp/bin/`. Device install stays in
 `ResourceScriptsInstaller`; container `seed.sh` skips them (device-only
 proot / LiteRT). See [ROADMAP.md](ROADMAP.md). Do not tag v0.211.13 from

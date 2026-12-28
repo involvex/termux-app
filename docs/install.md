@@ -33,6 +33,12 @@ Before switching from another Termux / InVxTermux build:
 2. Uninstall **all** related apps that share the same `sharedUserId` / signature set
 3. Install the new APK
 
+## Phone launcher (optional)
+
+InVxTermux can be your Android Home app. It is **off by default**. Enable
+**Settings → InVxTermux → Phone launcher**, then pick InVxTermux as the Home
+app. Details: [Phone launcher](launcher.md).
+
 ## Not on F-Droid / Play
 
 This fork is **not** published on F-Droid or Google Play. Official Termux from

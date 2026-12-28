@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.invapp.BuildConfig;
+import com.invapp.app.launcher.LauncherMode;
 import com.invapp.app.utils.AiSessionHelper;
 import com.invapp.shared.errors.Error;
 import com.invapp.shared.logger.Logger;
@@ -50,6 +51,8 @@ public class TermuxApplication extends Application {
 
         // Init app wide SharedProperties loaded from termux.properties
         TermuxAppSharedProperties properties = TermuxAppSharedProperties.init(context);
+
+        LauncherMode.applyComponentStateAsync(context);
 
         // Init app wide shell manager
         TermuxShellManager shellManager = TermuxShellManager.init(context);

@@ -57,6 +57,8 @@ import com.invapp.shared.termux.TermuxConstants.TERMUX_APP.TERMUX_ACTIVITY;
 import com.invapp.app.activities.HelpActivity;
 import com.invapp.app.activities.LocalhostPreviewActivity;
 import com.invapp.app.activities.SettingsActivity;
+import com.invapp.app.launcher.LauncherHomeActivity;
+import com.invapp.app.launcher.LauncherMode;
 import com.invapp.app.utils.AiSessionHelper;
 import com.invapp.app.utils.ExtraKeysCustomizeUi;
 import com.invapp.app.utils.LanShareHelper;
@@ -122,6 +124,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     public static final String EXTRA_INJECT_SHELL_COMMAND =
         "com.invapp.termux.inject_shell_command";
+
+    /** Set when {@code TermuxActivity} is opened from the graphical home dock. */
+    public static final String EXTRA_FROM_LAUNCHER = "com.invapp.termux.from_launcher";
 
     /**
      * The connection to the {@link TermuxService}. Requested in {@link #onCreate(Bundle)} with a call to
@@ -221,6 +226,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     private boolean mIsActivityRecreated = false;
 
+    /** True when this terminal was opened from the graphical home dock. */
+    private boolean mOpenedFromLauncher = false;
+
     /**
      * The {@link TermuxActivity} is in an invalid state and must not be run.
      */
@@ -258,8 +266,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         Logger.logDebug(LOG_TAG, "onCreate");
         mIsOnResumeAfterOnCreate = true;
 
-        if (savedInstanceState != null)
+        if (savedInstanceState != null) {
             mIsActivityRecreated = savedInstanceState.getBoolean(ARG_ACTIVITY_RECREATED, false);
+            mOpenedFromLauncher = savedInstanceState.getBoolean(EXTRA_FROM_LAUNCHER, false);
+        } else {
+            mOpenedFromLauncher = getIntent() != null
+                && getIntent().getBooleanExtra(EXTRA_FROM_LAUNCHER, false);
+        }
 
         // Delete ReportInfo serialized object files from cache older than 14 days
         ReportActivity.deleteReportInfoFilesOlderThanXDays(this, 14, false);
@@ -399,6 +412,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(EXTRA_FROM_LAUNCHER, false)) {
+            mOpenedFromLauncher = true;
+        }
         stashInjectShellCommand(intent);
         flushPendingInjectShellCommand();
     }
@@ -494,6 +510,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         super.onSaveInstanceState(savedInstanceState);
         saveTerminalToolbarTextInput(savedInstanceState);
         savedInstanceState.putBoolean(ARG_ACTIVITY_RECREATED, true);
+        savedInstanceState.putBoolean(EXTRA_FROM_LAUNCHER, mOpenedFromLauncher);
     }
 
 
@@ -1643,6 +1660,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 if (drawer != null && (drawer.isDrawerOpen(GravityCompat.START)
                     || drawer.isDrawerOpen(GravityCompat.END))) {
                     drawer.closeDrawers();
+                    return;
+                }
+                if (LauncherMode.isEnabled(TermuxActivity.this) && mOpenedFromLauncher) {
+                    Intent home = new Intent(TermuxActivity.this, LauncherHomeActivity.class);
+                    home.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                    startActivity(home);
+                    finishActivityIfNotFinishing();
                     return;
                 }
                 finishActivityIfNotFinishing();

@@ -1,7 +1,9 @@
 package com.invapp.app.fragments.settings;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -20,6 +22,8 @@ import com.invapp.R;
 import com.invapp.app.WidgetScriptsUi;
 import com.invapp.app.utils.ExtraKeysCustomizeUi;
 import com.invapp.app.utils.IntegratedTools;
+import com.invapp.app.launcher.LauncherMode;
+import com.invapp.app.launcher.LauncherPrefs;
 import com.invapp.app.utils.LaunchPrefs;
 import com.invapp.app.utils.PreviewPortPrefs;
 import com.invapp.app.utils.SettingsSearchHelper;
@@ -97,6 +101,7 @@ public class TermuxPreferencesFragment extends PreferenceFragmentCompat {
         }
 
         configureLaunchPrefs(context);
+        configurePhoneLauncher(context);
 
         Preference integratedTools = findPreference("integrated_tools");
         if (integratedTools != null) {
@@ -120,6 +125,50 @@ public class TermuxPreferencesFragment extends PreferenceFragmentCompat {
                               @Nullable android.os.Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         SettingsSearchHelper.attachSearchHeader(this);
+    }
+
+    private void configurePhoneLauncher(@NonNull Context context) {
+        SwitchPreferenceCompat launcher = findPreference(LauncherPrefs.KEY_ENABLED);
+        if (launcher != null) {
+            launcher.setChecked(LauncherMode.isEnabled(context));
+            launcher.setOnPreferenceChangeListener((preference, newValue) -> {
+                boolean enabled = Boolean.TRUE.equals(newValue);
+                LauncherPrefs.setEnabledFromSettings(context, enabled);
+                LauncherMode.applyComponentState(context);
+                launcher.setChecked(enabled);
+                if (enabled) {
+                    promptSetDefaultHome(context);
+                }
+                return true;
+            });
+        }
+        Preference setDefault = findPreference("phone_launcher_default");
+        if (setDefault != null) {
+            setDefault.setOnPreferenceClickListener(preference -> {
+                openHomeSettings(context);
+                return true;
+            });
+        }
+    }
+
+    private void promptSetDefaultHome(@NonNull Context context) {
+        new AlertDialog.Builder(context)
+            .setTitle(R.string.title_phone_launcher)
+            .setMessage(R.string.msg_phone_launcher_set_default)
+            .setPositiveButton(android.R.string.ok, (dialog, which) -> openHomeSettings(context))
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+        Toast.makeText(context, R.string.msg_phone_launcher_enabled, Toast.LENGTH_LONG).show();
+    }
+
+    private void openHomeSettings(@NonNull Context context) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_HOME_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(context, R.string.msg_launcher_launch_failed, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void configureLaunchPrefs(@NonNull Context context) {

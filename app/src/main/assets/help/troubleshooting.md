@@ -4,6 +4,7 @@
 |---|---|
 | `Unknown signal 31 (SIGSYS)` on Bun | Use bundled `$PREFIX/libexec/bun`; never `bun.sh/install` or `bun upgrade`. Check with `bun-upgrade --check` / Settings → **Bun**. Delete `node_modules` + lockfile if a PC lockfile pinned `linux-*` natives, then `bun i` on the phone |
 | Preferred-port snackbar only / no background alert | Settings → **Notify on preferred ports** (default on). Notification deep-links Preview when a watched port appears while the app is backgrounded |
+| InVxTermux missing from Home-app picker | Enable **Settings → Phone launcher** (or `enable-home-screen-launcher=true` then `termux-reload-settings`). Then pick InVxTermux in Android Home settings. See [Phone launcher](launcher.md) |
 | `/usr/bin/env: bad interpreter` on npm/npx | Open a **new** session after update (redirector rewrites shebangs). `pkg install nodejs` if npm is missing |
 | `Permission denied` on `tsc` / bins | Project is under shared storage (**noexec**). Move to `~/repos` |
 | No session / port notification on Android 13+ | Allow notifications when prompted (`POST_NOTIFICATIONS`). Settings → Apps → InVxTermux → Notifications |

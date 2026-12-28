@@ -458,6 +458,13 @@ https://github.com/involvex/termux-app
 - Gate: `ResourceScriptsInstallerTest` + `TermuxBunInstallerFeat013eTest`
   + `shell_lint.yml`
 
+### 40. Graphical phone launcher (in progress)
+
+- Opt-in HOME alias (`enable-home-screen-launcher` + Settings **Phone launcher**)
+- Graphical home: wallpaper, dock (Terminal pin), swipe-up app drawer, widgets
+- App icon still opens the terminal. Docs: `docs/launcher.md`
+- Do not tag v0.211.13 from this batch
+
 ## Later
 
 - Share draft for the next release — see `SHARE.md` (do not post from agents)
