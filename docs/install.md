@@ -112,6 +112,11 @@ https://github.com/tesseract-ocr/tessdata); override with `OCR_LANG=deu`.
 Toasts hint when tesseract or the lang pack is missing. Termux:X11 is **not**
 required (and does not help) for this flow.
 
+On Android 7+, add the **Screen OCR** Quick Settings tile (edit tiles →
+InVxTermux). Grant MediaProjection consent once with `termux-screenshot`, then
+tap the tile, close the shade, and switch apps within the 10s
+`SCREEN_OCR_DELAY` window (same delay as the `screen-ocr` widget).
+
 Upstream-ready CLI twin for packages:
 [`contrib/termux-api-package/scripts/termux-screenshot.in`](https://github.com/involvex/termux-app/blob/master/contrib/termux-api-package/scripts/termux-screenshot.in).
 

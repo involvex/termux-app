@@ -67,7 +67,7 @@ See `ROADMAP.md`.
 | Sync | `td-sync` → fetch + ff-only pull every clean git repo under `~/repos` (drawer **td-sync** / widget `git-pull-repos`); Repos picker shows branch/dirty badges |
 | NetHunter | Optional device-only: `td-proot-nethunter setup` / `td-nethunter-setup` downloads official **kali.download** NetHunter rootfs into `$PREFIX/var/td-udocker/rootfs/kali` + direct `proot` (not `udocker import` / not `pd install kali*` — Hub/`pd` often `execve(bash)` ENOENT on this fork). PC fallback: `docker save` → `td-udocker-setup --from-docker-save`. `td-proot-nethunter` → TigerVNC **`127.0.0.1:5901`** (AVNC/KeX). Ubuntu GUI: `td-proot-linux --gui` → **`:5902`**. Docs: `docs/nethunter.md` |
 | File share → Edit | Seeds `~/bin/termux-file-editor` (nvim→vim→nano→less) for FileReceiver |
-| Widget scripts | `~/.shortcuts` templates (defaults: `clipboard-speak`, `clipboard-to-file`, `git-pull-repos`, `screen-ocr`, `tasks/td-ai`; optional catalog: camera/wifi/battery/torch/share/settings/vibrate/volume/location/telephony/`stop-ai`/`td-upgrade`/`stop-agent-worker`/`tasks/agent-worker`); Settings / right drawer; matching Widget APK + API/`pkg install termux-api`. `screen-ocr` → `td-screen-ocr`. **2-finger swipe down** (or Ctrl+Alt+T) opens Tools end drawer. Widget tap always shows **Running: name** toast |
+| Widget scripts | `~/.shortcuts` templates (defaults: `clipboard-speak`, `clipboard-to-file`, `git-pull-repos`, `screen-ocr`, `tasks/td-ai`; optional catalog: camera/wifi/battery/torch/share/settings/vibrate/volume/location/telephony/`stop-ai`/`td-upgrade`/`stop-agent-worker`/`tasks/agent-worker`); Settings / right drawer; matching Widget APK + API/`pkg install termux-api`. `screen-ocr` → `td-screen-ocr`. Android 7+ **Screen OCR** Quick Settings tile uses the same delay (`SCREEN_OCR_DELAY` / `SCREENSHOT_DELAY_MS`). **2-finger swipe down** (or Ctrl+Alt+T) opens Tools end drawer. Widget tap always shows **Running: name** toast |
 | Workflow | Drawer quick bar (customizable + reorderable via **⋯**): defaults td-sync / bun i / bun run dev / Repos / Clone… / New… / AI; overflow has Run… / Stop AI / Customize / Reorder / Customize keys (also **Settings → Customize keybinds**; writes text-label `extra-keys` + `extra-keys-style=none`). Extra-keys: page 1 ESC/HOME/CTRL as text; swipe L/R for workflow page; end drawer = Tools. Long-press / Ctrl+Alt+M → actions bottom sheet. AI tap when ready opens Preview and may offer **Copy LAN** if `:4000` is wildcard-bound |
 | Completions | App installs `$PREFIX/etc/profile.d/invapp-completions.sh` + `bash_completion.d` for bun/pkg/npm/gh/git. Prefer `pkg install bash-completion` for richer git. **New session** after update. Never edit `~/.bashrc` |
 | Setup / banner | `ivx-configure` / **`ivx-setup`** (components: bun/opencode/kilo/agent/**hermes**/linux) / **`ivx-fix`** (dpkg/dns/opencode/kilo/hermes/paths) / `ivx-doctor` (incl. PATH/`~/.bashrc` dead entries) / **`ivx-backup`** / **`ivx-restore`** / `ivx-cleanup` / `ivx-disk-analyze` / `ivx-fix-dpkg-scripts` (+ `invapp-` alias) + login banner. Pure bash; never edits `~/.bashrc`. Art = pre-rendered pyfiglet **pixelfont** for "InvolveX" in `$PREFIX/lib/invapp/banner.sh`; hooks = `$PREFIX/etc/profile.d/invapp-banner.sh` + `invapp-network.sh`; config in `${XDG_CONFIG_HOME:-~/.config}/invapp/`; completions `$PREFIX/etc/bash_completion.d/ivx-<tool>.bash` + `invapp-ivx.bash`. Banner guarded by `BASH_VERSION` + interactive `$-` + `[ -t 1 ]` + `TERM!=dumb` + empty `SSH_ORIGINAL_COMMAND`. Reseeded every app start by `IvxConfigureInstaller`. Docs: `docs/configure.md` |
@@ -761,9 +761,7 @@ Manual:
 
 ## Current work
 
-Phase 41: `targetSdkVersion` 34 → 35 (FEAT-001 deferred). `compileSdk` 36,
-`minSdk` 21, AGP, NDK, bootstrap, and Bun pin stay unchanged. Help, Report,
-TextIO, and plugin main screens pad Android 15 edge-to-edge insets;
-`TermuxActivity` keeps the Phase 25 IME path with
-`windowOptOutEdgeToEdgeEnforcement` while targeting 35. See
+Phase 42: Screen OCR Quick Settings tile (Android 7+). Same
+`SCREEN_OCR_DELAY` / `SCREENSHOT_DELAY_MS` path as the `screen-ocr` widget;
+grant MediaProjection consent once before tapping the tile. See
 [ROADMAP.md](ROADMAP.md). Do not tag v0.211.13 from this batch.

@@ -1,8 +1,9 @@
 package com.invapp.app;
 
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 import android.widget.Toast;
@@ -14,23 +15,28 @@ import androidx.annotation.VisibleForTesting;
 
 import com.invapp.R;
 import com.invapp.shared.termux.TermuxConstants;
+import com.invapp.shared.termux.shell.command.environment.TermuxShellEnvironment;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Quick settings tile that runs a delayed {@code td-screen-ocr} capture.
  *
- * The tap only schedules the capture: the shell waits
- * ({@link #CAPTURE_DELAY_MS}, override via {@code SCREEN_OCR_DELAY}
- * seconds env) so the user can close the shade and switch apps, then the
- * API-side {@code SCREENSHOT_DELAY_MS} margin lets the capture land on the
- * target app (MediaProjection consent must already be granted, otherwise the
- * consent dialog steals foreground back to Termux and the wrong screen is
- * captured).
+ * The tap only schedules the capture: {@link ScreenOcrCaptureService} waits
+ * ({@link #CAPTURE_DELAY_MS}, override via {@code SCREEN_OCR_DELAY} seconds
+ * env) so the user can close the shade and switch apps, then the API-side
+ * {@code SCREENSHOT_DELAY_MS} margin lets the capture land on the target app
+ * (MediaProjection consent must already be granted, otherwise the consent
+ * dialog steals foreground back to Termux and the wrong screen is captured).
+ *
+ * Work runs in a started service, not a TileService worker thread: the QS
+ * panel unbinds this service as soon as the shade closes.
  */
 @RequiresApi(api = Build.VERSION_CODES.N)
 public class ScreenOcrTileService extends TileService {
@@ -43,32 +49,41 @@ public class ScreenOcrTileService extends TileService {
     @VisibleForTesting
     static final long SCREENSHOT_DELAY_MS = 3_000;
 
-    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    private static final AtomicBoolean sCaptureRunning = new AtomicBoolean(false);
+
+    @Override
+    public void onStartListening() {
+        super.onStartListening();
+        applyTileState(sCaptureRunning.get());
+    }
 
     @Override
     public void onClick() {
         super.onClick();
 
-        Tile tile = getQsTile();
-        if (tile != null) {
-            tile.setState(Tile.STATE_ACTIVE);
-            tile.updateTile();
+        if (!sCaptureRunning.compareAndSet(false, true)) {
+            toast(getString(R.string.tile_screen_ocr_busy), false);
+            return;
         }
+
+        applyTileState(true);
         toast(getString(R.string.tile_screen_ocr_start, CAPTURE_DELAY_MS / 1000), false);
 
-        Thread worker = new Thread(() -> {
-            String result = runDelayedOcr();
-            mMainHandler.post(() -> {
-                toast(result != null ? result : getString(R.string.tile_screen_ocr_missing), true);
-                Tile t = getQsTile();
-                if (t != null) {
-                    t.setState(Tile.STATE_INACTIVE);
-                    t.updateTile();
-                }
-            });
-        }, "invapp-screen-ocr-tile");
-        worker.setDaemon(true);
-        worker.start();
+        try {
+            startService(new Intent(this, ScreenOcrCaptureService.class));
+        } catch (Exception e) {
+            sCaptureRunning.set(false);
+            applyTileState(false);
+            toast(getString(R.string.tile_screen_ocr_missing), true);
+        }
+    }
+
+    private void applyTileState(boolean active) {
+        Tile tile = getQsTile();
+        if (tile != null) {
+            tile.setState(active ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+            tile.updateTile();
+        }
     }
 
     private void toast(@NonNull String message, boolean longDuration) {
@@ -76,21 +91,18 @@ public class ScreenOcrTileService extends TileService {
             longDuration ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
     }
 
+    static void markCaptureFinished(@NonNull Context context) {
+        sCaptureRunning.set(false);
+        requestListeningState(context, new ComponentName(context, ScreenOcrTileService.class));
+    }
+
     /**
-     * Sleeps {@link #CAPTURE_DELAY_MS}, then runs {@code td-screen-ocr} under
-     * the Termux prefix. Returns the last stdout line (the script echoes
-     * {@code OCR → clipboard (N chars) ...} on success), or null when the
-     * helper is missing.
+     * Runs the delayed capture under the Termux prefix. Returns the last
+     * stdout line (the script echoes {@code OCR → clipboard (N chars) ...}
+     * on success), or null when the helper is missing.
      */
     @Nullable
-    private String runDelayedOcr() {
-        try {
-            Thread.sleep(CAPTURE_DELAY_MS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return null;
-        }
-
+    static String runDelayedOcr() {
         File bash = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "bash");
         File helper = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "td-screen-ocr");
         if (!bash.isFile() || !helper.isFile()) {
@@ -101,13 +113,10 @@ public class ScreenOcrTileService extends TileService {
         try {
             ProcessBuilder pb = new ProcessBuilder(
                 bash.getAbsolutePath(), "-c", buildCaptureScript());
-            pb.environment().put("PATH", TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH);
-            pb.environment().put("LD_LIBRARY_PATH", TermuxConstants.TERMUX_LIB_PREFIX_DIR_PATH);
-            pb.environment().put("HOME", TermuxConstants.TERMUX_HOME_DIR_PATH);
-            pb.environment().put("SCREENSHOT_DELAY_MS", Long.toString(SCREENSHOT_DELAY_MS));
+            putTermuxNativeEnv(pb);
             pb.redirectErrorStream(true);
             process = pb.start();
-            boolean finished = process.waitFor(180, TimeUnit.SECONDS);
+            boolean finished = waitForProcess(process, 180);
             String output = readFully(process.getInputStream());
             if (!finished) {
                 process.destroy();
@@ -123,13 +132,64 @@ public class ScreenOcrTileService extends TileService {
     }
 
     /**
+     * Env for forked native Termux binaries launched from the app process.
+     * {@code PREFIX} is required: {@code td-screen-ocr} sources {@code env.sh},
+     * which otherwise defaults to the stock {@code com.termux} prefix.
+     */
+    @VisibleForTesting
+    static void putTermuxNativeEnv(@NonNull ProcessBuilder pb) {
+        Map<String, String> env = pb.environment();
+        env.put("PATH", TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH);
+        env.put("HOME", TermuxConstants.TERMUX_HOME_DIR_PATH);
+        env.put("PREFIX", TermuxConstants.TERMUX_PREFIX_DIR_PATH);
+        env.put("LD_LIBRARY_PATH", TermuxConstants.TERMUX_LIB_PREFIX_DIR_PATH);
+        env.put("TMPDIR", TermuxConstants.TERMUX_TMP_PREFIX_DIR_PATH);
+        env.put("SCREENSHOT_DELAY_MS", Long.toString(SCREENSHOT_DELAY_MS));
+        File redirector = new File(TermuxShellEnvironment.REDIRECTOR_PREFIX_LIB_PATH);
+        if (redirector.isFile()) {
+            env.put("LD_PRELOAD", TermuxShellEnvironment.REDIRECTOR_PREFIX_LIB_PATH);
+        }
+    }
+
+    /**
      * Shell script run under Termux bash. Kept in one place so unit tests can
-     * assert on it without spawning processes.
+     * assert on it without spawning processes. Delay lives in the script so
+     * {@code SCREEN_OCR_DELAY} matches the {@code ~/.shortcuts/screen-ocr} widget.
      */
     @VisibleForTesting
     @NonNull
     static String buildCaptureScript() {
-        return "td-screen-ocr";
+        return "export PATH=\"$PREFIX/bin:$PATH\"\n"
+            + "if ! command -v td-screen-ocr >/dev/null 2>&1; then\n"
+            + "  echo 'td-screen-ocr missing — reopen InVxTermux once' >&2\n"
+            + "  exit 1\n"
+            + "fi\n"
+            + "delay=\"${SCREEN_OCR_DELAY:-10}\"\n"
+            + "sleep \"$delay\"\n"
+            + "SCREENSHOT_DELAY_MS=\"${SCREENSHOT_DELAY_MS:-3000}\" td-screen-ocr\n";
+    }
+
+    /**
+     * {@link Process#waitFor(long, TimeUnit)} is API 26. The tile itself is
+     * API 24+, and this app still supports minSdk 21.
+     */
+    private static boolean waitForProcess(@NonNull Process process, int seconds)
+            throws InterruptedException {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return process.waitFor(seconds, TimeUnit.SECONDS);
+        }
+        final boolean[] done = {false};
+        Thread waiter = new Thread(() -> {
+            try {
+                process.waitFor();
+                done[0] = true;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "invapp-screen-ocr-wait");
+        waiter.start();
+        waiter.join(seconds * 1000L);
+        return done[0];
     }
 
     @Nullable
