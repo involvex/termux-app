@@ -422,7 +422,7 @@ https://github.com/involvex/termux-app
   `SURROGATE` to `UNICODE_REPLACEMENT_CHAR` (same as UTF-8 decode) so they
   occupy one column and never take the combining path; restores ATE #145
   assertions in `TerminalRowTest` + `WcWidthTest.testUnassignedNotCombining`
-- Parked (not blocking): cursor thread sync (`:3426`); targetSdk 35; tunnels
+- Parked (not blocking): cursor thread sync (`:3426`); tunnels
 
 ### 37. OpenCode official Rust TUI (done — v0.211.11)
 
@@ -463,6 +463,18 @@ https://github.com/involvex/termux-app
 - Opt-in HOME alias (`enable-home-screen-launcher` + Settings **Phone launcher**)
 - Graphical home: wallpaper, dock (Terminal pin), swipe-up app drawer, widgets
 - App icon still opens the terminal. Docs: `docs/launcher.md`
+- Do not tag v0.211.13 from this batch
+
+### 41. targetSdk 35 (in progress)
+
+- Bump shared `targetSdkVersion` 34 → 35. Keep `compileSdk` 36, `minSdk` 21
+  (terminal-widget 24), AGP, NDK, bootstrap, and Bun pin
+- Android 15: `specialUse` FGS may still start from `BOOT_COMPLETED`;
+  Help / Report / TextIO / plugin main screens pad edge-to-edge insets;
+  `TermuxActivity` opts out of enforced edge-to-edge so the Phase 25 IME
+  path stays intact while targeting 35
+- NDK 29 already 16 KB-aligns arm64/x86_64 shared libraries; verify after
+  assemble. No bootstrap/Bun re-download
 - Do not tag v0.211.13 from this batch
 
 ## Later

@@ -149,9 +149,22 @@ here rather than silently aligned.
 
 Build locally: `./gradlew :termux-terminal-widget:assembleDebug`
 
+## Android 15 (`targetSdk` 35)
+
+The app and plugins target **API 35**. On Android 15+, Help, Settings, Preview,
+the phone launcher, Report, and the plugin main screens draw edge-to-edge and
+pad for the status bar, navigation bar, and IME. The terminal keeps the Phase 25
+`ADJUST_RESIZE` keyboard path via a target-35 edge-to-edge opt-out on
+`TermuxActivity` (Android 16 ignores that opt-out only when an app targets
+API 36).
+
+Legacy shared-storage flags stay in place for `minSdk` 21. After an update,
+`~/storage/shared` still needs `termux-setup-storage` and All files access
+where the OEM asks for it.
+
 ## Build from source
 
-JDK 17, Android SDK (compile 36), NDK `29.0.14206865`:
+JDK 17, Android SDK (compile 36, target 35), NDK `29.0.14206865`:
 
 ```bash
 ./gradlew assembleDebug

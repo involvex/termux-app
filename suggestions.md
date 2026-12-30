@@ -29,7 +29,7 @@
 | FEAT-024 | **done (Phase 22, narrowed)** | Offline Markwon Help + Preview error Help → troubleshooting |
 | FEAT-026 | **done (Phase 23)** | `ivx-setup` / `ivx-fix` / doctor PATH / `ivx-backup`+`ivx-restore` |
 | FEAT-027 | **done (Phase 23)** | OpenCode TUI `--server`/`:4000` or `--standalone`; `libacl` proot-libs |
-| FEAT-001 | **done (Phase 25)** | `targetSdk` 34 + FGS `specialUse` + edge-to-edge / IME insets |
+| FEAT-001 | **done (Phase 25 + 41)** | `targetSdk` 35 + FGS `specialUse` + edge-to-edge / IME insets |
 | FEAT-015 | **done (Phase 24)** | Theme picker + font stepper |
 | FEAT-016 | **done (Phase 24)** | Visual extra-keys editor (drag / presets / import) |
 | FEAT-018 | **done (Phase 26)** | First-launch setup checklist wizard |
@@ -64,9 +64,10 @@
 
 ## Details
 
-### FEAT-001 — Target SDK 28 → 34 + edge-to-edge (Confidence: 95%) — **done Phase 25**
-- **Shipped (narrowed to 34):** `targetSdk 34`, FGS `specialUse`, `POST_NOTIFICATIONS`, immutable PendingIntents, edge-to-edge + IME insets, OnBackPressedDispatcher. Legacy storage flags kept for minSdk 21; target-34 scoped-storage still relies on `termux-setup-storage` / MANAGE_EXTERNAL_STORAGE where granted.
-- **Deferred:** bump to 35, full storage-model rewrite, biometric lock.
+### FEAT-001 — Target SDK 28 → 35 + edge-to-edge (Confidence: 95%) — **done Phase 25 + 41**
+- **Shipped:** `targetSdk 35`, FGS `specialUse`, `POST_NOTIFICATIONS`, immutable PendingIntents, edge-to-edge + IME insets, OnBackPressedDispatcher. Legacy storage flags kept for minSdk 21; scoped-storage still relies on `termux-setup-storage` / MANAGE_EXTERNAL_STORAGE where granted.
+- **Phase 41:** shared property bump to 35; Help / Report / TextIO / plugin main screens pad Android 15 system-bar and IME insets; `TermuxActivity` keeps the Phase 25 keyboard path with a target-35 edge-to-edge opt-out.
+- **Still deferred:** full storage-model rewrite, biometric lock.
 
 ### FEAT-002 — Preview history + favorites + auto-scan (Confidence: 90%)
 - **Shipped:** `PreviewPortPrefs` persists `recent_ports` / `starred_ports` (max 8)
@@ -227,6 +228,7 @@
 
 - Phase 24: theme picker + font stepper (FEAT-015); visual extra-keys editor (FEAT-016)
 - Phase 25: `targetSdk 34` + edge-to-edge / FGS types / `POST_NOTIFICATIONS` (FEAT-001)
+- Phase 41: `targetSdk 35` + Android 15 inset padding on Help / plugin screens (FEAT-001)
 - Phase 26: first-launch setup checklist (FEAT-018)
 - Phase 27: `commons-io:2.5` pin + Gradle Dependabot grouped minor/patch (FEAT-019);
   channel notification defaults on O+ and widget `onRestored` prefs migration (FEAT-021)
@@ -282,7 +284,7 @@
   (bundled server + `opencode-native` Rust TUI). Also: dpkg healer no longer
   writes blank `*.list` lines.
 
-1. Still parked: targetSdk 35, storage rewrite, biometric lock, FEAT-025 tunnels,
+1. Still parked: storage rewrite, biometric lock, FEAT-025 tunnels,
    cursor thread sync.
 
 ## Appendix — Where to Implement

@@ -26,6 +26,7 @@ import com.gardockt.termuxterminalwidget.R;
 import com.gardockt.termuxterminalwidget.components.ColorButton;
 import com.gardockt.termuxterminalwidget.databinding.MainWidgetConfigureBinding;
 import com.jaredrummler.android.colorpicker.ColorPickerDialogListener;
+import com.invapp.shared.view.EdgeToEdgeInsets;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -110,6 +111,7 @@ public class MainWidgetConfigureActivity extends AppCompatActivity implements Co
 
         binding = MainWidgetConfigureBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        EdgeToEdgeInsets.applySystemBarsAndIme(this);
 
         commandField = binding.commandField;
 

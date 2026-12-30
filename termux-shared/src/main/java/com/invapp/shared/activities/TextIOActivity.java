@@ -28,6 +28,7 @@ import androidx.appcompat.widget.Toolbar;
 import com.invapp.shared.interact.ShareUtils;
 import com.invapp.shared.logger.Logger;
 import com.invapp.shared.R;
+import com.invapp.shared.view.EdgeToEdgeInsets;
 import com.invapp.shared.models.TextIOInfo;
 import com.invapp.shared.view.KeyboardUtils;
 
@@ -72,6 +73,7 @@ public class TextIOActivity extends AppCompatActivity {
         });
 
         setContentView(R.layout.activity_text_io);
+        EdgeToEdgeInsets.applySystemBarsAndIme(this);
 
         mTextIOLabel = findViewById(R.id.text_io_label);
         mTextIOLabelSeparator = findViewById(R.id.text_io_label_separator);

@@ -23,6 +23,7 @@ import com.gardockt.termuxterminalwidget.shell.CommandRunnerService;
 import com.gardockt.termuxterminalwidget.util.RequestCodeManager;
 import com.jaredrummler.android.colorpicker.ColorPickerDialogListener;
 import com.invapp.shared.termux.TermuxConstants;
+import com.invapp.shared.view.EdgeToEdgeInsets;
 
 import java.util.List;
 
@@ -38,6 +39,7 @@ public class MainActivity extends AppCompatActivity implements ActivityCompat.On
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        EdgeToEdgeInsets.applySystemBarsAndIme(this);
 
         String termuxPackageName = TermuxConstants.TERMUX_PACKAGE_NAME;
         int termuxRequiredVersionCode = 109;

@@ -19,6 +19,7 @@ import android.view.MenuItem;
 
 import com.invapp.shared.R;
 import com.invapp.shared.activity.media.AppCompatActivityUtils;
+import com.invapp.shared.view.EdgeToEdgeInsets;
 import com.invapp.shared.data.DataUtils;
 import com.invapp.shared.file.FileUtils;
 import com.invapp.shared.file.filesystem.FileType;
@@ -86,6 +87,7 @@ public class ReportActivity extends AppCompatActivity {
         });
 
         setContentView(R.layout.activity_report);
+        EdgeToEdgeInsets.applySystemBarsAndIme(this);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         if (toolbar != null) {

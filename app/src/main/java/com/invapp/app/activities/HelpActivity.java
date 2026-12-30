@@ -26,6 +26,7 @@ import com.invapp.R;
 import com.invapp.app.utils.HelpIndex;
 import com.invapp.shared.theme.NightMode;
 import com.invapp.shared.activity.media.AppCompatActivityUtils;
+import com.invapp.shared.view.EdgeToEdgeInsets;
 
 import org.commonmark.node.FencedCodeBlock;
 
@@ -79,6 +80,7 @@ public final class HelpActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         AppCompatActivityUtils.setNightMode(this, NightMode.getAppNightMode().getName(), true);
         setContentView(R.layout.activity_help);
+        EdgeToEdgeInsets.applySystemBarsAndIme(this);
 
         Toolbar toolbar = findViewById(R.id.help_toolbar);
         if (toolbar != null) {

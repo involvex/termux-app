@@ -23,6 +23,7 @@ import com.invapp.shared.markdown.MarkdownUtils;
 import com.invapp.shared.termux.TermuxConstants;
 import com.invapp.shared.termux.file.TermuxFileUtils;
 import com.invapp.shared.theme.NightMode;
+import com.invapp.shared.view.EdgeToEdgeInsets;
 import com.invapp.widget.R;
 import com.invapp.widget.ShortcutFile;
 import com.invapp.widget.TermuxWidgetApplication;
@@ -53,6 +54,7 @@ public class TermuxWidgetMainActivity extends AppCompatActivity {
         Logger.logDebug(LOG_TAG, "onCreate");
 
         setContentView(R.layout.activity_termux_widget_main);
+        EdgeToEdgeInsets.applySystemBarsAndIme(this);
 
         AppCompatActivityUtils.setNightMode(this, NightMode.getAppNightMode().getName(), true);
 
