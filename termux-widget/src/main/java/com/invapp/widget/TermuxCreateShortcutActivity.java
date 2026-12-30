@@ -17,6 +17,7 @@ import com.invapp.shared.data.DataUtils;
 import com.invapp.shared.logger.Logger;
 import com.invapp.shared.termux.TermuxConstants;
 import com.invapp.shared.termux.TermuxUtils;
+import com.invapp.shared.view.EdgeToEdgeInsets;
 import com.invapp.widget.utils.ShortcutUtils;
 
 import java.io.File;
@@ -34,6 +35,7 @@ public class TermuxCreateShortcutActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_termux_create_shortcut);
+        EdgeToEdgeInsets.applySystemBarsAndIme(this);
         mListView = findViewById(R.id.list);
 
         AppCompatActivityUtils.setToolbar(this, com.invapp.shared.R.id.toolbar);

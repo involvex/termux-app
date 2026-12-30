@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!--
      https://material.io/develop/android/theming/dark
      Hacker theme: black surfaces + matrix green accents.
@@ -18,6 +18,10 @@
 
     <!-- TermuxActivity DayNight NoActionBar theme. -->
     <style name="Theme.TermuxActivity.DayNight.NoActionBar" parent="Theme.TermuxApp.DayNight.NoActionBar">
+        <!-- targetSdk 35 enforces edge-to-edge, which ignores setDecorFitsSystemWindows(true)
+             and breaks the extra-keys / IME ADJUST_RESIZE path from Phase 25.
+             Opt out while targetSdk is 35; Android 16 ignores this for targetSdk 36. -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
         <!-- Primary brand color. -->
         <item name="colorPrimary">@color/hacker_green</item>
         <item name="colorPrimaryVariant">@color/hacker_black</item>

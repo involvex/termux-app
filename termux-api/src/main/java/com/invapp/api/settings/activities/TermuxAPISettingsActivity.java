@@ -21,6 +21,7 @@ import com.invapp.shared.termux.TermuxConstants;
 import com.invapp.shared.termux.TermuxUtils;
 import com.invapp.shared.activity.media.AppCompatActivityUtils;
 import com.invapp.shared.theme.NightMode;
+import com.invapp.shared.view.EdgeToEdgeInsets;
 
 public class TermuxAPISettingsActivity extends AppCompatActivity {
 
@@ -31,6 +32,7 @@ public class TermuxAPISettingsActivity extends AppCompatActivity {
         AppCompatActivityUtils.setNightMode(this, NightMode.getAppNightMode().getName(), true);
 
         setContentView(R.layout.activity_termux_api_settings);
+        EdgeToEdgeInsets.applySystemBarsAndIme(this);
         if (savedInstanceState == null) {
             getSupportFragmentManager()
                 .beginTransaction()

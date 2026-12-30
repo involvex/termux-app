@@ -470,7 +470,7 @@ without testing bootstrap + all ABIs.
 | Layer | Version / tool |
 |-------|----------------|
 | `minSdkVersion` | `21` (Android 5; 5–6 deprecated, no package updates) |
-| `targetSdkVersion` | `34` |
+| `targetSdkVersion` | `35` |
 | `compileSdkVersion` | `36` |
 | AGP | `9.4.0` (`com.android.tools.build:gradle`, root `build.gradle`) |
 | NDK | `29.0.14206865`, `ndk-build` (`Android.mk` per module) |
@@ -761,11 +761,9 @@ Manual:
 
 ## Current work
 
-Phase 40: opt-in graphical phone launcher (`docs/launcher.md`) — HOME alias,
-dock, app drawer, widgets. App icon still opens the terminal.
-
-Phase 39 / FEAT-013e remains: move `td-resource-*` helpers into
-`app/src/main/assets/invapp/bin/`. Device install stays in
-`ResourceScriptsInstaller`; container `seed.sh` skips them (device-only
-proot / LiteRT). See [ROADMAP.md](ROADMAP.md). Do not tag v0.211.13 from
-this batch.
+Phase 41: `targetSdkVersion` 34 → 35 (FEAT-001 deferred). `compileSdk` 36,
+`minSdk` 21, AGP, NDK, bootstrap, and Bun pin stay unchanged. Help, Report,
+TextIO, and plugin main screens pad Android 15 edge-to-edge insets;
+`TermuxActivity` keeps the Phase 25 IME path with
+`windowOptOutEdgeToEdgeEnforcement` while targeting 35. See
+[ROADMAP.md](ROADMAP.md). Do not tag v0.211.13 from this batch.
