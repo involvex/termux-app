@@ -477,6 +477,17 @@ https://github.com/involvex/termux-app
   assemble. No bootstrap/Bun re-download
 - Do not tag v0.211.13 from this batch
 
+### 42. Screen OCR Quick Settings tile (in progress)
+
+- Android 7+ QS tile (`ScreenOcrTileService`) runs delayed `td-screen-ocr`
+  with the same `SCREEN_OCR_DELAY` / `SCREENSHOT_DELAY_MS` contract as the
+  `~/.shortcuts/screen-ocr` widget
+- Capture work lives in a started `ScreenOcrCaptureService` so the 10s wait
+  survives closing the shade. Grant MediaProjection consent once first
+- Gate: `ScreenOcrTileServiceTest` + `WidgetScriptsInstallerTest`
+- Docs: `docs/install.md`
+- Do not tag v0.211.13 from this batch
+
 ## Later
 
 - Share draft for the next release — see `SHARE.md` (do not post from agents)

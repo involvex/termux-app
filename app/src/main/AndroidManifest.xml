@@ -280,6 +280,23 @@
                 android:value="Brief foreground cover while forwarding RUN_COMMAND intents into TermuxService." />
         </service>
 
+        <service
+            android:name=".app.ScreenOcrTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/tile_screen_ocr_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            tools:targetApi="n">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".app.ScreenOcrCaptureService"
+            android:exported="false"
+            tools:targetApi="n" />
+
 
         <!-- This (or rather, value 2.1 or higher) is needed to make the Samsung Galaxy S8 mark the
         app with "This app is optimized to run in full screen." -->
