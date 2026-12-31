@@ -55,7 +55,7 @@ See `ROADMAP.md`.
 | Bun wrapper | `$PREFIX/bin/bun` → drops path redirector, preloads `libinvapp-bun-seccomp.so` (SIGSYS→ENOSYS for `openat2`/`fchmodat2`), sets OPENSSL + `--os=android --cpu=…` on install/add/create |
 | bunx | `$PREFIX/bin/bunx` → `bun x --bun` (avoids silent fail when `node` missing) |
 | node shim | `$PREFIX/bin/node` → bun if `nodejs` package not installed |
-| Default cwd | `~/repos` (exec-capable). `~/storage/shared` is browse/sync only (**noexec**) |
+| Default cwd | `~/repos` (exec-capable). `~/storage/shared` is browse/sync only (**noexec**). Android 11+ needs All files access (`termux-setup-storage`) |
 | Preview | Drawer **Preview** → Scan + chips (loopback by default); any `http`/`https` URL in the bar/WebView; **Copy LAN** / **QR LAN** / long-press chip → `http://<wifi-ip>:<port>` when bound on `0.0.0.0` |
 | Phone launcher | Opt-in **Settings → Phone launcher**. HOME alias opens graphical home (dock / drawer / widgets). App icon still opens the terminal. Docs: `docs/launcher.md` |
 | AI helper | `opencode-setup` / `td-ai` → `opencode-server` → bundled OpenCode server on `:4000` (binds **`127.0.0.1`** by default; LAN via `OPENCODE_HOST=0.0.0.0` or AI Doctor). Skips `service start` by default (opt-in `OPENCODE_USE_SERVICE=1`); **foreground `opencode-cli serve`**. `$PREFIX/bin/opencode` dispatches CLI verbs to `opencode-cli`; otherwise the Rust TUI (`opencode-native`) attaches with `--server http://127.0.0.1:4000` when healthy, else `--standalone`. Preview uses `127.0.0.1`. Removes legacy `opencode-v2*` shims. Setup downloads official `opencode-native-<ver>-{aarch64,x86_64}-unknown-linux-gnu.tar.gz` from `anomalyco/opencode` `cli-rs-v*` (live lookup, fallback `0.1.0-preview.8`), verifies `SHA256SUMS`, keeps server + TUI together under `$PREFIX/libexec/opencode`, then `glibc` + ld-linux wrappers with **`LD_PRELOAD=` empty**, `OPENCODE_TS_BIN=$PREFIX/bin/opencode-cli`, and DNS shim via **`ld-linux --preload $PREFIX/lib/libinvapp-opencode-shim.so`**. Do **not** run `opencode-native update`. Drawer **AI** probes missing/installed/ready (`GET /api/info` + Basic auth); **Stop AI** / `opencode-server stop`. On-demand into `$PREFIX`, not baked into APK |
@@ -761,8 +761,8 @@ Manual:
 
 ## Current work
 
-Phases 39–42 shipped on master for **v0.211.13**: `td-resource-*` seed-tree
-parity, opt-in graphical phone launcher, `targetSdk` 35, and the Screen OCR
-Quick Settings tile. See [ROADMAP.md](ROADMAP.md) `Later` for parked items
-(storage rewrite, biometric lock, cursor thread sync, FEAT-025 tunnels) and
-the quarterly platform refresh (FEAT-019b).
+Phases 39–42 shipped on master for **v0.211.13**. Phase 43 storage rewrite
+keeps All files access, caps legacy `READ`/`WRITE` permissions, and guards
+`~/storage` + backups on that grant. See [ROADMAP.md](ROADMAP.md) `Now` for
+parked items (biometric lock, cursor thread sync, FEAT-025 tunnels,
+FEAT-019b).

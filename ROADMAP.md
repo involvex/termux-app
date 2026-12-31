@@ -19,7 +19,32 @@ https://github.com/involvex/termux-app
 | Preview | In-app WebView for `http(s)://…` (scan chips → `127.0.0.1:<port>`) |
 | AI CLI | e.g. `td-ai` → OpenCode web → Preview |
 
-## Phases
+## Now
+
+Open work, highest first. Done phases live under [Done](#done).
+
+### Parked
+
+- Biometric / app lock
+- Cursor thread sync (`:3426`)
+- FEAT-025 opt-in tunnels (parked non-goal — only on explicit demand)
+- Quarterly platform refresh (FEAT-019b) when due: AGP / compileSdk / NDK /
+  bootstrap / Bun pin as its own PR with an all-ABI rebuild
+- Share draft for the next release — see `SHARE.md` (do not post from agents)
+
+## Later
+
+- Nothing queued beyond [Now](#now) and [Parked](#parked)
+
+## Non-goals (for now)
+
+- Full in-app IDE / multi-tab browser
+- Reverse tunnels / public URLs by default
+- Shipping every npm CLI as an app-managed wrapper
+
+## Done
+
+Shipped phases, oldest first.
 
 ### 1. Runtime (done)
 
@@ -320,8 +345,6 @@ https://github.com/involvex/termux-app
 - **FEAT-021** — Notification channel sound/vibrate/lights on API 26+ (keep
   `setDefaults` below O); Terminal Widget `onRestored` migrates prefs by id
 
-## Next (planned)
-
 ### 28. Backlog honesty + offline Help parity (done)
 
 - **DOC-01** — Refresh `suggestions.md` to `v0.211.4`: reconcile stale "Details"
@@ -485,19 +508,23 @@ https://github.com/involvex/termux-app
 - Gate: `ScreenOcrTileServiceTest` + `WidgetScriptsInstallerTest`
 - Docs: `docs/install.md`
 
-## Later
+### 43. Storage model rewrite (done)
 
-- Share draft for the next release — see `SHARE.md` (do not post from agents)
-- Parked: storage-model rewrite, biometric/app lock, cursor thread sync
-  (`:3426`), FEAT-025 opt-in tunnels
-- Quarterly platform refresh (FEAT-019b) when due: AGP / compileSdk / NDK /
-  bootstrap / Bun pin as its own PR with an all-ABI rebuild
-
-## Non-goals (for now)
-
-- Full in-app IDE / multi-tab browser
-- Reverse tunnels / public URLs by default
-- Shipping every npm CLI as an app-managed wrapper
+- Modernize shared storage for `targetSdk` 35 while keeping **All files access**
+  (`MANAGE_EXTERNAL_STORAGE`) and `~/storage` symlinks as the supported path
+- Cap legacy `READ_EXTERNAL_STORAGE` (`maxSdkVersion` 32) and
+  `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion` 29). Keep
+  `requestLegacyExternalStorage` for Android 10 devices, where All files
+  access does not exist and a `targetSdk` 35 install would otherwise lose
+  raw `/sdcard` path access
+- Permission checks: API &lt; 30 uses legacy storage permissions; API 30+ uses
+  `Environment.isExternalStorageManager()`
+- `~/storage/shared` stays browse/sync only (**noexec**); `~/repos` stays the
+  exec cwd. Shell keeps direct `/storage/emulated/0` access when All files
+  access is granted
+- Backup / diagnostics require All files access plus a writable shared-storage
+  probe; `termux-setup-storage` still requests access and recreates
+  `~/storage/*`
 
 ## Day-to-day usage
 
