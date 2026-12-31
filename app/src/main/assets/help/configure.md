@@ -199,6 +199,17 @@ aarch64 / arm64 only; default channel is `canary` (~186 MB download).
 `pkg upgrade hermes-agent`. Do not put a custom wrapper at `$PREFIX/bin/hermes`
 — the package postinst refuses foreign launchers.
 
+To drop a wedged install (and the `99ivx-hermes` apt Post-Invoke hook that
+otherwise runs on every `apt`/`pkg` transaction):
+
+```bash
+ivx-hermes-setup --uninstall
+```
+
+Reopen the app after updating: session setup deletes a leftover `99ivx-hermes`
+hook when `$PREFIX/lib/hermes-agent` is gone and dpkg no longer lists
+`hermes-agent`.
+
 Dashboard (`hermes dashboard`) builds the web UI with the nested Node + pnpm.
 If you see `libicui18n.so.79 not found` or `libproc2.so not found`, reopen the
 app (new redirector) and run `ivx-hermes-setup --heal-only` (or

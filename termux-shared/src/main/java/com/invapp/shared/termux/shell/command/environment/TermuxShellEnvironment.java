@@ -17,7 +17,11 @@ import com.invapp.shared.termux.shell.TermuxShellUtils;
 
 import android.system.Os;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.util.HashMap;
 
@@ -30,6 +34,17 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
 
     /** Environment variable for the termux {@link TermuxConstants#TERMUX_PREFIX_DIR_PATH}. */
     public static final String ENV_PREFIX = "PREFIX";
+
+    /**
+     * Environment variables read by {@code termux-exec} 2.x (shipped in newer
+     * Termux bootstraps). Without {@code TERMUX__PREFIX}, {@code libtermux-exec}
+     * defaults to {@code /data/data/com.termux/files/usr} and calls
+     * {@code syscall(execve, "/system/bin/linker64", ["sh", "/data/data/com.termux/files/usr/bin/sh", ...])},
+     * bypassing {@code LD_PRELOAD} and breaking every {@code dpkg} hook
+     * ({@code unable to open file "/data/data/com.termux/files/usr/bin/sh"}).
+     */
+    public static final String ENV_TERMUX_EXEC_PREFIX = "TERMUX__PREFIX";
+    public static final String ENV_TERMUX_LEGACY_DATA_DIR = "TERMUX_APP__LEGACY_DATA_DIR";
 
     /** Filename of the path-redirector library installed under {@code $PREFIX/lib}. */
     public static final String REDIRECTOR_LIB_NAME = "libinvapp-redirector.so";
@@ -81,28 +96,29 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
         File src = new File(nativeLibDir, REDIRECTOR_LIB_NAME);
         File dest = new File(REDIRECTOR_PREFIX_LIB_PATH);
         if (!src.exists()) {
+            // Keep seeding login/pkg-heal below: a missing redirector copy must
+            // not leave dpkg.cfg pointing at an unseeded invapp-pkg-heal.
             Logger.logError(LOG_TAG, "Redirector not found in APK native libs: " + src.getAbsolutePath());
-            return;
-        }
-
-        // Refresh when missing or APK copy is newer (app update).
-        boolean needsCopy = !dest.exists()
-            || dest.length() != src.length()
-            || dest.lastModified() < src.lastModified();
-        if (needsCopy) {
-            Error error = FileUtils.copyRegularFile("invapp-redirector", src.getAbsolutePath(),
-                dest.getAbsolutePath(), false);
-            if (error != null) {
-                Logger.logErrorExtended(LOG_TAG, "Failed to install redirector into prefix\n" + error);
-                return;
+        } else {
+            // Refresh when missing or APK copy is newer (app update).
+            boolean needsCopy = !dest.exists()
+                || dest.length() != src.length()
+                || dest.lastModified() < src.lastModified();
+            if (needsCopy) {
+                Error error = FileUtils.copyRegularFile("invapp-redirector", src.getAbsolutePath(),
+                    dest.getAbsolutePath(), false);
+                if (error != null) {
+                    Logger.logErrorExtended(LOG_TAG, "Failed to install redirector into prefix\n" + error);
+                } else {
+                    try {
+                        //noinspection OctalInteger
+                        Os.chmod(dest.getAbsolutePath(), 0755);
+                    } catch (Exception e) {
+                        Logger.logStackTraceWithMessage(LOG_TAG, "Failed to chmod redirector in prefix", e);
+                    }
+                    Logger.logInfo(LOG_TAG, "Installed redirector to " + dest.getAbsolutePath());
+                }
             }
-            try {
-                //noinspection OctalInteger
-                Os.chmod(dest.getAbsolutePath(), 0755);
-            } catch (Exception e) {
-                Logger.logStackTraceWithMessage(LOG_TAG, "Failed to chmod redirector in prefix", e);
-            }
-            Logger.logInfo(LOG_TAG, "Installed redirector to " + dest.getAbsolutePath());
         }
 
         installNativeLibIntoPrefix(context, BUN_SECCOMP_LIB_NAME, BUN_SECCOMP_PREFIX_LIB_PATH,
@@ -253,11 +269,12 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
         }
 
         installPkgHealScript(prefix);
+        removeStaleHermesAptHook(prefix);
 
         String dpkgConf = ""
             + "# Managed by termux-app fork — override compiled-in com.termux admindir\n"
             + "admindir " + prefix + "/var/lib/dpkg\n"
-            + "post-invoke /system/bin/sh \"" + prefix + "/libexec/invapp-pkg-heal\"\n";
+            + "post-invoke " + buildDpkgPostInvokeCommand(prefix) + "\n";
         String dpkgConfPath = dpkgCfgDir + "/00invapp-prefix";
         Error dpkgErr = FileUtils.writeTextToFile("dpkg.cfg.d/00invapp-prefix", dpkgConfPath,
             Charset.defaultCharset(), dpkgConf, false);
@@ -296,11 +313,27 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
      * not required. Must not embed the stock package id as plain ASCII: the
      * path redirector rewrites that token even inside scripts.
      */
+    /**
+     * dpkg {@code post-invoke} command that can never fail the dpkg run: a
+     * missing/unreadable heal script or a 127 inside it must not wedge every
+     * later {@code apt}/{@code pkg} transaction (exit 32512 loop). The heal is
+     * best-effort; Java session setup also heals login/proot paths.
+     */
+    @NonNull
+    public static String buildDpkgPostInvokeCommand(@NonNull String prefix) {
+        String heal = prefix + "/libexec/invapp-pkg-heal";
+        return "/system/bin/sh -c '[ -f \"" + heal + "\" ] && /system/bin/sh \"" + heal
+            + "\"; exit 0'";
+    }
+
     @NonNull
     public static String buildPkgHealScript(@NonNull String prefix) {
         return "#!/system/bin/sh\n"
             + "# Managed by termux-app fork — rewrap proot and heal login after pkg/dpkg\n"
             + "PREFIX=\"" + prefix + "\"\n"
+            // Keep /system/bin first: dpkg runs this hook without LD_LIBRARY_PATH,
+            // so Termux coreutils (cp/mv/cat/rm) fail to link libandroid-support.so.
+            + "export PATH=\"/system/bin:/system/xbin:$PREFIX/bin\"\n"
             + "LOGIN=\"$PREFIX/bin/login\"\n"
             + "if [ -f \"$LOGIN\" ]; then\n"
             + "  IFS= read -r _line < \"$LOGIN\" || true\n"
@@ -362,6 +395,49 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
             //noinspection OctalInteger
             Os.chmod(path, 0700);
         } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Drop a leftover {@code 99ivx-hermes} apt Post-Invoke hook when Hermes is gone.
+     * {@code ivx-hermes-setup} writes the hook on install and older builds never
+     * removed it, so every later {@code apt}/{@code pkg} run invoked
+     * {@code --heal-only}. Keep the hook while the payload directory or the
+     * dpkg package still exists. Unreadable {@code dpkg/status} keeps the hook.
+     */
+    public static void removeStaleHermesAptHook(@NonNull String prefix) {
+        File hook = new File(prefix, "etc/apt/apt.conf.d/99ivx-hermes");
+        if (!hook.isFile()) {
+            return;
+        }
+        if (new File(prefix, "lib/hermes-agent").exists()) {
+            return;
+        }
+        File status = new File(prefix, "var/lib/dpkg/status");
+        if (status.isFile() && dpkgStatusHasHermesAgent(status)) {
+            return;
+        }
+        if (!hook.delete() && hook.exists()) {
+            Logger.logError(LOG_TAG, "Failed to remove stale Hermes apt hook at " + hook.getAbsolutePath());
+        }
+    }
+
+    /**
+     * @return {@code true} when {@code status} lists {@code Package: hermes-agent},
+     *         or when the file cannot be read (keep the apt hook).
+     */
+    static boolean dpkgStatusHasHermesAgent(@NonNull File statusFile) {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(statusFile), Charset.defaultCharset()))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if ("Package: hermes-agent".equals(line)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException e) {
+            return true;
         }
     }
 
@@ -924,10 +1000,15 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
             + "${LD_PRELOAD:+:$LD_PRELOAD}\"\n";
         String libPathExport = "export LD_LIBRARY_PATH=\"" + libDir
             + "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"\n";
+        String termuxExecExport = "export " + ENV_TERMUX_EXEC_PREFIX + "=\""
+            + TermuxConstants.TERMUX_PREFIX_DIR_PATH + "\"\n"
+            + "\texport " + ENV_TERMUX_LEGACY_DATA_DIR + "=\""
+            + TermuxConstants.TERMUX_INTERNAL_PRIVATE_APP_DATA_DIR_PATH + "\"\n";
         String injectBlock = markerBegin + "\n"
             + "if [ -f \"" + REDIRECTOR_PREFIX_LIB_PATH + "\" ]; then\n"
             + "\t" + libPathExport
             + "\t" + preloadExport
+            + "\t" + termuxExecExport
             + "fi\n"
             + markerEnd + "\n";
 
@@ -989,6 +1070,13 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
             } else if (target.exists() && !isManagedWrapper(absolutePath, markerBegin)) {
                 // Already have .real; refresh wrapper only.
             }
+            if (realFile.isFile() && !realFile.canExecute()) {
+                try {
+                    //noinspection OctalInteger
+                    Os.chmod(realPath, 0700);
+                } catch (Exception ignored) {
+                }
+            }
             String wrapper = "#!/data/data/" + TermuxConstants.TERMUX_PACKAGE_NAME
                 + "/files/usr/bin/sh\n"
                 + injectBlock
@@ -1038,6 +1126,8 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
             + "\texport LD_PRELOAD=\"" + REDIRECTOR_PREFIX_LIB_PATH + "${LD_PRELOAD:+:$LD_PRELOAD}\"\n"
             + "\texport HOME=\"" + TermuxConstants.TERMUX_HOME_DIR_PATH + "\"\n"
             + "\texport PREFIX=\"" + TermuxConstants.TERMUX_PREFIX_DIR_PATH + "\"\n"
+            + "\texport " + ENV_TERMUX_EXEC_PREFIX + "=\"" + TermuxConstants.TERMUX_PREFIX_DIR_PATH + "\"\n"
+            + "\texport " + ENV_TERMUX_LEGACY_DATA_DIR + "=\"" + TermuxConstants.TERMUX_INTERNAL_PRIVATE_APP_DATA_DIR_PATH + "\"\n"
             + "fi\n"
             + markerEnd + "\n";
 
@@ -1139,6 +1229,8 @@ public class TermuxShellEnvironment extends AndroidShellEnvironment {
 
         environment.put(ENV_HOME, TermuxConstants.TERMUX_HOME_DIR_PATH);
         environment.put(ENV_PREFIX, TermuxConstants.TERMUX_PREFIX_DIR_PATH);
+        environment.put(ENV_TERMUX_EXEC_PREFIX, TermuxConstants.TERMUX_PREFIX_DIR_PATH);
+        environment.put(ENV_TERMUX_LEGACY_DATA_DIR, TermuxConstants.TERMUX_INTERNAL_PRIVATE_APP_DATA_DIR_PATH);
 
         // If failsafe is not enabled, then we keep default PATH and TMPDIR so that system binaries can be used
         if (!isFailSafe) {

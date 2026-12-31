@@ -25,7 +25,7 @@ static const char* OLD_DATA_PREFIX = "data/data/com.termux";
 static const size_t OLD_DATA_PREFIX_LEN = 20; /* strlen("data/data/com.termux") */
 
 static const char* OLD_USER_PREFIX = "data/user/0/com.termux";
-static const size_t OLD_USER_PREFIX_LEN = 21; /* strlen("data/user/0/com.termux") */
+static const size_t OLD_USER_PREFIX_LEN = 22; /* strlen("data/user/0/com.termux") */
 
 /* Must match TermuxConstants.TERMUX_PACKAGE_NAME / applicationId. */
 static const char* NEW_PREFIX = "/data/data/com.involvex.termux_app";
@@ -84,19 +84,22 @@ static void redirector_init(void) {
 }
 
 static const char* redirect_path(const char* path, char* buffer, size_t bufsize) {
-    if (!path) return path;
+    /* Only rewrite absolute paths. Rewriting relative names breaks *at()
+     * traversal (e.g. rm -rf calling openat(dirfd, "usr", ...) inside
+     * lib/hermes-agent/tools/ffmpeg/data/data/com.termux/files jumps to the
+     * real $PREFIX and wipes host binaries in an infinite loop). */
+    if (!path || path[0] != '/') return path;
 
     const char* p = path;
-    /* Handle ./ prefix */
-    if (p[0] == '.' && p[1] == '/') p += 2;
-    /* Handle leading / */
-    if (p[0] == '/') p++;
+    while (*p == '/') p++;
 
-    if (strncmp(p, OLD_DATA_PREFIX, OLD_DATA_PREFIX_LEN) == 0) {
+    if (strncmp(p, OLD_DATA_PREFIX, OLD_DATA_PREFIX_LEN) == 0
+        && (p[OLD_DATA_PREFIX_LEN] == '\0' || p[OLD_DATA_PREFIX_LEN] == '/')) {
         snprintf(buffer, bufsize, "%s%s", NEW_PREFIX, p + OLD_DATA_PREFIX_LEN);
         return buffer;
     }
-    if (strncmp(p, OLD_USER_PREFIX, OLD_USER_PREFIX_LEN) == 0) {
+    if (strncmp(p, OLD_USER_PREFIX, OLD_USER_PREFIX_LEN) == 0
+        && (p[OLD_USER_PREFIX_LEN] == '\0' || p[OLD_USER_PREFIX_LEN] == '/')) {
         snprintf(buffer, bufsize, "%s%s", NEW_PREFIX, p + OLD_USER_PREFIX_LEN);
         return buffer;
     }
@@ -632,10 +635,17 @@ static char** rewrite_envp_for_exec(const char* filename, char* const envp[]) {
 
     int need_home = !envp_has_key(envp, "HOME");
     int need_prefix = !envp_has_key(envp, "PREFIX");
+    /* termux-exec 2.x reads TERMUX__PREFIX / TERMUX_APP__LEGACY_DATA_DIR and
+     * defaults to stock com.termux when unset, then calls syscall(execve,
+     * "/system/bin/linker64", ["sh", "/data/data/com.termux/files/usr/bin/sh", ...])
+     * which bypasses LD_PRELOAD and fails every dpkg hook. */
+    int need_texec_prefix = is_termux_bin && !envp_has_key(envp, "TERMUX__PREFIX");
+    int need_texec_data = is_termux_bin && !envp_has_key(envp, "TERMUX_APP__LEGACY_DATA_DIR");
     /* Only force LD_* for Termux-prefix executables (bash/dpkg/sshd session). */
     int need_ld_lib = is_termux_bin && !envp_has_key(envp, "LD_LIBRARY_PATH");
     int need_ld_pre = is_termux_bin && !envp_has_key(envp, "LD_PRELOAD");
-    size_t extra = (size_t)(need_home + need_prefix + need_ld_lib + need_ld_pre);
+    size_t extra = (size_t)(need_home + need_prefix + need_texec_prefix
+        + need_texec_data + need_ld_lib + need_ld_pre);
 
     char** out = (char**)malloc((count + extra + 1) * sizeof(char*));
     if (!out) return (char**)envp;
@@ -755,6 +765,22 @@ static char** rewrite_envp_for_exec(const char* filename, char* const envp[]) {
         char* e = (char*)malloc(n);
         if (e) {
             snprintf(e, n, "PREFIX=%s", NEW_USR);
+            out[oi++] = e;
+        }
+    }
+    if (need_texec_prefix) {
+        size_t n = strlen("TERMUX__PREFIX=") + strlen(NEW_USR) + 1;
+        char* e = (char*)malloc(n);
+        if (e) {
+            snprintf(e, n, "TERMUX__PREFIX=%s", NEW_USR);
+            out[oi++] = e;
+        }
+    }
+    if (need_texec_data) {
+        size_t n = strlen("TERMUX_APP__LEGACY_DATA_DIR=") + strlen(NEW_PREFIX) + 1;
+        char* e = (char*)malloc(n);
+        if (e) {
+            snprintf(e, n, "TERMUX_APP__LEGACY_DATA_DIR=%s", NEW_PREFIX);
             out[oi++] = e;
         }
     }

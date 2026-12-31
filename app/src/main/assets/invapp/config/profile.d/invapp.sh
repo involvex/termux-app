@@ -25,6 +25,14 @@ if [ -f "$PREFIX/lib/invapp/env.sh" ]; then
 fi
 # Stock login may drop the path redirector and leave only termux-exec.
 # Re-inject after profile.d so apt/dpkg still map com.termux → this prefix.
+if [ -n "${PREFIX:-}" ]; then
+    export TERMUX__PREFIX="${TERMUX__PREFIX:-$PREFIX}"
+    case "$PREFIX" in
+        */files/usr)
+            export TERMUX_APP__LEGACY_DATA_DIR="${TERMUX_APP__LEGACY_DATA_DIR:-${PREFIX%/files/usr}}"
+            ;;
+    esac
+fi
 if [ -n "${PREFIX:-}" ] && [ -f "$PREFIX/lib/libinvapp-redirector.so" ]; then
     case ":${LD_PRELOAD:-}:" in
         *":$PREFIX/lib/libinvapp-redirector.so:"*|*"$PREFIX/lib/libinvapp-redirector.so") ;;

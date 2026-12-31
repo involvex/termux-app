@@ -9,10 +9,38 @@
 # Never embeds the stock package id as contiguous ASCII — decode from base64.
 #
 # Usage:
-#   ivx-hermes-setup [--yes] [--heal-only] [--channel canary|stable]
+#   ivx-hermes-setup [--yes] [--heal-only] [--uninstall] [--channel canary|stable]
 # Env:
 #   HERMES_CHANNEL   default canary (stable not published yet)
 #   HERMES_ASSUME_YES / IVX_YES / --yes  skip size confirm
+
+# Guard-first --heal-only: apt DPkg::Post-Invoke must succeed even when hermes
+# is gone. Derive PREFIX with builtins only and exit 0 before errexit, dirname,
+# base64, uname, or env.sh. The apt hook invokes this file by absolute path.
+_ivx_heal_only_pre=0
+for _ivx_arg in "$@"; do
+    case "$_ivx_arg" in
+        --heal-only) _ivx_heal_only_pre=1 ;;
+    esac
+done
+if [ "$_ivx_heal_only_pre" = "1" ]; then
+    _ivx_p="${PREFIX-}"
+    if [ -z "$_ivx_p" ]; then
+        case "$0" in
+            */bin/ivx-hermes-setup|*/bin/ivx-hermes-setup.*)
+                _ivx_p="${0%/bin/ivx-hermes-setup*}"
+                ;;
+            */*)
+                _ivx_bin="${0%/*}"
+                _ivx_p="${_ivx_bin%/*}"
+                ;;
+        esac
+    fi
+    if [ -z "$_ivx_p" ] || [ ! -d "$_ivx_p/lib/hermes-agent" ]; then
+        exit 0
+    fi
+    PREFIX="$_ivx_p"
+fi
 
 set -eu
 
@@ -53,6 +81,7 @@ HERMES_FPR_EXPECTED="C572B5FDD1A29CCFA9A912B6840B0848E139156D"
 
 OPT_YES=0
 OPT_HEAL_ONLY=0
+OPT_UNINSTALL=0
 CHANNEL="${HERMES_CHANNEL:-canary}"
 
 usage() {
@@ -61,6 +90,7 @@ ivx-hermes-setup — Hermes Agent for InVxTermux (aarch64 canary)
 
   ivx-hermes-setup              install apt repo + hermes-agent + heal shebangs
   ivx-hermes-setup --heal-only  rewrite shebangs / interpreter link only
+  ivx-hermes-setup --uninstall  remove apt hook, package, and leftovers
   ivx-hermes-setup --yes        skip download-size confirm
   ivx-hermes-setup --channel canary|stable
 
@@ -75,6 +105,7 @@ while [ "$#" -gt 0 ]; do
         -h|--help|help) usage; exit 0 ;;
         -y|--yes) OPT_YES=1; shift ;;
         --heal-only) OPT_HEAL_ONLY=1; shift ;;
+        --uninstall) OPT_UNINSTALL=1; shift ;;
         --channel)
             CHANNEL="${2:-}"
             [ -n "$CHANNEL" ] || { echo "ivx-hermes-setup: --channel needs a value" >&2; exit 2; }
@@ -112,8 +143,10 @@ case "$ARCH" in
             # Post-invoke must stay quiet / successful on other ABIs.
             exit 0
         fi
-        echo "ivx-hermes-setup: Hermes Termux packages are aarch64-only (this device: ${ARCH:-unknown})" >&2
-        exit 1
+        if [ "$OPT_UNINSTALL" != 1 ]; then
+            echo "ivx-hermes-setup: Hermes Termux packages are aarch64-only (this device: ${ARCH:-unknown})" >&2
+            exit 1
+        fi
         ;;
 esac
 
@@ -298,6 +331,63 @@ DPkg::Post-Invoke { "/system/bin/sh -c '${PREFIX}/bin/ivx-hermes-setup --heal-on
 EOF
 }
 
+_hermes_remove_apt_hook() {
+    rm -f "$APT_HOOK"
+}
+
+_hermes_rm_launchers() {
+    local name
+    for name in hermes hermes-agent hermes-acp; do
+        rm -f "$PREFIX/bin/$name"
+    done
+}
+
+_hermes_uninstall() {
+    local st
+    info "removing Hermes apt hook first so apt/pkg stop invoking heal-only"
+    _hermes_remove_apt_hook
+    _hermes_rm_launchers
+    if command -v pkg >/dev/null 2>&1; then
+        pkg remove -y hermes-agent || true
+    fi
+    st="$(_hermes_pkg_status)"
+    if [ "$st" != "not-installed" ]; then
+        dpkg --remove --force-remove-reinstreq hermes-agent 2>/dev/null || true
+        dpkg --purge --force-remove-reinstreq hermes-agent 2>/dev/null || true
+        st="$(_hermes_pkg_status)"
+    fi
+    if [ "$st" != "not-installed" ] && [ -f "$PREFIX/var/lib/dpkg/info/hermes-agent.postrm" ]; then
+        warn "postrm still failing — moving it aside and retrying purge"
+        mv -f "$PREFIX/var/lib/dpkg/info/hermes-agent.postrm" \
+            "$PREFIX/var/lib/dpkg/info/hermes-agent.postrm.ivxbak" 2>/dev/null || true
+        dpkg --purge --force-remove-reinstreq hermes-agent 2>/dev/null || true
+        st="$(_hermes_pkg_status)"
+    fi
+    rm -f "$SOURCES_LIST" "$KEYRING_ASC"
+    st="$(_hermes_pkg_status)"
+    if [ "$st" = "not-installed" ] || [ "$st" = "config-files" ]; then
+        # config-files = payload already gone; only the dpkg paragraph remains.
+        # Clear LD_PRELOAD and prefer /system/bin/rm so older APKs whose
+        # redirector rewrites relative openat(dirfd, "usr") cannot jump into
+        # the real $PREFIX while deleting nested tools/.../files/usr trees.
+        case "$HERMES_ROOT" in
+            */lib/hermes-agent)
+                if [ -d "$HERMES_ROOT" ] && [ ! -L "$HERMES_ROOT" ]; then
+                    if [ -x /system/bin/rm ]; then
+                        LD_PRELOAD= /system/bin/rm -rf "$HERMES_ROOT"
+                    else
+                        LD_PRELOAD= rm -rf "$HERMES_ROOT"
+                    fi
+                fi
+                ;;
+        esac
+        info "hermes-agent removed"
+        return 0
+    fi
+    warn "hermes-agent still in dpkg ($st) — left $HERMES_ROOT in place"
+    return 1
+}
+
 # ---------------------------------------------------------------------------
 # broken $PREFIX/bin launchers (redirector turned symlink into regular file)
 # ---------------------------------------------------------------------------
@@ -390,11 +480,13 @@ _hermes_install_repo() {
 }
 
 _hermes_pkg_status() {
-    # prints: not-installed | unpacked | half-configured | installed | other
+    # prints: not-installed | config-files | unpacked | half-configured | installed | other
     local st
     st="$(dpkg-query -W -f='${Status}' hermes-agent 2>/dev/null || true)"
     case "$st" in
         '') printf 'not-installed\n' ;;
+        *'ok not-installed'*) printf 'not-installed\n' ;;
+        *'deinstall ok config-files'*) printf 'config-files\n' ;;
         *'install ok installed'*) printf 'installed\n' ;;
         *'install ok half-configured'*) printf 'half-configured\n' ;;
         *'install ok unpacked'*) printf 'unpacked\n' ;;
@@ -427,8 +519,10 @@ _hermes_install_or_configure() {
             info "hermes-agent already installed — healing only"
             ;;
         half-configured|unpacked)
-            info "hermes-agent is $st — clearing broken launchers and dpkg --configure"
-            _hermes_clear_broken_launchers
+            info "hermes-agent is $st — clearing launchers and dpkg --configure"
+            # Unconditionally drop $PREFIX/bin/hermes{,-agent,-acp}: a leftover
+            # symlink blocks the postinst pip script (ENOENT rollback loop).
+            _hermes_rm_launchers
             dpkg --configure hermes-agent
             ;;
         *)
@@ -474,6 +568,11 @@ _hermes_ensure_host_icu() {
 # ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
+if [ "$OPT_UNINSTALL" = 1 ]; then
+    _hermes_uninstall
+    exit $?
+fi
+
 if [ "$OPT_HEAL_ONLY" = 1 ]; then
     if [ ! -d "$HERMES_ROOT" ]; then
         exit 0
