@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-27 (Phase 39 / FEAT-013e) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-31 (Phases 39–42 / v0.211.13) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -219,9 +219,9 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–38 are **shipped** (through `v0.211.12`: FEAT-013d seed-tree
-> parity plus OpenSSL 4 / fresh-install pkg fixes). Phase 39 (FEAT-013e:
-> `td-resource-*` seed-tree parity) is the current batch. This file is the
+> Phases 1–42 are **shipped** (through `v0.211.13`: FEAT-013e `td-resource-*`
+> seed-tree parity, opt-in phone launcher, `targetSdk` 35, Screen OCR QS
+> tile). Parked work is listed in `ROADMAP.md` `Later`. This file is the
 > detail register for FEAT ids, not the release schedule.
 
 ### Shipped in `0.211.x`
@@ -262,7 +262,8 @@
   `assets/invapp/bin/` so device and container share one seed tree.
 - FEAT-013e (Phase 39): `td-resource-*` Java literals →
   `assets/invapp/bin/`. Device install via `ResourceScriptsInstaller`;
-  container `seed.sh` skips them.
+  container `seed.sh` skips them. Shipped in `v0.211.13` with the
+  launcher, `targetSdk` 35, and Screen OCR QS tile.
 
 ### Phase 34 (shipped in `0.211.9`)
 

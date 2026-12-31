@@ -761,7 +761,8 @@ Manual:
 
 ## Current work
 
-Phase 42: Screen OCR Quick Settings tile (Android 7+). Same
-`SCREEN_OCR_DELAY` / `SCREENSHOT_DELAY_MS` path as the `screen-ocr` widget;
-grant MediaProjection consent once before tapping the tile. See
-[ROADMAP.md](ROADMAP.md). Do not tag v0.211.13 from this batch.
+Phases 39–42 shipped on master for **v0.211.13**: `td-resource-*` seed-tree
+parity, opt-in graphical phone launcher, `targetSdk` 35, and the Screen OCR
+Quick Settings tile. See [ROADMAP.md](ROADMAP.md) `Later` for parked items
+(storage rewrite, biometric lock, cursor thread sync, FEAT-025 tunnels) and
+the quarterly platform refresh (FEAT-019b).

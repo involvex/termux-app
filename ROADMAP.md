@@ -444,7 +444,7 @@ https://github.com/involvex/termux-app
   `td-kilo-setup` still rewrites `$PREFIX/bin/kilo` after install.
 - Gate: `TermuxBunInstallerFeat013dTest` + `shell_lint.yml`
 
-### 39. Seed-tree parity for `td-resource-*` (in progress)
+### 39. Seed-tree parity for `td-resource-*` (done — v0.211.13)
 
 - **FEAT-013e** — Move `td-resource`, `td-resource-linux`,
   `td-resource-python`, `td-resource-qemu`, `td-resource-bun`,
@@ -458,14 +458,13 @@ https://github.com/involvex/termux-app
 - Gate: `ResourceScriptsInstallerTest` + `TermuxBunInstallerFeat013eTest`
   + `shell_lint.yml`
 
-### 40. Graphical phone launcher (in progress)
+### 40. Graphical phone launcher (done — v0.211.13)
 
 - Opt-in HOME alias (`enable-home-screen-launcher` + Settings **Phone launcher**)
 - Graphical home: wallpaper, dock (Terminal pin), swipe-up app drawer, widgets
 - App icon still opens the terminal. Docs: `docs/launcher.md`
-- Do not tag v0.211.13 from this batch
 
-### 41. targetSdk 35 (in progress)
+### 41. targetSdk 35 (done — v0.211.13)
 
 - Bump shared `targetSdkVersion` 34 → 35. Keep `compileSdk` 36, `minSdk` 21
   (terminal-widget 24), AGP, NDK, bootstrap, and Bun pin
@@ -473,11 +472,10 @@ https://github.com/involvex/termux-app
   Help / Report / TextIO / plugin main screens pad edge-to-edge insets;
   `TermuxActivity` opts out of enforced edge-to-edge so the Phase 25 IME
   path stays intact while targeting 35
-- NDK 29 already 16 KB-aligns arm64/x86_64 shared libraries; verify after
+- NDK 29 already 16 KB-aligns arm64/x86_64 shared libraries; verified after
   assemble. No bootstrap/Bun re-download
-- Do not tag v0.211.13 from this batch
 
-### 42. Screen OCR Quick Settings tile (in progress)
+### 42. Screen OCR Quick Settings tile (done — v0.211.13)
 
 - Android 7+ QS tile (`ScreenOcrTileService`) runs delayed `td-screen-ocr`
   with the same `SCREEN_OCR_DELAY` / `SCREENSHOT_DELAY_MS` contract as the
@@ -486,11 +484,14 @@ https://github.com/involvex/termux-app
   survives closing the shade. Grant MediaProjection consent once first
 - Gate: `ScreenOcrTileServiceTest` + `WidgetScriptsInstallerTest`
 - Docs: `docs/install.md`
-- Do not tag v0.211.13 from this batch
 
 ## Later
 
 - Share draft for the next release — see `SHARE.md` (do not post from agents)
+- Parked: storage-model rewrite, biometric/app lock, cursor thread sync
+  (`:3426`), FEAT-025 opt-in tunnels
+- Quarterly platform refresh (FEAT-019b) when due: AGP / compileSdk / NDK /
+  bootstrap / Bun pin as its own PR with an all-ABI rebuild
 
 ## Non-goals (for now)
 
