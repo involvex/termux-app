@@ -508,7 +508,7 @@ Shipped phases, oldest first.
 - Gate: `ScreenOcrTileServiceTest` + `WidgetScriptsInstallerTest`
 - Docs: `docs/install.md`
 
-### 43. Storage model rewrite (done)
+### 43. Storage model rewrite (done — v0.211.14)
 
 - Modernize shared storage for `targetSdk` 35 while keeping **All files access**
   (`MANAGE_EXTERNAL_STORAGE`) and `~/storage` symlinks as the supported path
