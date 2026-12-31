@@ -476,7 +476,7 @@ without testing bootstrap + all ABIs.
 | NDK | `29.0.14206865`, `ndk-build` (`Android.mk` per module) |
 | JDK (build) | `17` (Android Studio Flamingo+) |
 | Java compat | `1.8` + `coreLibraryDesugaring` (`desugar_jdk_libs:2.1.5`) |
-| App version | `versionCode 225`, `versionName 0.211.13` (semver-enforced at build) |
+| App version | `versionCode 226`, `versionName 0.211.14` (semver-enforced at build) |
 | Bootstrap | `2026.12.27-r1+apt.android-7` (aarch64/arm/i686/x86_64, SHA-256 verified); android-5: `2022.04.28-r6` |
 | Bun | Pin + SHA-256 in [`app/bun-versions.json`](app/bun-versions.json) (currently **1.4.5**); Gradle `downloadBunBootstraps` + `BuildConfig.BUNDLED_BUN_VERSION`; `.incbin` into `libinvapp-bun`, extracted by `TermuxBunInstaller` |
 | Editor | 4-space, LF, UTF-8, final newline (`.editorconfig`); 2-space for `*.yaml` |
@@ -602,7 +602,7 @@ termux-app/
 - Format `major.minor.patch(-prerelease)(+buildmetadata)`, always with patch:
   `0.200.0`, `0.201.0-beta.1`, never `v0.1`. Tag as `v0.200.0`.
 - `app/build.gradle:validateVersionName()` fails the build on bad versions.
-  - Keep `termux-shared`/`terminal-emulator` versions (`0.211.13`) in
+  - Keep `termux-shared`/`terminal-emulator` versions (`0.211.14`) in
     sync when cutting releases.
 
 ### Code style / quality
@@ -761,8 +761,8 @@ Manual:
 
 ## Current work
 
-Phases 39–42 shipped on master for **v0.211.13**. Phase 43 storage rewrite
-keeps All files access, caps legacy `READ`/`WRITE` permissions, and guards
-`~/storage` + backups on that grant. See [ROADMAP.md](ROADMAP.md) `Now` for
-parked items (biometric lock, cursor thread sync, FEAT-025 tunnels,
-FEAT-019b).
+Phase 43 storage rewrite shipped on master for **v0.211.14**: All files
+access stays the supported path, legacy `READ`/`WRITE` permissions are
+capped, and `~/storage` plus backups wait on that grant. See
+[ROADMAP.md](ROADMAP.md) `Now` for parked items (biometric lock, cursor
+thread sync, FEAT-025 tunnels, FEAT-019b).
