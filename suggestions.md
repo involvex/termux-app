@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-31 (Phases 39–42 / v0.211.13) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-31 (Phases 39–42 shipped in v0.211.13; Phase 43 storage rewrite implemented) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -40,7 +40,7 @@
 
 | ID | Category | Description | Impact | Effort |
 |----|----------|-------------|--------|--------|
-| — | — | No open high-priority items — see `ROADMAP.md` `Next (planned)` for the phased backlog | — | — |
+| FEAT-001b | Storage | **done (Phase 43)** modernize scoped storage, keep All files access + `~/storage` symlinks | High | Medium |
 
 ### Medium Priority Suggestions
 
@@ -67,7 +67,7 @@
 ### FEAT-001 — Target SDK 28 → 35 + edge-to-edge (Confidence: 95%) — **done Phase 25 + 41**
 - **Shipped:** `targetSdk 35`, FGS `specialUse`, `POST_NOTIFICATIONS`, immutable PendingIntents, edge-to-edge + IME insets, OnBackPressedDispatcher. Legacy storage flags kept for minSdk 21; scoped-storage still relies on `termux-setup-storage` / MANAGE_EXTERNAL_STORAGE where granted.
 - **Phase 41:** shared property bump to 35; Help / Report / TextIO / plugin main screens pad Android 15 system-bar and IME insets; `TermuxActivity` keeps the Phase 25 keyboard path with a target-35 edge-to-edge opt-out.
-- **Still deferred:** full storage-model rewrite, biometric lock.
+- **Still deferred:** biometric lock. Storage-model rewrite shipped as Phase 43 (keep All files access; cap legacy permissions).
 
 ### FEAT-002 — Preview history + favorites + auto-scan (Confidence: 90%)
 - **Shipped:** `PreviewPortPrefs` persists `recent_ports` / `starred_ports` (max 8)
@@ -221,8 +221,9 @@
 
 > Phases 1–42 are **shipped** (through `v0.211.13`: FEAT-013e `td-resource-*`
 > seed-tree parity, opt-in phone launcher, `targetSdk` 35, Screen OCR QS
-> tile). Parked work is listed in `ROADMAP.md` `Later`. This file is the
-> detail register for FEAT ids, not the release schedule.
+> tile). Phase 43 (storage rewrite) is implemented; parked items sit under
+> `ROADMAP.md` `Now` → Parked. This file is the detail register
+> for FEAT ids, not the release schedule.
 
 ### Shipped in `0.211.x`
 
@@ -285,8 +286,8 @@
   (bundled server + `opencode-native` Rust TUI). Also: dpkg healer no longer
   writes blank `*.list` lines.
 
-1. Still parked: storage rewrite, biometric lock, FEAT-025 tunnels,
-   cursor thread sync.
+1. Phase 43 storage rewrite is implemented. Still parked: biometric lock,
+   FEAT-025 tunnels, cursor thread sync.
 
 ## Appendix — Where to Implement
 

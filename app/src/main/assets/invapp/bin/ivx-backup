@@ -45,7 +45,7 @@ if [ ! -d "$STORAGE" ]; then
     STORAGE="${HOME}/InVxTermux-backups"
     mkdir -p "$STORAGE"
     echo "ivx-backup: shared storage missing — using $STORAGE" >&2
-    echo "  tip: termux-setup-storage" >&2
+    echo "  tip: termux-setup-storage (grant All files access)" >&2
 fi
 
 if [ -z "$OUT" ]; then

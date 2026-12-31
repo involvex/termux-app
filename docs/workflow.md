@@ -7,7 +7,7 @@ Goal: same git remote on desktop and phone; run installs and preview on-device.
 | Path | Role |
 |---|---|
 | `~/repos` | Default cwd — **executable** projects |
-| `~/storage/shared` | Browse / sync only (**noexec**) |
+| `~/storage/shared` | Browse / sync only (**noexec**). Needs `termux-setup-storage` and, on Android 11+, All files access |
 
 Keep runnable Node/Bun projects under `~/repos`.
 

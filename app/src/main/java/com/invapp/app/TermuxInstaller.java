@@ -323,6 +323,14 @@ public final class TermuxInstaller {
 
         Logger.logInfo(LOG_TAG, "Setting up storage symlinks.");
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+            && !Environment.isExternalStorageManager()) {
+            String message = context.getString(
+                com.invapp.shared.R.string.msg_storage_permission_not_granted);
+            Logger.logErrorAndShowToast(context, LOG_TAG, message);
+            return;
+        }
+
         new Thread() {
             public void run() {
                 try {

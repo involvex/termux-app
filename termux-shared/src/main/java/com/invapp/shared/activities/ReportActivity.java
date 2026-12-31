@@ -245,6 +245,17 @@ public class ReportActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        // All files access returns through startActivityForResult, not a runtime grant.
+        if (requestCode == REQUEST_GRANT_STORAGE_PERMISSION_FOR_SAVE_FILE) {
+            ShareUtils.saveTextToFile(this, mReportInfo.reportSaveFileLabel,
+                mReportInfo.reportSaveFilePath, ReportInfo.getReportInfoMarkdownString(mReportInfo),
+                true, -1);
+        }
+    }
+
     /**
      * Generate the markdown {@link String} to be shown in {@link ReportActivity}.
      */
