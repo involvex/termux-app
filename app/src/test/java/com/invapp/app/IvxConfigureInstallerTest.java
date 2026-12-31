@@ -89,6 +89,23 @@ public class IvxConfigureInstallerTest {
         assertTrue("apt hook must always exit 0",
             body.contains("exit 0")
                 && body.contains("ivx-hermes-setup --heal-only"));
+        int healGuard = body.indexOf("_ivx_heal_only_pre");
+        int base64Decode = body.indexOf("base64 -d");
+        int setEu = body.indexOf("set -eu");
+        assertTrue("heal-only early guard must run before set -eu and base64",
+            healGuard >= 0 && setEu > healGuard && base64Decode > healGuard);
+        assertTrue("must offer --uninstall that drops the apt hook first",
+            body.contains("--uninstall") && body.contains("rm -f \"$APT_HOOK\""));
+        assertTrue("half-configured configure must drop PREFIX/bin hermes launchers",
+            body.contains("_hermes_rm_launchers"));
+        assertTrue("dpkg config-files residue must count as removable",
+            body.contains("config-files"));
+        assertFalse("must not use invalid dpkg flag --force-remove-reverts",
+            body.contains("remove-reverts"));
+        assertTrue("must use valid dpkg flag --force-remove-reinstreq",
+            body.contains("--force-remove-reinstreq"));
+        assertTrue("must clear LD_PRELOAD when removing HERMES_ROOT",
+            body.contains("LD_PRELOAD= /system/bin/rm -rf \"$HERMES_ROOT\""));
         assertTrue(body.contains("Bundled interpreter missing"));
         assertTrue(body.contains("Y29tLnRlcm11eA=="));
         assertTrue("must not hardcode stock package id",

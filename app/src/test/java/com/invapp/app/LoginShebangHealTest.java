@@ -177,6 +177,87 @@ public class LoginShebangHealTest {
         assertTrue(script.startsWith("#!/system/bin/sh\n"));
         assertTrue(script.contains("INVAPP_PROOT_WRAPPER=1"));
         assertTrue(script.contains("libexec/proot-bin"));
+        assertTrue("heal script must prefer /system/bin bionic tools under dpkg's empty LD_LIBRARY_PATH",
+            script.contains("export PATH=\"/system/bin:/system/xbin:$PREFIX/bin\""));
         assertFalse(script.contains("com.termux"));
+    }
+
+    @Test
+    public void dpkgPostInvokeCommand_neverFailsDpkg() {
+        String cmd = TermuxShellEnvironment.buildDpkgPostInvokeCommand(
+            TermuxConstants.TERMUX_PREFIX_DIR_PATH);
+        assertTrue(cmd.contains("invapp-pkg-heal"));
+        assertTrue("missing heal script must be skipped, not exit 127",
+            cmd.contains("[ -f "));
+        assertTrue("hook must always exit 0 so dpkg cannot wedge on 32512",
+            cmd.trim().endsWith("exit 0'"));
+    }
+
+    @Test
+    public void termuxExecPrefixEnvVars_areConfiguredInProfileAndConstants() throws Exception {
+        assertEquals("TERMUX__PREFIX", TermuxShellEnvironment.ENV_TERMUX_EXEC_PREFIX);
+        assertEquals("TERMUX_APP__LEGACY_DATA_DIR", TermuxShellEnvironment.ENV_TERMUX_LEGACY_DATA_DIR);
+        File invappSh = new File("src/main/assets/invapp/config/profile.d/invapp.sh");
+        if (!invappSh.isFile()) {
+            invappSh = new File("app/src/main/assets/invapp/config/profile.d/invapp.sh");
+        }
+        assertTrue("expected profile.d/invapp.sh asset", invappSh.isFile());
+        String body = new String(Files.readAllBytes(invappSh.toPath()), StandardCharsets.UTF_8);
+        assertTrue("profile.d/invapp.sh must export TERMUX__PREFIX", body.contains("export TERMUX__PREFIX="));
+        assertTrue("profile.d/invapp.sh must export TERMUX_APP__LEGACY_DATA_DIR",
+            body.contains("export TERMUX_APP__LEGACY_DATA_DIR="));
+    }
+
+    @Test
+    public void removeStaleHermesAptHook_deletesWhenRootAndPackageAbsent() throws Exception {
+        File prefix = tempFolder.newFolder("hermes-absent");
+        File hook = writeHermesHook(prefix);
+        TermuxShellEnvironment.removeStaleHermesAptHook(prefix.getAbsolutePath());
+        assertFalse(hook.exists());
+    }
+
+    @Test
+    public void removeStaleHermesAptHook_keepsWhenRootPresent() throws Exception {
+        File prefix = tempFolder.newFolder("hermes-root");
+        File hook = writeHermesHook(prefix);
+        assertTrue(new File(prefix, "lib/hermes-agent").mkdirs());
+        TermuxShellEnvironment.removeStaleHermesAptHook(prefix.getAbsolutePath());
+        assertTrue(hook.isFile());
+    }
+
+    @Test
+    public void removeStaleHermesAptHook_keepsWhenStatusHasHermes() throws Exception {
+        File prefix = tempFolder.newFolder("hermes-status");
+        File hook = writeHermesHook(prefix);
+        File statusDir = new File(prefix, "var/lib/dpkg");
+        assertTrue(statusDir.mkdirs());
+        Files.write(new File(statusDir, "status").toPath(),
+            ("Package: bash\nStatus: install ok installed\n\n"
+                + "Package: hermes-agent\nStatus: install ok half-configured\n")
+                .getBytes(StandardCharsets.UTF_8));
+        TermuxShellEnvironment.removeStaleHermesAptHook(prefix.getAbsolutePath());
+        assertTrue(hook.isFile());
+    }
+
+    @Test
+    public void removeStaleHermesAptHook_deletesWhenStatusLacksHermes() throws Exception {
+        File prefix = tempFolder.newFolder("hermes-status-absent");
+        File hook = writeHermesHook(prefix);
+        File statusDir = new File(prefix, "var/lib/dpkg");
+        assertTrue(statusDir.mkdirs());
+        Files.write(new File(statusDir, "status").toPath(),
+            "Package: bash\nStatus: install ok installed\n".getBytes(StandardCharsets.UTF_8));
+        TermuxShellEnvironment.removeStaleHermesAptHook(prefix.getAbsolutePath());
+        assertFalse(hook.exists());
+    }
+
+    private static File writeHermesHook(File prefix) throws Exception {
+        File hookDir = new File(prefix, "etc/apt/apt.conf.d");
+        assertTrue(hookDir.mkdirs());
+        File hook = new File(hookDir, "99ivx-hermes");
+        Files.write(hook.toPath(),
+            "DPkg::Post-Invoke { \"ivx-hermes-setup --heal-only\"; };\n"
+                .getBytes(StandardCharsets.UTF_8));
+        return hook;
     }
 }

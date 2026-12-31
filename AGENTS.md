@@ -110,7 +110,15 @@ See `ROADMAP.md`.
   components of env vars — otherwise `hermes dashboard` loses nested
   `libicui18n.so.79` at pnpm preinstall. Setup also `pkg install libicu` when
   missing. Do not install a competing wrapper at `$PREFIX/bin/hermes`.
-  Heal after upgrades: `ivx-fix hermes`.
+  Heal after upgrades: `ivx-fix hermes`. The `99ivx-hermes` apt Post-Invoke
+  hook is removed by `ivx-hermes-setup --uninstall` and by Java session
+  cleanup when `$PREFIX/lib/hermes-agent` is gone and dpkg no longer lists
+  `hermes-agent`. **Never** `rm -rf $PREFIX/lib/hermes-agent` with an older
+  `libinvapp-redirector.so` loaded: `redirect_path()` previously rewrote
+  relative `openat(dirfd, "usr")` calls to the real `$PREFIX`, causing `rm -rf`
+  to recurse into and wipe host `$PREFIX/bin`; use `LD_PRELOAD= /system/bin/rm -rf`
+  until running a build with the absolute-path-only redirector (`OLD_USER_PREFIX_LEN`
+  fixed to `22`).
 - `opencode-setup` / glibc `Permission denied` / `version LIBC not found` /
   postinstall / SIGSYS on setup — official `opencode-native` is a linux-glibc
   pair (server `opencode` + Rust TUI). Setup **downloads the official
@@ -252,6 +260,7 @@ See `ROADMAP.md`.
   extra `\n` while OpenSSL libs were mid-upgrade). Reopen the app or run
   `ivx-fix-dpkg-scripts` (strips empty `*.list` lines). Do not delete the
   `.list` unless you will `pkg install -f <pkg>` immediately after.
+- `dpkg: error executing hook …` with `error: unable to open file "/data/data/com.termux/files/usr/bin/sh"` (exit `256`/`32512`) — `libtermux-exec` 2.x reads `TERMUX__PREFIX` (and `TERMUX_APP__LEGACY_DATA_DIR`). When unset it defaults to stock `com.termux`, enables `system_linker_exec_mode`, and calls raw `syscall(execve, "/system/bin/linker64", ["sh", "/data/data/com.termux/files/usr/bin/sh", ...])`, which bypasses `LD_PRELOAD` and fails every `dpkg` `pre-invoke`/`post-invoke` hook. Keep `TERMUX__PREFIX` and `TERMUX_APP__LEGACY_DATA_DIR` exported in `TermuxShellEnvironment`, bin wrappers, `login`, `profile.d/invapp.sh`, and `redirector.c`'s `rewrite_envp_for_exec`.
 - `unable to open file /data/data/com.termux/files/usr/bin/ischroot` —
   apt probes `Dir::Bin::ischroot` (`/usr/bin/ischroot`); termux-exec
   rewrites that to the stock prefix. `00invapp-prefix` now sets

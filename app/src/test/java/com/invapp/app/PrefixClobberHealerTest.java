@@ -34,6 +34,24 @@ public class PrefixClobberHealerTest {
     }
 
     @Test
+    public void detectsMissingCoreutilsWithExistingDpkgDb() throws Exception {
+        File prefix = tempFolder.newFolder("usr-missing-rm");
+        File bin = new File(prefix, "bin");
+        File lib = new File(prefix, "lib");
+        File dpkg = new File(prefix, "var/lib/dpkg");
+        assertTrue(bin.mkdirs());
+        assertTrue(lib.mkdirs());
+        assertTrue(dpkg.mkdirs());
+        write(new File(bin, "bash"), guestElf("/system/bin/linker64"));
+        write(new File(bin, "ls"), guestElf("/system/bin/linker64"));
+        write(new File(lib, "libcrypto.so.3"), "NEEDED libc.so".getBytes(StandardCharsets.US_ASCII));
+        assertTrue("missing bin/rm must trigger bootstrap restore",
+            PrefixClobberHealer.isPrefixClobbered(prefix));
+        write(new File(bin, "rm"), guestElf("/system/bin/linker64"));
+        assertFalse(PrefixClobberHealer.isPrefixClobbered(prefix));
+    }
+
+    @Test
     public void healthyHostPrefixIsNotClobbered() throws Exception {
         File prefix = tempFolder.newFolder("usr-ok");
         File bin = new File(prefix, "bin");

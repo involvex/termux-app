@@ -65,7 +65,8 @@ public final class PrefixClobberHealer {
         }
         File bash = new File(bin, "bash");
         File sh = new File(bin, "sh");
-        if (new File(prefix, "var/lib/dpkg").isDirectory() && !bash.isFile()) {
+        if (new File(prefix, "var/lib/dpkg").isDirectory()
+                && (!bash.isFile() || !new File(bin, "rm").exists() || !new File(bin, "ls").exists())) {
             return true;
         }
         if (TermuxShellUtils.isGuestLinuxElf(bash) || TermuxShellUtils.isGuestLinuxElf(sh)) {
@@ -129,7 +130,8 @@ public final class PrefixClobberHealer {
                 try (FileOutputStream out = new FileOutputStream(dest)) {
                     out.write(fileBytes);
                 }
-                if (name.startsWith("bin/") || name.startsWith("libexec")) {
+                if (name.startsWith("bin/") || name.startsWith("libexec")
+                        || name.startsWith("lib/apt/methods/")) {
                     chmodQuiet(dest, 0700);
                 }
                 wrote = true;
