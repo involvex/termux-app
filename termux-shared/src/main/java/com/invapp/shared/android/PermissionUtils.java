@@ -229,11 +229,10 @@ public class PermissionUtils {
     }
 
     /**
-     * Check if legacy or manage external storage permissions has been granted. If
-     * {@link #isLegacyExternalStoragePossible(Context)} returns {@code true}, them it will be
-     * checked if app has has been granted {@link Manifest.permission#READ_EXTERNAL_STORAGE} and
-     * {@link Manifest.permission#WRITE_EXTERNAL_STORAGE} permissions, otherwise it will be checked
-     * if app has been granted the {@link Manifest.permission#MANAGE_EXTERNAL_STORAGE} permission.
+     * Check if storage access has been granted. On API &lt; 30 this is the legacy
+     * {@link Manifest.permission#READ_EXTERNAL_STORAGE} /
+     * {@link Manifest.permission#WRITE_EXTERNAL_STORAGE} grant. On API 30+ this is
+     * All files access ({@link Environment#isExternalStorageManager()}).
      *
      * If storage permission is missing, it will be requested from the user if {@code context} is an
      * instance of {@link Activity} or {@link AppCompatActivity} and {@code requestCode}
@@ -241,19 +240,11 @@ public class PermissionUtils {
      * Activity.onActivityResult() and Activity.onRequestPermissionsResult() and call this function
      * again but set {@code requestCode} to `-1` to check if permission was granted or not.
      *
-     * Caller must add following to AndroidManifest.xml of the app, otherwise errors will be thrown.
-     * {@code
-     * <manifest
-     *     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-     *     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-     *     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+     * Caller must declare the matching permissions. Legacy {@code READ}/{@code WRITE} should be
+     * capped with {@code maxSdkVersion} (32 / 29). API 30+ needs
+     * {@code MANAGE_EXTERNAL_STORAGE}. Android 10 still needs
+     * {@code requestLegacyExternalStorage} for raw shared-storage paths.
      *
-     *    <application
-     *        android:requestLegacyExternalStorage="true"
-     *        ....
-     *    </application>
-     * </manifest>
-     *}
      * @param context The context for operations.
      * @param requestCode The request code to use while asking for permission.
      * @param showErrorMessage If an error message toast should be shown if permission is not granted.
@@ -262,22 +253,11 @@ public class PermissionUtils {
     public static boolean checkAndRequestLegacyOrManageExternalStoragePermission(@NonNull Context context,
                                                                                  int requestCode,
                                                                                  boolean showErrorMessage) {
-        String errmsg;
-        boolean requestLegacyStoragePermission = isLegacyExternalStoragePossible(context);
-        boolean checkIfHasRequestedLegacyExternalStorage = checkIfHasRequestedLegacyExternalStorage(context);
-
-        if (requestLegacyStoragePermission && checkIfHasRequestedLegacyExternalStorage) {
-            // Check if requestLegacyExternalStorage is set to true in app manifest
-            if (!hasRequestedLegacyExternalStorage(context, showErrorMessage))
-                return false;
-        }
-
-        if (checkStoragePermission(context, requestLegacyStoragePermission)) {
+        if (checkStoragePermission(context)) {
             return true;
         }
 
-
-        errmsg = context.getString(R.string.msg_storage_permission_not_granted);
+        String errmsg = context.getString(R.string.msg_storage_permission_not_granted);
         Logger.logError(LOG_TAG, errmsg);
         if (showErrorMessage)
             Logger.showToast(context, errmsg, false);
@@ -285,7 +265,7 @@ public class PermissionUtils {
         if (requestCode < 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.M)
             return false;
 
-        if (requestLegacyStoragePermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             requestLegacyStorageExternalPermission(context, requestCode);
         } else {
             requestManageStorageExternalPermission(context, requestCode);
@@ -295,25 +275,49 @@ public class PermissionUtils {
     }
 
     /**
-     * Check if app has been granted storage permission.
+     * Check if app has been granted storage permission for the current API level.
+     * The {@code checkLegacyStoragePermission} argument is ignored; kept so existing
+     * callers compile.
      *
      * @param context The context for operations.
-     * @param checkLegacyStoragePermission If set to {@code true}, then it will be checked if app
-     *                                     has been granted {@link Manifest.permission#READ_EXTERNAL_STORAGE}
-     *                                     and {@link Manifest.permission#WRITE_EXTERNAL_STORAGE}
-     *                                     permissions, otherwise it will be checked if app has been
-     *                                     granted the {@link Manifest.permission#MANAGE_EXTERNAL_STORAGE}
-     *                                     permission.
+     * @param checkLegacyStoragePermission Ignored. API &lt; 30 always checks legacy
+     *                                     grants; API 30+ always checks All files access.
      * @return Returns {@code true} if permission is granted, otherwise {@code false}.
      */
     public static boolean checkStoragePermission(@NonNull Context context, boolean checkLegacyStoragePermission) {
-        if (checkLegacyStoragePermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return checkPermissions(context,
+        return checkStoragePermission(context);
+    }
+
+    /**
+     * Check if app has been granted storage permission for the current API level.
+     *
+     * @param context The context for operations.
+     * @return Returns {@code true} if permission is granted, otherwise {@code false}.
+     */
+    public static boolean checkStoragePermission(@NonNull Context context) {
+        boolean legacyPath = Build.VERSION.SDK_INT < Build.VERSION_CODES.R;
+        boolean legacyGranted = false;
+        boolean managerGranted = false;
+        if (legacyPath) {
+            legacyGranted = checkPermissions(context,
                 new String[]{Manifest.permission.READ_EXTERNAL_STORAGE,
                     Manifest.permission.WRITE_EXTERNAL_STORAGE});
         } else {
-            return Environment.isExternalStorageManager();
+            managerGranted = Environment.isExternalStorageManager();
         }
+        return isStorageGranted(Build.VERSION.SDK_INT, legacyGranted, managerGranted);
+    }
+
+    /**
+     * Storage grant matrix: API &lt; 30 needs the legacy read/write grant;
+     * API 30+ needs All files access.
+     */
+    static boolean isStorageGranted(int sdkInt, boolean legacyReadWriteGranted,
+                                    boolean manageExternalStorageGranted) {
+        if (sdkInt < Build.VERSION_CODES.R) {
+            return legacyReadWriteGranted;
+        }
+        return manageExternalStorageGranted;
     }
 
     /**
@@ -382,62 +386,13 @@ public class PermissionUtils {
     }
 
     /**
-     * If app is targeting targetSdkVersion 30 (android 11) and running on sdk 30 (android 11) or
-     * higher, then {@link android.R.attr#requestLegacyExternalStorage} attribute is ignored.
-     * https://developer.android.com/training/data-storage/use-cases#opt-out-scoped-storage
+     * @deprecated Legacy storage is selected by API level, not by target SDK.
+     * Returns {@code true} on API &lt; 30.
      */
+    @Deprecated
     public static boolean isLegacyExternalStoragePossible(@NonNull Context context) {
-        return !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            PackageUtils.getTargetSDKForPackage(context) >= Build.VERSION_CODES.R);
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.R;
     }
-
-    /**
-     * Return whether it should be checked if app has set
-     * {@link android.R.attr#requestLegacyExternalStorage} attribute to {@code true}, if storage
-     * permissions are to be requested based on if {@link #isLegacyExternalStoragePossible(Context)}
-     * return {@code true}.
-     *
-     * If app is targeting targetSdkVersion 30 (android 11), then legacy storage can only be
-     * requested if running on sdk 29 (android 10).
-     * If app is targeting targetSdkVersion 29 (android 10), then legacy storage can only be
-     * requested if running on sdk 29 (android 10) and higher.
-     */
-    public static boolean checkIfHasRequestedLegacyExternalStorage(@NonNull Context context) {
-        int targetSdkVersion = PackageUtils.getTargetSDKForPackage(context);
-
-        if (targetSdkVersion >= Build.VERSION_CODES.R) {
-            return Build.VERSION.SDK_INT == Build.VERSION_CODES.Q;
-        } else if (targetSdkVersion == Build.VERSION_CODES.Q) {
-            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
-        } else {
-            return false;
-        }
-    }
-
-    /**
-     * Call to {@link Environment#isExternalStorageLegacy()} will not return the actual value defined
-     * in app manifest for {@link android.R.attr#requestLegacyExternalStorage} attribute,
-     * since an app may inherit its legacy state based on when it was first installed, target sdk and
-     * other factors. To provide consistent experience for all users regardless of current legacy
-     * state on a specific device, we directly use the value defined in app` manifest.
-     */
-    public static boolean hasRequestedLegacyExternalStorage(@NonNull Context context,
-                                                            boolean showErrorMessage) {
-        String errmsg;
-        Boolean hasRequestedLegacyExternalStorage = PackageUtils.hasRequestedLegacyExternalStorage(context);
-        if (hasRequestedLegacyExternalStorage != null && !hasRequestedLegacyExternalStorage) {
-            errmsg = context.getString(R.string.error_has_not_requested_legacy_external_storage,
-                context.getPackageName(), PackageUtils.getTargetSDKForPackage(context), Build.VERSION.SDK_INT);
-            Logger.logError(LOG_TAG, errmsg);
-            if (showErrorMessage)
-                Logger.showToast(context, errmsg, true);
-            return false;
-        }
-
-        return true;
-    }
-
-
 
 
 

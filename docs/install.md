@@ -163,9 +163,13 @@ pad for the status bar, navigation bar, and IME. The terminal keeps the Phase 25
 `TermuxActivity` (Android 16 ignores that opt-out only when an app targets
 API 36).
 
-Legacy shared-storage flags stay in place for `minSdk` 21. After an update,
-`~/storage/shared` still needs `termux-setup-storage` and All files access
-where the OEM asks for it.
+Shared storage uses All files access (`MANAGE_EXTERNAL_STORAGE`) on Android 11+.
+Legacy `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` are capped at API 32
+and 29. Android 10 still needs the legacy grant (and
+`requestLegacyExternalStorage`) because All files access does not exist there.
+After an update, run `termux-setup-storage` and grant All files access so
+`~/storage/*` symlinks are recreated. `~/storage/shared` stays browse/sync only
+(**noexec**); keep runnable projects in `~/repos`.
 
 ## Build from source
 

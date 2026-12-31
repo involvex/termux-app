@@ -1976,8 +1976,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     /**
      * For processes to access primary external storage (/sdcard, /storage/emulated/0, ~/storage/shared),
-     * termux needs to be granted legacy WRITE_EXTERNAL_STORAGE or MANAGE_EXTERNAL_STORAGE permissions
-     * if targeting targetSdkVersion 30 (android 11) and running on sdk 30 (android 11) and higher.
+     * Termux needs the legacy storage grant below API 30, or All files access
+     * ({@code MANAGE_EXTERNAL_STORAGE}) on API 30+.
      */
     public void requestStoragePermission(boolean isPermissionCallback) {
         new Thread() {

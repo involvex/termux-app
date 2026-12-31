@@ -1,6 +1,8 @@
 package com.invapp.app.utils;
 
 import android.content.Context;
+import android.os.Build;
+import android.os.Environment;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -147,8 +149,20 @@ public final class BackupHelper {
     }
 
     public static boolean isSharedStorageReady() {
+        boolean managerRequired = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+        boolean managerGranted = !managerRequired || Environment.isExternalStorageManager();
         File shared = new File(TermuxConstants.TERMUX_STORAGE_HOME_DIR, "shared");
-        return shared.exists();
+        return isSharedStorageReady(shared, managerRequired, managerGranted);
+    }
+
+    /** Ready when All files access is held (API 30+) and {@code ~/storage/shared} is writable. */
+    @VisibleForTesting
+    static boolean isSharedStorageReady(@NonNull File shared, boolean managerRequired,
+                                        boolean managerGranted) {
+        if (managerRequired && !managerGranted) {
+            return false;
+        }
+        return shared.exists() && shared.canWrite();
     }
 
     @NonNull

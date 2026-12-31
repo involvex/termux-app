@@ -328,7 +328,7 @@
     <string name="msg_launcher_launch_failed">Could not launch that app</string>
     <string name="title_diagnostics">Diagnostics</string>
     <string name="title_export_diagnostics">Export diagnostics zip</string>
-    <string name="summary_export_diagnostics">Write diag-YYYYMMDD-HHmm.zip (app info, logcat, Bun/OpenCode stamps) under ~/storage/shared/InVxTermux — no secrets</string>
+    <string name="summary_export_diagnostics">Write diag-YYYYMMDD-HHmm.zip (app info, logcat, Bun/OpenCode stamps) under ~/storage/shared/InVxTermux — needs All files access; no secrets</string>
     <string name="msg_diag_export_confirm">Export a diagnostics zip with app info and a logcat dump? Secrets (.npmrc, OpenCode auth) are omitted. Log Level is not changed.</string>
     <string name="msg_diag_export_ok">Saved %1$s</string>
     <string name="msg_diag_export_failed">Diagnostics export failed</string>
@@ -340,7 +340,7 @@
     <string name="summary_backup_status_loading">Checking storage…</string>
     <string name="summary_backup_status_ready">Ready — zips go to %1$s</string>
     <string name="summary_backup_status_latest">Latest: %1$s</string>
-    <string name="summary_backup_storage_missing">~/storage/shared missing — grant storage (termux-setup-storage)</string>
+    <string name="summary_backup_storage_missing">~/storage/shared missing — grant All files access (termux-setup-storage)</string>
     <string name="title_backup_include_secrets">Include secrets</string>
     <string name="summary_backup_include_secrets">Also pack .npmrc, .git-credentials, OpenCode auth (off by default)</string>
     <string name="title_backup_export">Export backup zip</string>
@@ -352,7 +352,7 @@
     <string name="summary_backup_hint">Does not copy ~/repos trees — only remotes for td-clone. $PREFIX and node_modules stay out.</string>
     <string name="msg_backup_export_ok">Saved %1$s (%2$d repos in manifest)</string>
     <string name="msg_backup_export_failed">Backup export failed</string>
-    <string name="msg_backup_storage_missing">Storage not ready — grant permission or run termux-setup-storage</string>
+    <string name="msg_backup_storage_missing">Storage not ready — grant All files access or run termux-setup-storage</string>
     <string name="msg_backup_no_zip">No backup-*.zip found under ~/storage/shared/InVxTermux</string>
     <string name="msg_backup_restore_confirm">Restore from %1$s? Existing ~/.termux and shortcuts files are overwritten.</string>
     <string name="msg_backup_restore_confirm_secrets">Restore from %1$s including secrets? Existing files are overwritten.</string>
@@ -397,7 +397,7 @@
     <string name="msg_extra_keys_exported">Exported to %1$s</string>
     <string name="msg_extra_keys_imported">Imported — tap OK to save</string>
     <string name="error_extra_keys_write_failed">Could not write termux.properties</string>
-    <string name="error_extra_keys_storage">Shared storage not ready — run termux-setup-storage</string>
+    <string name="error_extra_keys_storage">Shared storage not ready — grant All files access or run termux-setup-storage</string>
     <string name="error_extra_keys_export">Could not export keys JSON</string>
     <string name="error_extra_keys_import">Could not import keys JSON</string>
     <string name="error_extra_keys_import_missing">No keys file — export first (InVxTermux/keys/)</string>
@@ -413,11 +413,11 @@
     <string name="error_theme_apply">Could not apply theme: %1$s</string>
     <string name="msg_theme_custom_confirm">colors.properties has no InvApp mark. Overwrite with this theme?</string>
     <string name="title_onboarding">Setup checklist (%1$d/%2$d)</string>
-    <string name="msg_onboarding_storage">Shared storage is browse/sync only (noexec). Keep runnable projects in ~/repos. Grant storage so backups, widgets, and screenshots work.</string>
+    <string name="msg_onboarding_storage">Shared storage is browse/sync only (noexec). Keep runnable projects in ~/repos. Grant All files access so backups, widgets, and screenshots work.</string>
     <string name="msg_onboarding_repos">New sessions start in ~/repos (exec-capable). Use drawer New… / Clone… or td-scaffold. Avoid /storage/emulated/0 for builds.</string>
     <string name="msg_onboarding_preview">Drawer → Preview → Scan picks localhost ports (e.g. 5173). Copy LAN / QR LAN only when the server binds 0.0.0.0 — never a public tunnel by default.</string>
     <string name="msg_onboarding_ai">Optional: OpenCode needs glibc (~200MB+) via opencode-setup / td-ai. Prefer AI Doctor → Repair over curl|bash. Skip if you only need the terminal.</string>
-    <string name="action_onboarding_grant_storage">Grant storage</string>
+    <string name="action_onboarding_grant_storage">Grant All files access</string>
     <string name="action_onboarding_open_workflow_help">Open workflow help</string>
     <string name="action_onboarding_open_preview">Open Preview</string>
     <string name="action_onboarding_open_ai_doctor">Open AI Doctor</string>
