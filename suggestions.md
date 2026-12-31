@@ -1,6 +1,6 @@
 # InVxTermux — Feature Suggestions Report
 
-> Generated: 2026-09-22 · Updated: 2026-12-31 (Phases 39–42 shipped in v0.211.13; Phase 43 storage rewrite implemented) · Scope: `com.involvex.termux_app`
+> Generated: 2026-09-22 · Updated: 2026-12-31 (Phase 43 storage rewrite shipped in v0.211.14) · Scope: `com.involvex.termux_app`
 > Pillars: Terminal-first · PC ↔ phone (`~/repos`) · Preview (`127.0.0.1`) · AI CLI (`td-ai` → OpenCode `:4000`)
 > Non-goals respected: no full in-app IDE / multi-tab browser, no public tunnels by default, no per-npm wrappers.
 > Sources: `README.md`, `ROADMAP.md`, `AGENTS.md`, `docs/*.md`, `app/build.gradle`, `app/src/main/java/com/invapp/...`, `terminal-emulator`, `termux-shared`, `termux-api`.
@@ -219,11 +219,10 @@
 
 ## Suggested Next Steps (for maintainers)
 
-> Phases 1–42 are **shipped** (through `v0.211.13`: FEAT-013e `td-resource-*`
-> seed-tree parity, opt-in phone launcher, `targetSdk` 35, Screen OCR QS
-> tile). Phase 43 (storage rewrite) is implemented; parked items sit under
-> `ROADMAP.md` `Now` → Parked. This file is the detail register
-> for FEAT ids, not the release schedule.
+> Phases 1–43 are **shipped** (through `v0.211.14`: Phase 43 storage rewrite
+> keeping All files access, capped legacy permissions, and backup /
+> `~/storage` probes). Parked items sit under `ROADMAP.md` `Now` → Parked.
+> This file is the detail register for FEAT ids, not the release schedule.
 
 ### Shipped in `0.211.x`
 
@@ -286,8 +285,8 @@
   (bundled server + `opencode-native` Rust TUI). Also: dpkg healer no longer
   writes blank `*.list` lines.
 
-1. Phase 43 storage rewrite is implemented. Still parked: biometric lock,
-   FEAT-025 tunnels, cursor thread sync.
+1. Phase 43 storage rewrite shipped in `v0.211.14`. Still parked: biometric
+   lock, FEAT-025 tunnels, cursor thread sync.
 
 ## Appendix — Where to Implement
 

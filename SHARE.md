@@ -4,45 +4,43 @@ Do **not** post publicly from the agent. Edit and publish yourself if you want.
 
 ## One-liner
 
-InVxTermux v0.211.13 adds an opt-in phone launcher, targets Android 15
-(`targetSdk` 35), ships a Screen OCR Quick Settings tile, and reseeds
-`td-resource-*` from the shared asset tree.
+InVxTermux v0.211.14 modernizes shared storage for Android 15: All files access
+stays the supported path, legacy `READ`/`WRITE` permissions are capped, and
+backup plus `~/storage` wait on a writable grant.
 
 ## Short post
 
-InVxTermux (unofficial Termux fork) **v0.211.13**:
+InVxTermux (unofficial Termux fork) **v0.211.14**:
 
-- Opt-in **Phone launcher**: Settings → Phone launcher enables a HOME alias
-  with wallpaper, dock, swipe-up app drawer, and widgets. The app icon still
-  opens the terminal
-- **targetSdk 35**: Help, Settings, Preview, launcher, Report, and plugin
-  screens pad Android 15 system-bar and IME insets. The terminal keeps the
-  Phase 25 keyboard path via a `TermuxActivity` edge-to-edge opt-out
-- **Screen OCR** Quick Settings tile (Android 7+): same
-  `SCREEN_OCR_DELAY` / `SCREENSHOT_DELAY_MS` path as the `screen-ocr` widget.
-  Grant MediaProjection consent once with `termux-screenshot`, then tap the
-  tile
-- `td-resource-*` helpers now live in `assets/invapp/bin/`. Reopen the app
-  to reseed. Container images still skip these Android / proot helpers
-- Linux guest extract binds guest `/usr` (and sibling dirs) back into the
-  rootfs so usrmerge symlinks cannot overwrite host bash / coreutils / OpenSSL
+- **Storage model**: on Android 11+, grant All files access
+  (`MANAGE_EXTERNAL_STORAGE`). Legacy `READ_EXTERNAL_STORAGE` is capped at
+  API 32 and `WRITE_EXTERNAL_STORAGE` at API 29. Android 10 keeps the legacy
+  grant and `requestLegacyExternalStorage`, because All files access does not
+  exist there
+- Permission checks: API below 30 uses the legacy storage permissions; API 30+
+  uses `Environment.isExternalStorageManager()`
+- After an update, run `termux-setup-storage` and grant All files access so
+  `~/storage/*` symlinks are recreated
+- `~/storage/shared` stays browse/sync only (**noexec**). Keep runnable
+  projects in `~/repos`. The shell keeps direct `/storage/emulated/0` access
+  when All files access is granted
+- Settings → Backup and diagnostics export require All files access plus a
+  writable shared-storage probe
 
 Read: https://involvex.github.io/termux-app/
-Docs: [launcher](https://involvex.github.io/termux-app/launcher/) ·
-[install](https://involvex.github.io/termux-app/install/) ·
-[troubleshooting](https://involvex.github.io/termux-app/troubleshooting/)
+Docs: [install](https://involvex.github.io/termux-app/install/) ·
+[troubleshooting](https://involvex.github.io/termux-app/troubleshooting/) ·
+[workflow](https://involvex.github.io/termux-app/workflow/)
 Repo: https://github.com/involvex/termux-app
-Release: https://github.com/involvex/termux-app/releases/tag/v0.211.13
+Release: https://github.com/involvex/termux-app/releases/tag/v0.211.14
 
 ## Notes
 
-- Phone launcher stays off until you opt in and pick InVxTermux as the Home
-  app. Turn the switch off, then pick another Home app to leave.
-- QS tile capture needs one-time MediaProjection consent. Closing the shade
-  does not cancel the 10s wait.
-- If a previous `td-resource-linux` run already clobbered the prefix, reopen
-  the app so `PrefixClobberHealer` restores bootstrap host files, then
-  `pkg install -f coreutils bash openssl`.
+- Android 10 has no All files access screen. Grant the legacy storage
+  permission when `termux-setup-storage` asks.
+- If Backup or diagnostics cannot write, grant All files access and confirm
+  `~/storage/shared` is writable, then retry.
 - Release APKs use the public Termux-style test key. Install only from this
-  repository’s GitHub Releases.
+  repository’s GitHub Releases. Mixed sources fail with
+  `INSTALL_FAILED_SHARED_USER_INCOMPATIBLE`.
 - Do not post this draft from an agent.
